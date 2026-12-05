@@ -49,8 +49,6 @@ package body Guikit.Item_Grid is
       Line_Height         : Positive := 20;
    end record;
 
-   --  How many cells Cell_Width wide, with the grid gap between them, fit
-   --  side by side in Main_Width; at least one.
    function Grid_Columns (Main_Width : Natural; Cell_Width : Positive; Line_Height : Positive) return Positive is
       Stride : constant Positive := Positive (Add (Cell_Width, Grid_Gap (Line_Height)));
    begin
@@ -61,10 +59,12 @@ package body Guikit.Item_Grid is
       end if;
    end Grid_Columns;
 
-   --  The height of the Details column header: one padded line, at most
-   --  the whole area.
+   function Details_Header_Height (Content_Height : Natural; Line_Height : Positive) return Natural is
+     (Natural'Min (Add (Line_Height, Mul (Row_Padding (Line_Height), 2)), Content_Height));
+
+   --  The Details column header's height in Port.
    function Details_Header_Height (Port : Viewport) return Natural is
-     (Natural'Min (Add (Port.Line_Height, Mul (Row_Padding (Port.Line_Height), 2)), Port.Height));
+     (Details_Header_Height (Port.Height, Port.Line_Height));
 
    --  The cell at Index of an icon view: icon above (Large) or beside its
    --  name, in a cell of Metrics. Label is the item's name, measured only

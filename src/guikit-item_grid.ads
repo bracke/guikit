@@ -86,6 +86,24 @@ package Guikit.Item_Grid is
       Line_Height : Positive)
       return Cell_Metrics;
 
+   --  How many cells Cell_Width wide, with the grid gap between them, fit
+   --  side by side in Main_Width: the icon views' columns, which a consumer
+   --  scrolling or revealing items must count as Place_Layout does.
+   --
+   --  @param Main_Width Available content width in pixels.
+   --  @param Cell_Width The cell width (Cell_Metrics_For).
+   --  @param Line_Height Text line height in pixels.
+   --  @return The column count; at least one.
+   function Grid_Columns (Main_Width : Natural; Cell_Width : Positive; Line_Height : Positive) return Positive;
+
+   --  The height of the Details column header Place_Layout leaves above the
+   --  rows: one padded line, at most the whole area.
+   --
+   --  @param Content_Height The content area's height in pixels.
+   --  @param Line_Height Text line height in pixels.
+   --  @return The header height in pixels.
+   function Details_Header_Height (Content_Height : Natural; Line_Height : Positive) return Natural;
+
    --  Per-item geometry for one visible row/cell: the cell rectangle, the icon
    --  box, the primary text box, and -- in a details view -- each column's x and
    --  width. Visible_Index is the one-based index into the consumer's visible
