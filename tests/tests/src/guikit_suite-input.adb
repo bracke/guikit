@@ -40,6 +40,7 @@ package body Guikit_Suite.Input is
    procedure Test_Mouse_Debounce (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Mouse_Queue_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Pending_Window_Queue (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Navigation_Keys (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding function Name (T : Input_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -101,6 +102,9 @@ package body Guikit_Suite.Input is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_No_Modifiers'Access, "No_Modifiers holds no modifier keys");
       AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Navigation_Keys'Access,
+         "navigation keys map to grid moves and list steps; Control_Only is Control alone");
+      AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Modifier_Set_Roundtrip'Access, "setting one modifier reads back without touching the rest");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Enumerations'Access, "key and navigation enumerations expose the expected ordering");
@@ -157,6 +161,30 @@ package body Guikit_Suite.Input is
       Assert (Key_Code'Pos (Key_Return) /= Key_Code'Pos (Key_Escape),
               "distinct keys have distinct positions");
    end Test_Enumerations;
+
+   procedure Test_Navigation_Keys (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Grid_Navigation_Of (Key_Up) = (Grid_Step, Move_Up), "Up steps up");
+      Assert (Grid_Navigation_Of (Key_Left) = (Grid_Step, Move_Left), "Left steps left");
+      Assert (Grid_Navigation_Of (Key_Home).Move = Grid_First, "Home is the first row");
+      Assert (Grid_Navigation_Of (Key_End).Move = Grid_Last, "End is the last row");
+      Assert (Grid_Navigation_Of (Key_Page_Up).Move = Grid_Page_Up, "Page Up pages up");
+      Assert (Grid_Navigation_Of (Key_Page_Down).Move = Grid_Page_Down, "Page Down pages down");
+      Assert (Grid_Navigation_Of (Key_A).Move = No_Grid_Move, "a letter is no navigation key");
+
+      Assert (List_Step (Grid_Navigation_Of (Key_Down), 10) = 1, "Down is one row on");
+      Assert (List_Step (Grid_Navigation_Of (Key_Up), 10) = -1, "Up is one row back");
+      Assert (List_Step (Grid_Navigation_Of (Key_Left), 10) = 0, "Left does not step a plain list");
+      Assert (List_Step (Grid_Navigation_Of (Key_Left), 10, Across => True) = -1, "but steps a list laid across");
+      Assert (List_Step (Grid_Navigation_Of (Key_Home), 10) = -10, "Home goes past the first row");
+      Assert (List_Step (Grid_Navigation_Of (Key_End), 10) = 10, "End goes past the last row");
+      Assert (List_Step (Grid_Navigation_Of (Key_Page_Down), 10) = 0, "a list measures its own page");
+
+      Assert (Control_Only ([Control_Key => True, others => False]), "Control alone");
+      Assert (not Control_Only ([Control_Key => True, Shift_Key => True, others => False]), "not with Shift");
+      Assert (not Control_Only (No_Modifiers), "not with none");
+   end Test_Navigation_Keys;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;

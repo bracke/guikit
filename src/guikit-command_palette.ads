@@ -2,6 +2,7 @@ with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 
 with Guikit.Draw;
+with Guikit.Input;
 with Guikit.Palette;
 with Guikit.Shared_Bytes;
 
@@ -104,11 +105,37 @@ package Guikit.Command_Palette is
    procedure Insert (P : in out Palette; Text : String);
 
    --  Delete the last query character -- a whole UTF-8 character with any
-   --  combining marks after it, by Guikit.Utf8.Editing's rule -- and reset
-   --  the selection.
+   --  combining marks after it, by Guikit.Utf8.Editing's rule -- or, By_Word,
+   --  back to the start of the last word, and reset the selection.
    --
    --  @param P Palette to update.
-   procedure Backspace (P : in out Palette);
+   --  @param By_Word Whether to delete a word (Ctrl+Backspace), not a character.
+   procedure Backspace (P : in out Palette; By_Word : Boolean := False);
+
+   --  Append pasted text to the query: its first line only (the query is one
+   --  line, and a pasted list must not become one run-on query), without
+   --  control characters. Nothing happens for text with none left.
+   --
+   --  @param P Palette to update.
+   --  @param Text The clipboard's text, UTF-8.
+   procedure Paste (P : in out Palette; Text : String);
+
+   --  Apply a key to the palette, as every palette takes keys: with no
+   --  modifier, the arrows step the highlight (Left and Right as Up and
+   --  Down: the query has no caret to move), Home and End go to the first
+   --  and last result, Page Up and Page Down by a page (Guikit.Input.
+   --  Grid_Navigation_Of); Backspace deletes a character, Ctrl+Backspace a
+   --  word. Enter, Escape and anything else are the caller's.
+   --
+   --  @param P Palette to update.
+   --  @param Key The key pressed.
+   --  @param Modifiers The modifiers held.
+   --  @return True when the key was the palette's.
+   function Handle_Key
+     (P         : in out Palette;
+      Key       : Guikit.Input.Key_Code;
+      Modifiers : Guikit.Input.Modifier_Set)
+      return Boolean;
 
    --  Replace the whole query (e.g. from a controller's own text editing) and
    --  reset the selection.

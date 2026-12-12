@@ -75,4 +75,66 @@ package Guikit.Input is
       Key_Tab, Key_Insert,
       Key_Menu);  --  the Menu (Application) key that opens a context menu
 
+   --  The move along a list or grid a navigation key asks for: a step in a
+   --  direction (an arrow), the first or the last row (Home, End), or a page
+   --  (Page Up, Page Down). One mapping for every list the keys move through,
+   --  in every application: a file grid, a menu, a command palette.
+   type Grid_Move is (No_Grid_Move, Grid_Step, Grid_First, Grid_Last, Grid_Page_Up, Grid_Page_Down);
+
+   type Grid_Navigation is record
+      Move      : Grid_Move := No_Grid_Move;
+      --  The step's direction; meaningful for Grid_Step only.
+      Direction : Navigation_Direction := Move_Down;
+   end record;
+
+   --  The grid move Key names, ignoring modifiers.
+   --
+   --  @param Key Key pressed.
+   --  @return Its move, or No_Grid_Move for a key that is no navigation key.
+   function Grid_Navigation_Of (Key : Key_Code) return Grid_Navigation is
+     (case Key is
+         when Key_Left      => (Grid_Step, Move_Left),
+         when Key_Right     => (Grid_Step, Move_Right),
+         when Key_Up        => (Grid_Step, Move_Up),
+         when Key_Down      => (Grid_Step, Move_Down),
+         when Key_Home      => (Move => Grid_First, others => <>),
+         when Key_End       => (Move => Grid_Last, others => <>),
+         when Key_Page_Up   => (Move => Grid_Page_Up, others => <>),
+         when Key_Page_Down => (Move => Grid_Page_Down, others => <>),
+         when others        => (others => <>));
+
+   --  How far a list's highlight moves for a navigation key, in rows: one up
+   --  or down (and left or right too, for a list laid out Across, a row of
+   --  swatches or a palette's grid), Home and End past the first and the last
+   --  of Rows (the highlight clamps there), the page keys and anything else
+   --  not at all -- a list that pages measures its own page.
+   --
+   --  @param Navigation The key's move (Grid_Navigation_Of).
+   --  @param Rows How many rows the list has.
+   --  @param Across Whether Left and Right step too.
+   --  @return The signed step, 0 for none.
+   function List_Step
+     (Navigation : Grid_Navigation;
+      Rows       : Natural;
+      Across     : Boolean := False)
+      return Integer is
+     (case Navigation.Move is
+         when Grid_Step =>
+           (case Navigation.Direction is
+               when Move_Up    => -1,
+               when Move_Down  => 1,
+               when Move_Left  => (if Across then -1 else 0),
+               when Move_Right => (if Across then 1 else 0)),
+         when Grid_First => -Rows,
+         when Grid_Last  => Rows,
+         when others     => 0);
+
+   --  Whether Control is the one modifier held: the word-wise editing keys
+   --  (Ctrl+Backspace, Ctrl+Left) take Control alone.
+   --
+   --  @param Modifiers The modifiers held.
+   --  @return True for Control and nothing else.
+   function Control_Only (Modifiers : Modifier_Set) return Boolean is
+     (Modifiers = Modifier_Set'[Control_Key => True, others => False]);
+
 end Guikit.Input;

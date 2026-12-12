@@ -128,7 +128,7 @@ package body Guikit.Command_Palette is
       Reset_Selection (P);
    end Insert;
 
-   procedure Backspace (P : in out Palette) is
+   procedure Backspace (P : in out Palette; By_Word : Boolean := False) is
       S          : constant String := To_String (P.Query);
       New_Cursor : Natural;
    begin
@@ -141,12 +141,60 @@ package body Guikit.Command_Palette is
         (Text       => S,
          Cursor     => S'Length,
          Backward   => True,
-         By_Word    => False,
+         By_Word    => By_Word,
          New_Text   => P.Query,
          New_Cursor => New_Cursor);
       pragma Unreferenced (New_Cursor);
       Reset_Selection (P);
    end Backspace;
+
+   procedure Paste (P : in out Palette; Text : String) is
+      Line : Unbounded_String;
+   begin
+      for C of Text loop
+         exit when C in ASCII.LF | ASCII.CR;
+         if Character'Pos (C) >= 32 and then C /= ASCII.DEL then
+            Append (Line, C);
+         end if;
+      end loop;
+      if Length (Line) > 0 then
+         Insert (P, To_String (Line));
+      end if;
+   end Paste;
+
+   function Handle_Key
+     (P         : in out Palette;
+      Key       : Guikit.Input.Key_Code;
+      Modifiers : Guikit.Input.Modifier_Set)
+      return Boolean
+   is
+      use type Guikit.Input.Key_Code;
+      use type Guikit.Input.Modifier_Set;
+      Plain      : constant Boolean := Modifiers = Guikit.Input.No_Modifiers;
+      Navigation : constant Guikit.Input.Grid_Navigation := Guikit.Input.Grid_Navigation_Of (Key);
+   begin
+      if Key = Guikit.Input.Key_Backspace and then (Plain or else Guikit.Input.Control_Only (Modifiers)) then
+         Backspace (P, By_Word => not Plain);
+         return True;
+      elsif not Plain then
+         return False;
+      end if;
+      case Navigation.Move is
+         when Guikit.Input.Grid_Step =>
+            Move_Selection (P, Guikit.Input.List_Step (Navigation, Rows => 0, Across => True));
+         when Guikit.Input.Grid_First =>
+            Select_First (P);
+         when Guikit.Input.Grid_Last =>
+            Select_Last (P);
+         when Guikit.Input.Grid_Page_Up =>
+            Page (P, Down => False);
+         when Guikit.Input.Grid_Page_Down =>
+            Page (P, Down => True);
+         when Guikit.Input.No_Grid_Move =>
+            return False;
+      end case;
+      return True;
+   end Handle_Key;
 
    procedure Set_Query (P : in out Palette; Query : String) is
    begin
