@@ -11,6 +11,9 @@ with Guikit_Suite.Item_Grid;
 with Guikit_Suite.Tree_Panel;
 with Guikit_Suite.Text;
 with Guikit_Suite.Bidi;
+with Guikit_Suite.Icon_Themes;
+with Guikit_Suite.Display_Scale;
+with Guikit_Suite.Unicode_Folding;
 
 package body Guikit_Suite is
 
@@ -30,6 +33,9 @@ package body Guikit_Suite is
       Result.Add_Test (Guikit_Suite.Tree_Panel.Suite);
       Result.Add_Test (Guikit_Suite.Text.Suite);
       Result.Add_Test (Guikit_Suite.Bidi.Suite);
+      Result.Add_Test (Guikit_Suite.Icon_Themes.Suite);
+      Result.Add_Test (Guikit_Suite.Unicode_Folding.Suite);
+      Result.Add_Test (Guikit_Suite.Display_Scale.Suite);
       return Result;
    end Suite;
 

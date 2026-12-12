@@ -69,8 +69,6 @@ jobs:
           # them everything compiles and the link then fails on -lXxf86vm.
           sudo apt-get install -y --no-install-recommends \
             libvulkan-dev \
-            libgdk-pixbuf-2.0-dev \
-            libglib2.0-dev \
             mesa-vulkan-drivers \
             fonts-dejavu-core \
             libxcursor-dev \
@@ -85,9 +83,9 @@ jobs:
       - name: Install system libraries (macOS)
         if: runner.os == 'macOS'
         run: |
-          # Use the runner image's coherent Homebrew snapshot, as files does. A
-          # brew update moved gdk-pixbuf onto openssl@4, which has no Intel bottle,
-          # and building it from source ran past the job timeout.
+          # Use the runner image's coherent Homebrew snapshot, as files does: a
+          # brew update can move a formula onto a dependency with no Intel bottle,
+          # and building that from source runs past the job timeout.
           export HOMEBREW_NO_AUTO_UPDATE=1
           # The Intel image can keep a dangling openssl@1.1 link that makes an
           # otherwise successful openssl upgrade report failure.
@@ -96,9 +94,8 @@ jobs:
              [[ "$(readlink /usr/local/bin/openssl)" == *openssl@1.1* ]]; then
             unlink /usr/local/bin/openssl
           fi
-          # MoltenVK provides the Vulkan loader/ICD on macOS; gdk-pixbuf pulls in
-          # glib, which the test binary's linker switches name.
-          brew install vulkan-headers vulkan-loader molten-vk glfw gdk-pixbuf
+          # MoltenVK provides the Vulkan loader/ICD on macOS.
+          brew install vulkan-headers vulkan-loader molten-vk glfw
 
           # Homebrew on the x86_64 runner installs under /usr/local, which is not on
           # the linker's default search path.
@@ -126,8 +123,6 @@ jobs:
           # (-lglfw3 finds libglfw3.dll.a), so its C runtime is the DLL's own
           # business and the mingw-w64 toolchain links it like any other DLL.
           packages="mingw-w64-x86_64-vulkan-loader
-                    mingw-w64-x86_64-glib2
-                    mingw-w64-x86_64-gdk-pixbuf2
                     mingw-w64-ucrt-x86_64-glfw"
 
           # The mirrors stall often enough to matter -- a sync dies on "less than 1

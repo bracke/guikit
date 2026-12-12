@@ -38,3 +38,11 @@ textrender = { path = "../textrender" }
 # launcher already pin this; guikit is what they share, so it pins it too.
 [build-profiles]
 "*" = "development"
+
+# `alr test` builds the AUnit suite (its own crate in tests/) and runs it,
+# failing when a test fails. Without this action Alire only builds the library
+# and reports success, so a red suite passed `alr test` unseen.
+[[actions]]
+type = "test"
+directory = "tests"
+command = ["alr", "--non-interactive", "run", "guikit_tests"]

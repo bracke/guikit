@@ -70,6 +70,11 @@ applications; the `launcher` app is its second consumer.
 - **`Guikit.Fonts`** — font discovery: the monospace primary and the per-glyph
   fallback chain for `Guikit.Text`, from known locations and a scan of the
   host's font folders (which the caller may supply).
+- **`Guikit.Icon_Themes`** — icon lookup by name per the freedesktop Icon Theme
+  Specification: the user's theme (from GTK settings or KDE's kdeglobals), its
+  `Inherits` chain and hicolor, exact size/scale match else closest, then
+  unthemed files; base and configuration directories may be supplied by the
+  caller, and each directory is listed once.
 - **`Guikit.Frame_Analysis`** — structural framebuffer analysis for headless GPU
   test gates.
 

@@ -1,4 +1,5 @@
 with Ada.Strings.Unbounded;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 with AUnit;
 with AUnit.Assertions;
@@ -6,7 +7,9 @@ with AUnit.Test_Cases;
 
 with Guikit.Command_Palette;
 with Guikit.Draw;
+with Guikit.Input;
 with Guikit.Layout;
+with Guikit.Shared_Bytes;
 with Guikit.Utf8;
 
 --  Exercises the command-palette state machine (filtering, selection, id
@@ -31,6 +34,9 @@ package body Guikit_Suite.Command_Palette is
    procedure Test_Click_After_Query_Change (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Backspace_Whole_Character (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Close_Button_Drawn_Where_Hit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Icon (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Paste (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Sample return CP.Command_Vectors.Vector is
       Result : CP.Command_Vectors.Vector;
@@ -85,7 +91,52 @@ package body Guikit_Suite.Command_Palette is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Close_Button_Drawn_Where_Hit'Access,
          "the overlay close button is drawn exactly where, and only when, Panel_Close_Button places it");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Set_Icon'Access,
+         "Set_Icon gives a command its icon and keeps the query, ranking and selection");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Handle_Key'Access,
+         "Handle_Key: arrows, Home/End and the page keys move the highlight; Ctrl+Backspace deletes a word");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Paste'Access, "Paste appends the first line of the text, without control characters");
    end Register_Tests;
+
+   procedure Test_Set_Icon (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P     : CP.Palette;
+      Bytes : Guikit.Shared_Bytes.Byte_Vectors.Vector;
+      Icon  : CP.Command_Icon;
+   begin
+      for I in 1 .. 4 loop
+         Bytes.Append (255);
+      end loop;
+      Icon := (Width => 1, Height => 1, Pixels => Guikit.Shared_Bytes.To_Shared (Bytes));
+      CP.Set_Commands (P, Sample);
+      CP.Insert (P, "f");
+      CP.Move_Selection (P, 1);
+      declare
+         Count    : constant Natural := CP.Result_Count (P);
+         Selected : constant Natural := CP.Selected_Id (P);
+      begin
+         CP.Set_Icon (P, 10, Icon);
+         Assert (CP.Query (P) = "f", "the query is kept");
+         Assert (CP.Result_Count (P) = Count, "the results are kept");
+         Assert (CP.Selected_Id (P) = Selected, "the selection is kept");
+      end;
+      for C of CP.Results (P) loop
+         Assert ((C.Icon.Width = 1) = (C.Id = 10), "only the command with that Id has the icon, in the results");
+      end loop;
+      CP.Set_Query (P, "");
+      for C of CP.Results (P) loop
+         Assert ((C.Icon.Width = 1) = (C.Id = 10), "and in the command list a new ranking is made from");
+      end loop;
+      CP.Set_Icon (P, 99, Icon);
+      for C of CP.Results (P) loop
+         Assert ((C.Icon.Width = 1) = (C.Id = 10), "an Id no command has changes nothing");
+      end loop;
+      CP.Set_Icon (P, 10, CP.No_Icon);
+      Assert ((for all C of CP.Results (P) => C.Icon.Width = 0), "No_Icon takes the icon away");
+   end Test_Set_Icon;
 
    procedure Test_Filter_And_Select (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -543,6 +594,51 @@ package body Guikit_Suite.Command_Palette is
                 (0, 0, Natural'Last, Natural'Last, Positive'Last).Visible,
               "a line height too large for any panel gives no close button");
    end Test_Close_Button_Drawn_Where_Hit;
+
+   procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package GI renames Guikit.Input;
+      P    : CP.Palette;
+      Ctrl : constant GI.Modifier_Set := [GI.Control_Key => True, others => False];
+   begin
+      CP.Set_Commands (P, Sample);
+      Assert (CP.Handle_Key (P, GI.Key_Down, GI.No_Modifiers) and then CP.Selected_Index (P) = 2, "Down steps");
+      Assert (CP.Handle_Key (P, GI.Key_Left, GI.No_Modifiers) and then CP.Selected_Index (P) = 1,
+              "Left steps back: the query has no caret");
+      Assert (CP.Handle_Key (P, GI.Key_End, GI.No_Modifiers) and then CP.Selected_Index (P) = 3, "End is the last");
+      Assert (CP.Handle_Key (P, GI.Key_Home, GI.No_Modifiers) and then CP.Selected_Index (P) = 1, "Home the first");
+      Assert (CP.Handle_Key (P, GI.Key_Page_Down, GI.No_Modifiers) and then CP.Selected_Index (P) > 1,
+              "Page Down moves on");
+      Assert (CP.Handle_Key (P, GI.Key_Page_Up, GI.No_Modifiers) and then CP.Selected_Index (P) = 1,
+              "Page Up moves back");
+      Assert (not CP.Handle_Key (P, GI.Key_Down, Ctrl), "a modified arrow is the caller's");
+      Assert (not CP.Handle_Key (P, GI.Key_Return, GI.No_Modifiers), "Enter is the caller's");
+      Assert (not CP.Handle_Key (P, GI.Key_Escape, GI.No_Modifiers), "Escape is the caller's");
+
+      CP.Insert (P, "web browser");
+      Assert (CP.Handle_Key (P, GI.Key_Backspace, GI.No_Modifiers) and then CP.Query (P) = "web browse",
+              "Backspace deletes a character");
+      Assert (CP.Handle_Key (P, GI.Key_Backspace, Ctrl) and then CP.Query (P) = "web ",
+              "Ctrl+Backspace deletes back to the word's start");
+      Assert (not CP.Handle_Key
+                (P, GI.Key_Backspace, [GI.Shift_Key => True, GI.Control_Key => True, others => False]),
+              "with another modifier it is the caller's");
+   end Test_Handle_Key;
+
+   procedure Test_Paste (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P : CP.Palette;
+   begin
+      CP.Set_Commands (P, Sample);
+      CP.Paste (P, "fi" & ASCII.HT & "re" & ASCII.LF & "second line");
+      Assert (CP.Query (P) = "fire", "the first line, its tab dropped");
+      Assert (CP.Result_Count (P) = 1, "and the results follow it");
+      CP.Paste (P, ASCII.CR & ASCII.LF & "x");
+      Assert (CP.Query (P) = "fire", "text whose first line is empty adds nothing");
+      CP.Paste (P, "fox " & Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode ("ÆØÅ"));
+      Assert (CP.Query (P) = "firefox " & Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode ("ÆØÅ"),
+              "UTF-8 is kept");
+   end Test_Paste;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;

@@ -30,10 +30,10 @@ project Guikit_Tests is
             --  The Vulkan loader is vulkan-1.dll on Windows, so the library is
             --  vulkan-1, not vulkan. Asking for -lvulkan there simply does not link.
             for Default_Switches ("Ada") use
-              ("-lvulkan-1", "-lgdk_pixbuf-2.0", "-lgobject-2.0", "-lglib-2.0");
+              ("-lvulkan-1");
          when others =>
             for Default_Switches ("Ada") use
-              ("-lvulkan", "-lgdk_pixbuf-2.0", "-lgobject-2.0", "-lglib-2.0");
+              ("-lvulkan");
       end case;
    end Linker;
 
