@@ -106,6 +106,22 @@ package body Guikit.Command_Palette is
       end if;
    end Set_Commands;
 
+   procedure Set_Icon (P : in out Palette; Id : Natural; Icon : Command_Icon) is
+   begin
+      --  The ranked results are copies of the commands, so both are updated;
+      --  the ranking itself does not depend on an icon and stays current.
+      for C of P.Commands loop
+         if C.Id = Id then
+            C.Icon := Icon;
+         end if;
+      end loop;
+      for C of P.Ranked loop
+         if C.Id = Id then
+            C.Icon := Icon;
+         end if;
+      end loop;
+   end Set_Icon;
+
    procedure Insert (P : in out Palette; Text : String) is
    begin
       Append (P.Query, Text);

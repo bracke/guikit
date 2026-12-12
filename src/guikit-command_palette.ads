@@ -87,6 +87,16 @@ package Guikit.Command_Palette is
    --  @param Commands New command list.
    procedure Set_Commands (P : in out Palette; Commands : Command_Vectors.Vector);
 
+   --  Give every command whose Id is Id a new icon, leaving the query, the
+   --  ranking, the selection and the scroll as they are: for icons that are
+   --  decoded after the list is shown, which Set_Commands would re-rank for
+   --  nothing. Linear in the number of commands.
+   --
+   --  @param P Palette to update.
+   --  @param Id The command's Id, as given in Set_Commands.
+   --  @param Icon Its icon (No_Icon to take one away).
+   procedure Set_Icon (P : in out Palette; Id : Natural; Icon : Command_Icon);
+
    --  Append typed text to the query (resets the selection to the first result).
    --
    --  @param P Palette to update.

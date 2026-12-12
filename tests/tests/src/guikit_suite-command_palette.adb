@@ -7,6 +7,7 @@ with AUnit.Test_Cases;
 with Guikit.Command_Palette;
 with Guikit.Draw;
 with Guikit.Layout;
+with Guikit.Shared_Bytes;
 with Guikit.Utf8;
 
 --  Exercises the command-palette state machine (filtering, selection, id
@@ -31,6 +32,7 @@ package body Guikit_Suite.Command_Palette is
    procedure Test_Click_After_Query_Change (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Backspace_Whole_Character (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Close_Button_Drawn_Where_Hit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Icon (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Sample return CP.Command_Vectors.Vector is
       Result : CP.Command_Vectors.Vector;
@@ -85,7 +87,47 @@ package body Guikit_Suite.Command_Palette is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Close_Button_Drawn_Where_Hit'Access,
          "the overlay close button is drawn exactly where, and only when, Panel_Close_Button places it");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Set_Icon'Access,
+         "Set_Icon gives a command its icon and keeps the query, ranking and selection");
    end Register_Tests;
+
+   procedure Test_Set_Icon (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P     : CP.Palette;
+      Bytes : Guikit.Shared_Bytes.Byte_Vectors.Vector;
+      Icon  : CP.Command_Icon;
+   begin
+      for I in 1 .. 4 loop
+         Bytes.Append (255);
+      end loop;
+      Icon := (Width => 1, Height => 1, Pixels => Guikit.Shared_Bytes.To_Shared (Bytes));
+      CP.Set_Commands (P, Sample);
+      CP.Insert (P, "f");
+      CP.Move_Selection (P, 1);
+      declare
+         Count    : constant Natural := CP.Result_Count (P);
+         Selected : constant Natural := CP.Selected_Id (P);
+      begin
+         CP.Set_Icon (P, 10, Icon);
+         Assert (CP.Query (P) = "f", "the query is kept");
+         Assert (CP.Result_Count (P) = Count, "the results are kept");
+         Assert (CP.Selected_Id (P) = Selected, "the selection is kept");
+      end;
+      for C of CP.Results (P) loop
+         Assert ((C.Icon.Width = 1) = (C.Id = 10), "only the command with that Id has the icon, in the results");
+      end loop;
+      CP.Set_Query (P, "");
+      for C of CP.Results (P) loop
+         Assert ((C.Icon.Width = 1) = (C.Id = 10), "and in the command list a new ranking is made from");
+      end loop;
+      CP.Set_Icon (P, 99, Icon);
+      for C of CP.Results (P) loop
+         Assert ((C.Icon.Width = 1) = (C.Id = 10), "an Id no command has changes nothing");
+      end loop;
+      CP.Set_Icon (P, 10, CP.No_Icon);
+      Assert ((for all C of CP.Results (P) => C.Icon.Width = 0), "No_Icon takes the icon away");
+   end Test_Set_Icon;
 
    procedure Test_Filter_And_Select (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
