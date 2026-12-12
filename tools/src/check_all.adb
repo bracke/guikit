@@ -979,6 +979,7 @@ procedure Check_All is
    --      (an icon atlas is uploaded again only when its pixels' serial moves)
    --    * Guikit.Fonts      -> Errors, Text
    --    * Guikit.Icon_Themes is a leaf: it finds files, and draws nothing.
+   --    * Guikit.Unicode_Folding -> Utf8
    --    * the components    -> Draw, Layout, Widgets and the helpers below them
    --    * Glfw.*            -> at most Guikit.Input and Glfw.Input.Keys
    procedure Check_Layering is
@@ -1240,6 +1241,9 @@ procedure Check_All is
       --  Icon lookup reads the filesystem and nothing of guikit's: a caller
       --  decodes and draws what it finds.
       Require_Layer ("guikit-icon_themes", No_Deps);
+      --  Case folding decodes UTF-8 and folds; the application brings the
+      --  normalization data.
+      Require_Layer ("guikit-unicode_folding", [1 => To_Unbounded_String ("Guikit.Utf8")]);
       --  The GLFW glue is the bottom layer: it may name only the input
       --  vocabulary (the modifiers it reports), nothing that draws, and of
       --  the GLFW binding only the key vocabulary the modifiers are read
@@ -1300,6 +1304,7 @@ procedure Check_All is
       Require_Layer
         ("guikit-command_palette",
          [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Input"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Palette"),
           To_Unbounded_String ("Guikit.Shared_Bytes"),
