@@ -1,5 +1,5 @@
 with Ada.Directories;
-with Ada.Text_IO;
+with Ada.Streams.Stream_IO;
 
 with AUnit;
 with AUnit.Assertions;
@@ -29,14 +29,16 @@ package body Guikit_Suite.Icon_Themes is
 
    function Path (Relative : String) return String is (Root & "/" & Relative);
 
-   --  Write Text to Relative under Root, making its folders.
+   --  Write Text to Relative under Root, making its folders: byte for byte,
+   --  so a line end is what the test wrote on every host (a text file on
+   --  Windows would turn each LF into CR LF).
    procedure Put (Relative : String; Text : String := "") is
-      File : Ada.Text_IO.File_Type;
+      File : Ada.Streams.Stream_IO.File_Type;
    begin
       Ada.Directories.Create_Path (Ada.Directories.Containing_Directory (Path (Relative)));
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Path (Relative));
-      Ada.Text_IO.Put (File, Text);
-      Ada.Text_IO.Close (File);
+      Ada.Streams.Stream_IO.Create (File, Ada.Streams.Stream_IO.Out_File, Path (Relative));
+      String'Write (Ada.Streams.Stream_IO.Stream (File), Text);
+      Ada.Streams.Stream_IO.Close (File);
    end Put;
 
    procedure Clean is
@@ -186,6 +188,10 @@ package body Guikit_Suite.Icon_Themes is
       Assert (IT.Theme_Name (Folders, "KDE") = "breeze-dark", "on KDE, kdeglobals' [Icons] Theme");
       Assert (IT.Theme_Name (Folders, "GNOME") = "Papirus", "kdeglobals is not read off KDE");
       Put ("user/kdeglobals", "[Icons]" & LF & "Theme=../escape" & LF);
+      Assert (IT.Theme_Name (Folders, "KDE") = "Papirus", "a value that is no theme name is passed over");
+      Put ("user/kdeglobals", "[Icons]" & ASCII.CR & ASCII.CR & LF & "Theme=Doubled" & ASCII.CR & ASCII.CR & LF);
+      Assert (IT.Theme_Name (Folders, "KDE") = "Doubled", "a line ending in more than one CR still reads");
+      Put ("user/kdeglobals", "");
       Assert (IT.Theme_Name (Folders, "KDE") = "Papirus", "a value that is no theme name is passed over");
       Clean;
    end Test_Theme_Name;

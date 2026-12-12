@@ -3,6 +3,7 @@ with Ada.Directories;
 with Ada.Environment_Variables;
 with Ada.Streams.Stream_IO;
 with Ada.Strings.Fixed;
+with Ada.Strings.Maps;
 
 with GNAT.Directory_Operations;
 with GNAT.OS_Lib;
@@ -24,8 +25,13 @@ package body Guikit.Icon_Themes is
    package String_Maps is new Ada.Containers.Indefinite_Hashed_Maps
      (Key_Type => String, Element_Type => String, Hash => Ada.Strings.Hash, Equivalent_Keys => "=");
 
+   --  Blanks around a key, a value or a line: spaces, tabs, and the CRs of
+   --  a file written with Windows line ends (one or, copied through a text
+   --  mode once too often, more).
+   Blanks : constant Ada.Strings.Maps.Character_Set := Ada.Strings.Maps.To_Set (" " & ASCII.HT & ASCII.CR);
+
    function Trimmed (Text : String) return String is
-     (Ada.Strings.Fixed.Trim (Text, Ada.Strings.Both));
+     (Ada.Strings.Fixed.Trim (Text, Blanks, Blanks));
 
    function Join (Folder : String; Name : String) return String is
      (if Folder'Length > 0 and then Folder (Folder'Last) in '/' | '\' then Folder & Name
@@ -139,8 +145,7 @@ package body Guikit.Icon_Themes is
          for I in 1 .. Text'Last + 1 loop
             if I > Text'Last or else Text (I) = ASCII.LF then
                declare
-                  Last   : constant Natural := (if I > Start and then Text (I - 1) = ASCII.CR then I - 2 else I - 1);
-                  Line   : constant String := Trimmed (Text (Start .. Last));
+                  Line   : constant String := Trimmed (Text (Start .. I - 1));
                   Equals : constant Natural := Ada.Strings.Fixed.Index (Line, "=");
                begin
                   if Line = "" or else Line (Line'First) in '#' | ';' then
