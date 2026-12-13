@@ -62,6 +62,11 @@ applications; the `launcher` app is its second consumer.
   the main loop to `Take`, keep the pointer's position and a dirty flag, and
   never let an exception unwind into GLFW's C callbacks (it goes to
   `Guikit.Errors.Note`).
+- **`Guikit.Error_Log`** — an application's own error log: timestamped lines
+  and exceptions appended to `Folder/App/App.log` (the folder is the app's
+  choice, e.g. `Hostkit.Fs.Log_Directory`), made on the first write, moved
+  aside to `App.old.log` past a size limit, never raising. For a windowed
+  program whose standard error goes nowhere when started from a menu.
 - **`Guikit.Utf8`** — UTF-8 helpers: display-width measurement, whitespace token
   splitting (ASCII/C1/Unicode separators), codepoint decode (`Decode_Next_Codepoint`)
   and encode (`Encode`, the inverse), column-to-byte mapping, validity, and

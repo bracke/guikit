@@ -980,6 +980,7 @@ procedure Check_All is
    --    * Guikit.Fonts      -> Errors, Text
    --    * Guikit.Icon_Themes is a leaf: it finds files, and draws nothing.
    --    * Guikit.Display_Scale is a leaf: arithmetic on the window's sizes.
+   --    * Guikit.Error_Log is a leaf: it appends to the file it is given.
    --    * Guikit.Unicode_Folding -> Utf8
    --    * the components    -> Draw, Layout, Widgets and the helpers below them
    --    * Glfw.*            -> at most Guikit.Input and Glfw.Input.Keys
@@ -1243,6 +1244,7 @@ procedure Check_All is
       --  decodes and draws what it finds.
       Require_Layer ("guikit-icon_themes", No_Deps);
       Require_Layer ("guikit-display_scale", No_Deps);
+      Require_Layer ("guikit-error_log", No_Deps);
       --  Case folding decodes UTF-8 and folds; the application brings the
       --  normalization data.
       Require_Layer ("guikit-unicode_folding", [1 => To_Unbounded_String ("Guikit.Utf8")]);

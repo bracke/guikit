@@ -14,6 +14,7 @@ with Guikit_Suite.Bidi;
 with Guikit_Suite.Icon_Themes;
 with Guikit_Suite.Display_Scale;
 with Guikit_Suite.Unicode_Folding;
+with Guikit_Suite.Error_Log;
 
 package body Guikit_Suite is
 
@@ -36,6 +37,7 @@ package body Guikit_Suite is
       Result.Add_Test (Guikit_Suite.Icon_Themes.Suite);
       Result.Add_Test (Guikit_Suite.Unicode_Folding.Suite);
       Result.Add_Test (Guikit_Suite.Display_Scale.Suite);
+      Result.Add_Test (Guikit_Suite.Error_Log.Suite);
       return Result;
    end Suite;
 
