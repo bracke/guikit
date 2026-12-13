@@ -64,7 +64,86 @@ jobs:
           clone_at i18n 7e942449656da48f208d2982eea7b31a7e1fbe73
           clone_at messages 08984eeed9ff7252c36844522d6ec8ca3a31f59a
           clone_at humanize 60c99ebd3d4080e92b8455fba47adc9c50f19fc3
-          clone_at project_tools 5ed5f4dcfa10301345933d45e5f78ac0573d8cff
+          clone_at project_tools 3ff6b5f9772c7ade41d724cea4346ca6db88a961
+          # i18n's pre-build generates the CLDR runtime data guikit's
+          # localization tests read (formats, units, normalization); its
+          # generator needs this tool closure, pinned as files' CI pins it.
+          clone_at zlib 05c623af59fab193e552496f0bffb1df36e34b3c
+          clone_at cryptolib 2e5c415f65fd49c2a496c97813740fa9b83e02fa
+          clone_at httpclient 4a6847ee9ba01888d945bb77274cbf5bb536cd13
+          clone_at ssllib b1637fa14a30ab60b7ef6800533a88aed5a549bf
+          clone_at truststores 90ce36a625ce8687685e0bf98ce279ee0f39c697
+          clone_at tarlib 1a6f22ae04e89a2e634d00f283527d337e3d3b1b
+          clone_at awklib 648bd7466e3b36112027c2116326b146224b2e21
+          clone_at regexp dd03e51f57db0c639f07ec55b15554b95eae17e5
+
+      - name: Compute an OS-stable i18n upstream cache key
+        id: cldr_key
+        if: hashFiles('i18n/cldr/upstream/source_manifest.txt') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          # i18n's regen fetches three flaky sources -- cldr-json (GitHub), tzdb
+          # (IANA) and the Unicode UCD/UCA/collation/transforms -- each of which
+          # reaches Windows runners only intermittently. The next step caches all
+          # of them. Versions are pinned in the tracked cldr manifest plus
+          # hardcoded constants in the three downloader sources, so hash all four:
+          # any version/logic change busts the cache. Strip CR so the key is
+          # identical on every OS (git checks these out CRLF on Windows, LF else).
+          h=$(cat \
+                "$GITHUB_WORKSPACE/i18n/cldr/upstream/source_manifest.txt" \
+                "$GITHUB_WORKSPACE/i18n/cldr/src/download_cldr_upstream.adb" \
+                "$GITHUB_WORKSPACE/i18n/cldr/src/download_tzdb.adb" \
+                "$GITHUB_WORKSPACE/i18n/cldr/src/fetch_ucd.adb" \
+              | tr -d '\r' | git hash-object --stdin)
+          echo "key=i18n-upstream-$h" >> "$GITHUB_OUTPUT"
+      - name: Cache the i18n upstream download trees (CI-only; avoids flaky 82 MB+ downloads)
+        # Only the raw download trees are cached here; what is generated from
+        # them is cached per OS by the steps below. Matrix legs may race
+        # on a cold key; later runs restore the shared cross-OS archive.
+        # Inlined because guikit checks out siblings by hand, not via project_tools'
+        # checkout-ada-siblings action.
+        if: steps.cldr_key.outputs.key != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            i18n/cldr/upstream/cldr-json
+            i18n/cldr/upstream/tzdb
+            i18n/cldr/upstream/ucd
+            i18n/cldr/upstream/ucd16
+            i18n/cldr/upstream/uca
+            i18n/cldr/upstream/collation
+            i18n/cldr/upstream/transforms
+            i18n/cldr/upstream/transforms_test
+          key: ${{ steps.cldr_key.outputs.key }}
+          enableCrossOsArchive: true
+
+      - name: Compute the i18n generated-data cache key
+        id: i18n_generated_key
+        if: steps.cldr_key.outputs.key != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          # What i18n's pre-build generates (share/i18n: the formats, zones,
+          # calendars and other runtime data) is a pure function of the i18n
+          # code, pinned by commit above, and of the upstream inputs, keyed by
+          # the step before. Per OS: the generators write text the host's way
+          # (CRLF on Windows), so one host's output is not another's.
+          sha=$(git -C "$GITHUB_WORKSPACE/i18n" rev-parse HEAD)
+          echo "key=i18n-generated-${{ matrix.os }}-$sha-${{ steps.cldr_key.outputs.key }}" >> "$GITHUB_OUTPUT"
+      - name: Cache i18n's generated runtime data (skips 3-12 min of regeneration)
+        # i18n's pre-build (cldr/regen_tool/regenerate.adb) generates nothing
+        # when its compiled body is there with formats.i18ndata and
+        # tzdb.i18ndata, and no cldr/data/cldr_subset.txt is newer than the
+        # body -- the subset is not cached, so none is -- and then generates
+        # only the runtime data files still missing. Restored, it neither
+        # builds the CLDR tools nor imports nor generates anything. The body
+        # (src/i18n-cldr_data.adb) is tracked and generated identical to it.
+        if: steps.i18n_generated_key.outputs.key != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: i18n/share/i18n
+          key: ${{ steps.i18n_generated_key.outputs.key }}
 
       - name: Install system libraries (Linux)
         if: runner.os == 'Linux'
