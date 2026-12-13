@@ -273,16 +273,29 @@ package Guikit.Layout is
       Line_Height : Positive := 20)
       return Scope_Chip_Region;
 
-   --  Inset of a toolbar input box (the path and filter fields) inside its
-   --  section, and the gap between the filter box and the scope chip: one
-   --  margin, scaled with the text like the rest of the toolbar chrome.
+   --  The space around the toolbar's input boxes, scaled with the text like
+   --  the rest of the toolbar chrome: the path field's inset at both ends of
+   --  the middle section, so one margin separates it from the filter field
+   --  (which starts at its section's edge); the gap between the filter field
+   --  and the scope chip; and the chip's distance from the window's edge.
    --
    --  @param Line_Height Text line height in pixels.
    --  @return The margin in pixels.
    function Toolbar_Field_Margin (Line_Height : Positive) return Natural;
 
+   --  Where the filter input field starts: at the right section's left edge.
+   --  The path field ends one margin before that edge, so the filter field
+   --  stands one margin from the path field, as it stands one margin from
+   --  the scope chip on its other side.
+   --
+   --  @param Toolbar Toolbar layout containing the right (filter) section.
+   --  @return The filter field's left edge in pixels.
+   function Filter_Input_Field_X (Toolbar : Toolbar_Layout) return Natural is (Toolbar.Right_X);
+
    --  Return the width of the filter input field once the scope chip has been
-   --  carved out of the toolbar's right section, matching the renderer's layout.
+   --  carved out of the toolbar's right section, matching the renderer's layout:
+   --  from Filter_Input_Field_X to one margin before the chip (or before the
+   --  window's edge when the chip is hidden).
    --
    --  @param Toolbar Toolbar layout containing the right (filter) section.
    --  @param Chip_Width Caller-measured chip width (see Filter_Scope_Chip_Region_Of).

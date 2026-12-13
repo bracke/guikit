@@ -239,15 +239,14 @@ package body Guikit.Layout is
    is
       Chip : constant Scope_Chip_Region :=
         Filter_Scope_Chip_Region_Of (Toolbar, Chip_Width, Line_Height);
-      Both_Margins : constant Natural := Saturating_Multiply (Scaled (Scope_Chip_Margin, Line_Height), 2);
+      Margin : constant Natural := Scaled (Scope_Chip_Margin, Line_Height);
    begin
       if not Chip.Visible then
-         return (if Toolbar.Right_Width > Both_Margins then Toolbar.Right_Width - Both_Margins else 0);
+         return (if Toolbar.Right_Width > Margin then Toolbar.Right_Width - Margin else 0);
       end if;
 
       declare
-         Margin    : constant Natural := Scaled (Scope_Chip_Margin, Line_Height);
-         Filter_X  : constant Natural := Saturating_Add (Toolbar.Right_X, Margin);
+         Filter_X  : constant Natural := Filter_Input_Field_X (Toolbar);
          Field_End : constant Natural := (if Chip.X > Margin then Chip.X - Margin else 0);
       begin
          return (if Field_End > Filter_X then Field_End - Filter_X else 0);

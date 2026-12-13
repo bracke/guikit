@@ -200,13 +200,19 @@ package body Guikit_Suite.Layout is
       Assert (Chip.Height = 28, "the chip is one input-field tall");
       Assert (Chip.Y = 6, "the chip is vertically centered in the toolbar");
       Assert (Chip.X = 904, "the chip is right-aligned inside the filter section");
-      Assert (Filter_Input_Field_Width (Wide_Toolbar, Chip_W, 20) = 92,
-              "the filter field is narrowed to end before the chip");
+      Assert (Filter_Input_Field_Width (Wide_Toolbar, Chip_W, 20) = 98,
+              "the filter field is narrowed to end one margin before the chip");
+      --  The path field ends one margin before the filter section, so the
+      --  filter field is as far from it as from the chip.
+      Assert (Filter_Input_Field_X (Wide_Toolbar) = 800, "the filter field starts at its section's edge");
+      Assert (Chip.X - (Filter_Input_Field_X (Wide_Toolbar) + Filter_Input_Field_Width (Wide_Toolbar, Chip_W, 20))
+              = Toolbar_Field_Margin (20),
+              "one margin to the chip, as from the path field, which ends one margin before the section");
 
       Assert (not Filter_Scope_Chip_Region_Of (Narrow_Toolbar, Chip_W, 20).Visible,
               "a narrow filter section hides the scope chip");
-      Assert (Filter_Input_Field_Width (Narrow_Toolbar, Chip_W, 20) = 88,
-              "with no chip the filter field spans the section less both margins");
+      Assert (Filter_Input_Field_Width (Narrow_Toolbar, Chip_W, 20) = 94,
+              "with no chip the filter field spans the section less the margin at the window's edge");
       Assert (not Filter_Scope_Chip_Region_Of (Wide_Toolbar, 0, 20).Visible,
               "a zero-width chip is not shown");
    end Test_Scope_Chip;
