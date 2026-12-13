@@ -95,6 +95,21 @@ package body Guikit_Suite.Input is
       AUnit.Assertions.Assert (Item.Notches = 1, "of one");
       Window.Take (Item, Taken);
       AUnit.Assertions.Assert (not Taken, "the bounced press and release were dropped, and nothing else waits");
+
+      --  The pointer over the window, then gone: Wayland reports no motion
+      --  outside it, so only the leave callback can say it is away.
+      Window'Access.Mouse_Position_Changed (40.5, 12.0);
+      AUnit.Assertions.Assert
+        (Window.Mouse_X = 40 and then Window.Mouse_Y = 12, "the pointer's position follows it over the window");
+      Window.Clear_Dirty;
+      Window'Access.Mouse_Entered (Glfw.Input.Mouse.Leaving);
+      AUnit.Assertions.Assert
+        (Window.Mouse_X = -1 and then Window.Mouse_Y = -1, "leaving the window puts the pointer nowhere");
+      AUnit.Assertions.Assert (Window.Dirty, "and asks for a frame, so the hover is redrawn away");
+      Window'Access.Mouse_Entered (Glfw.Input.Mouse.Entering);
+      Window'Access.Mouse_Position_Changed (3.0, 4.0);
+      AUnit.Assertions.Assert
+        (Window.Mouse_X = 3 and then Window.Mouse_Y = 4, "coming back, it follows the pointer again");
    end Test_Pending_Window_Queue;
 
    overriding procedure Register_Tests (T : in out Input_Test_Case) is

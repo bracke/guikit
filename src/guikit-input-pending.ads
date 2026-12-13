@@ -77,7 +77,11 @@ package Guikit.Input.Pending is
    function Has_Events (Object : Pending_Window) return Boolean;
 
    --  The pointer's latest position, in window coordinates; -1 before it has
-   --  been over the window.
+   --  been over the window and after it left it. Leaving is known only from
+   --  the window's Mouse_Enter callback, which the application enables
+   --  (Glfw.Windows.Callbacks.Mouse_Enter): Wayland sends no motion outside
+   --  the window, so without it the last position inside stays, and whatever
+   --  is drawn hovered under it stays hovered.
    --
    --  @param Object The window.
    --  @return Its X, truncated to a whole pixel.
@@ -135,6 +139,12 @@ package Guikit.Input.Pending is
    overriding procedure Mouse_Scrolled
      (Object : not null access Pending_Window;
       X, Y   : Glfw.Input.Mouse.Scroll_Offset);
+
+   --  Leaving the window puts the pointer at -1, -1 (Mouse_X) and asks for a
+   --  frame, so no hover is drawn while it is away.
+   overriding procedure Mouse_Entered
+     (Object : not null access Pending_Window;
+      Action : Glfw.Input.Mouse.Enter_Action);
 
 private
 

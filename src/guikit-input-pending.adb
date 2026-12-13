@@ -164,4 +164,19 @@ package body Guikit.Input.Pending is
          Guikit.Errors.Note (Error, Unit_Name & ".Mouse_Scrolled");
    end Mouse_Scrolled;
 
+   overriding procedure Mouse_Entered
+     (Object : not null access Pending_Window;
+      Action : Glfw.Input.Mouse.Enter_Action) is
+      use type Glfw.Input.Mouse.Enter_Action;
+   begin
+      if Action = Glfw.Input.Mouse.Leaving then
+         Object.Pointer_X := -1;
+         Object.Pointer_Y := -1;
+         Object.Is_Dirty := True;
+      end if;
+   exception
+      when Error : others =>
+         Guikit.Errors.Note (Error, Unit_Name & ".Mouse_Entered");
+   end Mouse_Entered;
+
 end Guikit.Input.Pending;
