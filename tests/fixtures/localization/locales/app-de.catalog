@@ -1,0 +1,17 @@
+de.app.greeting = Hallo
+de.app.colour = Farbe
+de.app.farewell = Tschüss
+de.app.opened = {name} geöffnet.
+de.app.items = {count, plural, one {{count} Element} other {{count} Elemente}}
+de.format.label_value = {label}: {value}
+de.details.size.unit.bytes = Bytes
+de.time.relative.now = Jetzt
+de.time.relative.today = Heute
+de.time.relative.yesterday = Gestern
+de.time.weekday.monday = Montag
+de.time.weekday.tuesday = Dienstag
+de.time.weekday.wednesday = Mittwoch
+de.time.weekday.thursday = Donnerstag
+de.time.weekday.friday = Freitag
+de.time.weekday.saturday = Samstag
+de.time.weekday.sunday = Sonntag

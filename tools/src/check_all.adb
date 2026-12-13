@@ -1248,6 +1248,18 @@ procedure Check_All is
       --  Case folding decodes UTF-8 and folds; the application brings the
       --  normalization data.
       Require_Layer ("guikit-unicode_folding", [1 => To_Unbounded_String ("Guikit.Utf8")]);
+      --  The sort key decodes UTF-8 and folds by its own tables.
+      Require_Layer ("guikit-sort_keys", [1 => To_Unbounded_String ("Guikit.Utf8")]);
+      --  Localization is a layer of its own, beside the drawing: the locales
+      --  are asked of the host, the catalogues render in them, and display
+      --  text formats with both. Nothing that draws names it, and it names
+      --  nothing that draws.
+      Require_Layer ("guikit-locales", No_Deps);
+      Require_Layer ("guikit-localization", [1 => To_Unbounded_String ("Guikit.Locales")]);
+      Require_Layer
+        ("guikit-display_text",
+         [To_Unbounded_String ("Guikit.Locales"),
+          To_Unbounded_String ("Guikit.Localization")]);
       --  The GLFW glue is the bottom layer: it may name only the input
       --  vocabulary (the modifiers it reports), nothing that draws, and of
       --  the GLFW binding only the key vocabulary the modifiers are read

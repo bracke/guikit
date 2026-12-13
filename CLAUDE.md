@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`guikit` is an app-independent, immediate-mode GUI toolkit for Ada 2022, backed by Vulkan + GLFW (`df_vulkan`, `openglada_glfw`) with text rasterization via `textrender`. It was extracted from the `files` desktop file manager; its consumers are the sibling `../files` (file manager) and `../launcher` (app launcher) crates. See `README.md` for the package tour.
+`guikit` is an app-independent, immediate-mode GUI toolkit for Ada 2022, backed by Vulkan + GLFW (`df_vulkan`, `openglada_glfw`) with text rasterization via `textrender`. It was extracted from the `files` desktop file manager; its consumers include the sibling `../files` (file manager), `../launcher` (app launcher), `../archive`, `../search` and `../editor` crates. See `README.md` for the package tour.
 
 ## Build & test
 
@@ -20,13 +20,13 @@ Do not run plain system `gnat*`, `gnatmake`, `gnatls`, `gnatprove`, or
 
 ## The one rule that matters: caller owns policy
 
-Widgets and layout are **domain-free and policy-free**. A `Guikit.Widgets` procedure takes the draw-command vectors `in out` (`Rectangles`, `Text`), plus clip size, geometry, colours, and **already-fitted** text — and only appends rectangles/glyphs. The **caller** keeps everything else: localization, text fitting/truncation, state→colour mapping, hit regions, and accessibility nodes. Never pull application concerns (localization, file-domain types, hit-testing policy) into guikit. When unsure whether something belongs here, it belongs in the consumer unless it is genuinely generic to any GUI app.
+Widgets and layout are **domain-free and policy-free**. A `Guikit.Widgets` procedure takes the draw-command vectors `in out` (`Rectangles`, `Text`), plus clip size, geometry, colours, and **already-fitted** text — and only appends rectangles/glyphs. The **caller** keeps everything else: its wording, text fitting/truncation, state→colour mapping, hit regions, and accessibility nodes. Never pull application concerns (catalogue wording, file-domain types, hit-testing policy) into guikit. The shared *rules* of localization are generic and live here, apart from the drawing: `Guikit.Locales` (which locale), `Guikit.Localization` (catalogue lookup and fallback, configured by the app with its own catalogue paths), `Guikit.Display_Text` (numbers, sizes, dates) and `Guikit.Sort_Keys`. No widget or layout unit names them — a widget still takes already-localized text. When unsure whether something belongs here, it belongs in the consumer unless it is genuinely generic to any GUI app.
 
 Corollary: guikit must **never** depend on a consumer. No `with Files.*` / `with Launcher.*`, ever. Dependencies point one way (consumer → guikit).
 
 ## Dependencies
 
-`alire.toml` pins `textrender` to `../textrender` (a relative path, not a published crate); `df_vulkan` / `openglada_glfw` resolve from the Alire index. Builds fail unless `../textrender` exists as a sibling checkout.
+`alire.toml` pins `textrender`, `hostkit`, `messages`, `i18n` and `humanize` to sibling checkouts (`../<crate>`, not published crates); `df_vulkan` / `openglada_glfw` resolve from the Alire index. Builds fail unless those siblings exist. Alire takes pins from the root crate alone, so every application that builds guikit pins the same siblings in its own `alire.toml`.
 
 ## Code style (enforced by the compiler)
 

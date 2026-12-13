@@ -7,8 +7,9 @@ name: ci
 # tests could not have been built there at all, and nothing said so. A matrix is what
 # keeps the linker switches honest.
 #
-# PREREQUISITE: guikit pins textrender by local path in alire.toml, so it must exist
-# as a sibling checkout or the manifest will not load.
+# PREREQUISITE: guikit pins textrender, hostkit, messages, i18n and humanize by local
+# path in alire.toml, so they must exist as sibling checkouts or the manifest will not
+# load.
 
 on:
   push:
@@ -42,8 +43,8 @@ jobs:
         with:
           path: guikit
 
-      # guikit pins textrender at ../textrender, so it must exist as a sibling
-      # checkout or the manifest will not load.
+      # guikit pins textrender, hostkit, messages, i18n and humanize at ../<crate>,
+      # so they must exist as sibling checkouts or the manifest will not load.
       - name: Clone sibling crates at pinned revisions
         # Pinned, as files' CI pins them, so a run can be repeated: the
         # siblings' main moves. Bump a pin together with the change that
@@ -59,6 +60,10 @@ jobs:
             git -C "$1" checkout --detach FETCH_HEAD
           }
           clone_at textrender 17d0d70f3554383b47eef8efac3beacc1abc4f0b
+          clone_at hostkit 799a598fb460d643a8c82473817125355794d38f
+          clone_at i18n 7e942449656da48f208d2982eea7b31a7e1fbe73
+          clone_at messages 08984eeed9ff7252c36844522d6ec8ca3a31f59a
+          clone_at humanize 60c99ebd3d4080e92b8455fba47adc9c50f19fc3
           clone_at project_tools 5ed5f4dcfa10301345933d45e5f78ac0573d8cff
 
       - name: Install system libraries (Linux)

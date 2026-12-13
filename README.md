@@ -82,13 +82,40 @@ applications; the `launcher` app is its second consumer.
   caller, and each directory is listed once.
 - **`Guikit.Frame_Analysis`** — structural framebuffer analysis for headless GPU
   test gates.
+- **`Guikit.Locales`** — which locale the process speaks: the message, date and
+  number locales from LC_ALL / LC_MESSAGES / LC_TIME / LC_NUMERIC / LANG, the
+  desktop's configured formats and the host's own setting (asked of `hostkit`),
+  each remembered once; `Normalize_Locale` (de_DE.UTF-8 → de-DE, sr_RS@latin →
+  sr-Latn-RS) and its inverse `Posix_Locale_Of`; `Layout_Is_Right_To_Left`;
+  `Locate_Locale_Data` for the app's bundled i18n data.
+- **`Guikit.Localization`** — an application's texts from its own `messages`
+  catalogues: `Configure` names the base catalogue and, optionally, a folder of
+  per-locale shards (`<prefix>-<locale>.catalog`, loaded on first use) and the
+  names no language translates (filled into any `{placeholder}` of that name);
+  `Text` (plain, with arguments), `Label_Value`, `Joined`, `Count_Text`
+  (plurals). A regional message beats its language's, the language's beats
+  English, decided by which catalogue holds the key; a shard that does not load
+  is skipped and reported. `humanize`'s phrases load into the same runtime
+  (`Humanize_Context`). The wording stays the application's.
+- **`Guikit.Display_Text`** — numbers, byte sizes and times in the user's
+  locale: grouped integers and native digits (i18n's CLDR data), sizes in
+  decimal units through `humanize` with the catalogue's byte unit as fallback,
+  CLDR medium dates and clock times, and listing times (now, today/yesterday
+  and the clock, the weekday within a week, the date beyond), with the
+  time-zone-correct local day count (`Days_Between`). Its fallback words are
+  catalogue keys the application provides (`time.relative.*`,
+  `time.weekday.*`, `details.size.unit.bytes`).
+- **`Guikit.Sort_Keys`** — `Fold_For_Sort`, the case- and accent-folded key a
+  list of names sorts by, in every script and however accents are stored;
+  beside **`Guikit.Unicode_Folding`**, which folds for matching.
 
 The packages carry no dependency on any host application: `Guikit.*` builds
 standalone (`alr build` → `libGuikit.a`). It depends only on the rendering crates
-(`df_vulkan`, `openglada_glfw`, `textrender`), never on a consumer. The host owns
+(`df_vulkan`, `openglada_glfw`, `textrender`) and the localization crates
+(`hostkit`, `messages`, `i18n`, `humanize`), never on a consumer. The host owns
 all policy — it supplies
-the domain data, computes geometry, resolves state colours, localizes and fits
-label text, and registers its own hit regions and accessibility nodes; the
+the domain data, computes geometry, resolves state colours, brings its catalogue
+of words and fits label text, and registers its own hit regions and accessibility nodes; the
 widgets only emit rectangles and text into the command vectors it passes in
 (`in out`). That boundary keeps the toolkit reusable and lets the host layer it
 however it likes (e.g. overlay vs. base layer).
@@ -113,7 +140,9 @@ alr exec -- gprbuild -P tools/guikit_check_all.gpr
 tools/bin/check_all
 ```
 
-Requires a sibling checkout of `../textrender` (pinned in `alire.toml`); the
+Requires sibling checkouts of `../textrender`, `../hostkit`, `../messages`,
+`../i18n` and `../humanize` (pinned in `alire.toml`; an application building
+guikit pins them too, as Alire takes pins from the root crate alone); the
 Vulkan/GLFW crates resolve from the Alire index.
 
 ## License

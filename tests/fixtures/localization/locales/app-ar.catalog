@@ -1,0 +1,7 @@
+ar.app.greeting = مرحبا
+ar.app.opened = فُتح {name}.
+ar.format.label_value = {label}: {value}
+ar.details.size.unit.bytes = بايت
+ar.time.relative.now = الآن
+ar.time.relative.today = اليوم
+ar.time.relative.yesterday = أمس

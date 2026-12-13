@@ -15,6 +15,9 @@ with Guikit_Suite.Icon_Themes;
 with Guikit_Suite.Display_Scale;
 with Guikit_Suite.Unicode_Folding;
 with Guikit_Suite.Error_Log;
+with Guikit_Suite.Localization;
+with Guikit_Suite.Display_Text;
+with Guikit_Suite.Sort_Keys;
 
 package body Guikit_Suite is
 
@@ -38,6 +41,9 @@ package body Guikit_Suite is
       Result.Add_Test (Guikit_Suite.Unicode_Folding.Suite);
       Result.Add_Test (Guikit_Suite.Display_Scale.Suite);
       Result.Add_Test (Guikit_Suite.Error_Log.Suite);
+      Result.Add_Test (Guikit_Suite.Localization.Suite);
+      Result.Add_Test (Guikit_Suite.Display_Text.Suite);
+      Result.Add_Test (Guikit_Suite.Sort_Keys.Suite);
       return Result;
    end Suite;
 

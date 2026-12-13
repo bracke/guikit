@@ -9,7 +9,9 @@ licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
 website = "https://github.com/bracke/files"
 long-description = """
 An app-independent, immediate-mode GUI toolkit for Ada 2022, backed by Vulkan + GLFW
-(dfvulkan, opengladaglfw) with text rasterization via textrender. Extracted from the files
+(dfvulkan, opengladaglfw) with text rasterization via textrender, and the
+locale, catalogue and display-text rules its applications share (hostkit,
+messages, i18n, humanize). Extracted from the files
 desktop file manager so it can be reused by other applications; the launcher app is its
 second consumer.
 """
@@ -29,6 +31,36 @@ textrender = "*"
 
 [[pins]]
 textrender = { path = "../textrender" }
+
+# Localization (Guikit.Locales, Guikit.Localization, Guikit.Display_Text): the
+# process's locales are asked of hostkit, catalogues are read by messages,
+# locale names and number and date forms come from i18n's CLDR data, sizes and
+# relative times from humanize. Like textrender they are sibling checkouts,
+# and an application building guikit pins them too: Alire takes pins from the
+# root crate alone.
+[[depends-on]]
+hostkit = "*"
+
+[[depends-on]]
+i18n = "*"
+
+[[depends-on]]
+messages = "*"
+
+[[depends-on]]
+humanize = "*"
+
+[[pins]]
+hostkit = { path = "../hostkit" }
+
+[[pins]]
+i18n = { path = "../i18n" }
+
+[[pins]]
+messages = { path = "../messages" }
+
+[[pins]]
+humanize = { path = "../humanize" }
 
 # Build dependencies in the development profile (-Og) too, not the default release
 # (-O3). Alire only puts the *root* in development and leaves dependencies at -O3,

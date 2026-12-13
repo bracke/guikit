@@ -20,6 +20,23 @@ guikit = "*"
 [[pins]]
 guikit = { path = ".." }
 
+# guikit's sibling dependencies, pinned here too: Alire takes pins from the
+# root crate alone.
+[[pins]]
+textrender = { path = "../../textrender" }
+
+[[pins]]
+hostkit = { path = "../../hostkit" }
+
+[[pins]]
+i18n = { path = "../../i18n" }
+
+[[pins]]
+messages = { path = "../../messages" }
+
+[[pins]]
+humanize = { path = "../../humanize" }
+
 [[depends-on]]
 aunit = "^26.0.0"
 
