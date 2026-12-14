@@ -71,11 +71,24 @@ begin
         [for I in 1 .. Required'Length + 1 =>
            (if I <= Required'Length then Required (I)
             else Portability_Name (Portability_Name'First)'Address)];
+      --  Vulkan 1.1, for what the pipeline relies on: its viewport has a
+      --  negative height, to turn Y down as the frame's pixels go, which
+      --  1.0 allows only with VK_KHR_maintenance1. Asked for without it,
+      --  a real GPU's driver may draw nothing at all (an AMD Radeon 780M
+      --  on Windows showed an empty window); software renderers draw anyway.
+      Application_Info : aliased Vk.Application_Info_T :=
+        (s_Type              => Vk.STRUCTURE_TYPE_APPLICATION_INFO,
+         p_Next              => System.Null_Address,
+         p_Application_Name  => System.Null_Address,
+         application_Version => 0,
+         p_Engine_Name       => System.Null_Address,
+         engine_Version      => 0,
+         api_Version         => Api_Version_1_1);
       Instance_Info : aliased Vk.Instance_Create_Info_T :=
         (s_Type                   => Vk.STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
          p_Next                   => System.Null_Address,
          flags                    => (if Portable then Create_Enumerate_Portability else 0),
-         p_Application_Info       => System.Null_Address,
+         p_Application_Info       => Application_Info'Address,
          enabled_Layer_Count      => 0,
          pp_Enabled_Layer_Names   => System.Null_Address,
          enabled_Extension_Count  => Extension_Count + (if Portable then 1 else 0),

@@ -52,6 +52,18 @@ is
       p_Depth_Stencil_Attachment  => System.Null_Address,
       preserve_Attachment_Count   => 0,
       p_Preserve_Attachments      => System.Null_Address);
+   --  The subpass writes colour only once the acquire semaphore -- waited
+   --  on at the colour-output stage -- says the swapchain image is free:
+   --  without this the implicit dependency starts at the top of the pipe,
+   --  and the image's layout change may run before the image is handed over.
+   Acquire_Dependency : aliased Vk.Subpass_Dependency_T :=
+     (src_Subpass      => Interfaces.Unsigned_32'Last,  --  VK_SUBPASS_EXTERNAL
+      dst_Subpass      => 0,
+      src_Stage_Mask   => Vk.PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+      dst_Stage_Mask   => Vk.PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+      src_Access_Mask  => 0,
+      dst_Access_Mask  => Vk.ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+      dependency_Flags => 0);
    Render_Pass_Info : aliased Vk.Render_Pass_Create_Info_T :=
      (s_Type           => Vk.STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
       p_Next           => System.Null_Address,
@@ -60,8 +72,8 @@ is
       p_Attachments    => Attachments (Attachments'First)'Address,
       subpass_Count    => 1,
       p_Subpasses      => Subpass'Address,
-      dependency_Count => 0,
-      p_Dependencies   => System.Null_Address);
+      dependency_Count => 1,
+      p_Dependencies   => Acquire_Dependency'Address);
    Render_Pass_Handle : aliased Vk.Render_Pass_T := System.Null_Address;
    Result             : Vk.Result_T;
 begin

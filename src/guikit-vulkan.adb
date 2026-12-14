@@ -70,6 +70,9 @@ package body Guikit.Vulkan is
       Hash            => Hash_Unbounded,
       Equivalent_Keys => Ada.Strings.Unbounded."=");
    Infinite_Timeout : constant Interfaces.Unsigned_64 := Interfaces.Unsigned_64'Last;
+
+   --  VK_API_VERSION_1_1: variant 0, major 1, minor 1, patch 0.
+   Api_Version_1_1 : constant Interfaces.Unsigned_32 := 2 ** 22 + 2 ** 12;
    Format_R8G8B8A8_Unorm : constant Vk.Format_T := Vk.Format_T (37);
    Format_R8G8B8A8_Srgb  : constant Vk.Format_T := Vk.Format_T (43);
 
