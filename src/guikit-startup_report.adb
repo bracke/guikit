@@ -136,6 +136,9 @@ package body Guikit.Startup_Report is
    type Check_State is (Not_Armed, Armed, Checked);
    Check       : Check_State := Not_Armed;
    Check_Tries : Natural := 0;
+   --  Whether the check turned read-back on, and so turns it off again: an
+   --  application that reads frames back itself (a smoke test) keeps it.
+   Check_Owns  : Boolean := False;
 
    --  How many presented frames to wait for a read-back before giving up.
    Check_Limit : constant := 5;
@@ -176,7 +179,10 @@ package body Guikit.Startup_Report is
          when Checked =>
             null;
          when Not_Armed =>
-            Guikit.Vulkan.Set_Readback_Enabled (Renderer, True);
+            Check_Owns := not Guikit.Vulkan.Readback_Enabled (Renderer);
+            if Check_Owns then
+               Guikit.Vulkan.Set_Readback_Enabled (Renderer, True);
+            end if;
             Check := Armed;
          when Armed =>
             if not Guikit.Vulkan.Readback_Enabled (Renderer) or else Status /= Guikit.Vulkan.Vulkan_Presented then
@@ -200,7 +206,9 @@ package body Guikit.Startup_Report is
                      & "  Renderer: " & Describe (Renderer));
                end if;
             end;
-            Guikit.Vulkan.Set_Readback_Enabled (Renderer, False);
+            if Check_Owns then
+               Guikit.Vulkan.Set_Readback_Enabled (Renderer, False);
+            end if;
             Check := Checked;
       end case;
    end Check_Picture;
