@@ -10,6 +10,7 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Shared_Bytes;
 with Guikit.Frame_Analysis;
+with Guikit.Startup_Report;
 with Guikit.Vulkan;
 
 --  Structural framebuffer-analysis tests. These exercise the pure, GPU-free
@@ -39,6 +40,7 @@ package body Guikit_Suite.Frame_Analysis is
    procedure Test_Banded_Frame_Passes (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Band_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Device_Preference (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Startup_Description (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Region_Ink_Detection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Region_Clamping (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Icon_Definitions_Come_From_The_Host (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -114,6 +116,21 @@ package body Guikit_Suite.Frame_Analysis is
       Assert (Device_Preference (2, "") = Discrete, "a short or empty name is judged by its kind");
    end Test_Device_Preference;
 
+   procedure Test_Startup_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Renderer : Guikit.Vulkan.Vulkan_Renderer;
+      Text     : constant String := Guikit.Startup_Report.Describe (Renderer);
+
+      function Has (Part : String) return Boolean is
+        (for some Index in Text'First .. Text'Last - Part'Length + 1 =>
+            Text (Index .. Index + Part'Length - 1) = Part);
+   begin
+      Assert (Has ("last VULKAN_NOT_INITIALIZED"), "the last outcome is named: " & Text);
+      Assert (Has ("frame 0x0"), "the frame size is given: " & Text);
+      Assert (Has ("presented 0, skipped 0, failed 0"), "the frames are counted: " & Text);
+      Assert (Has ("swapchain no"), "what is not ready is said: " & Text);
+   end Test_Startup_Description;
+
    overriding function Name (T : Frame_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -131,6 +148,8 @@ package body Guikit_Suite.Frame_Analysis is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Device_Preference'Access,
          "a real GPU is preferred to a Direct3D 12 translation and a software renderer");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Startup_Description'Access, "a renderer's state is described for the start-up report");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Region_Ink_Detection'Access,
          "an inked rectangle reports high region ink; a background region reports none");

@@ -76,7 +76,7 @@ is
            (physical_Device        => Renderer.Physical_Device,
             surface                => Renderer.Surface,
             p_Surface_Format_Count => Format_Count'Address,
-            p_Surface_Formats      => Formats (Formats'First)'Address) /= Vk.SUCCESS
+            p_Surface_Formats      => Formats (Formats'First)'Address) not in Vk.SUCCESS | Vk.INCOMPLETE
       then
          return Vulkan_Swapchain_Create_Failed;
       end if;
@@ -91,6 +91,9 @@ is
       --  refusing outright.
       --
       --  Either sRGB byte order will do; the surface reports which it prefers.
+      --  A surface offering more formats than Formats holds answers
+      --  INCOMPLETE with the first ones filled in, which is enough to choose
+      --  from: HDR and wide-gamut displays list many colour spaces.
       for Index in 1 .. Natural (Format_Count) loop
          if (Formats (Index).format = Vk.FORMAT_B8G8R8A8_SRGB
                or else Formats (Index).format = Format_R8G8B8A8_Srgb)
