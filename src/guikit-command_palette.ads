@@ -73,6 +73,14 @@ package Guikit.Command_Palette is
    --  @param Config New configuration.
    procedure Set_Configuration (P : in out Palette; Config : Configuration);
 
+   --  Name the result rows' list for a screen reader (Build_Frame wraps the
+   --  rows in a list node): the caller supplies the localized word, such as
+   --  "Applications". Empty, the default, names the list with the Title.
+   --
+   --  @param P Palette to update.
+   --  @param Name The list's accessible name.
+   procedure Set_Results_Name (P : in out Palette; Name : String);
+
    --  Set how the search folds case (Guikit.Palette.Search): null, the
    --  default, keeps the toolkit's ASCII and Latin-1 folding; an application
    --  with locale data supplies its full Unicode folding. Another folding
@@ -218,8 +226,9 @@ package Guikit.Command_Palette is
    --  Emits the panel (with drop shadow + close button when Overlay), the search
    --  box + query/placeholder + caret, the result rows (with optional icons and
    --  shortcuts), the empty-state message and the scrollbar, plus one
-   --  accessibility node per element. The caller submits Rectangles/Text/Icons
-   --  and owns the accessibility nodes.
+   --  accessibility node per element: a list node (Set_Results_Name) over the
+   --  results area holds the visible rows' list-item nodes. The caller submits
+   --  Rectangles/Text/Icons and owns the accessibility nodes.
    --
    --  @param P Palette to render (updates its cached row layout + scroll offset).
    --  @param Region_X Left edge of the palette region in pixels.
@@ -275,6 +284,7 @@ private
 
    type Palette is record
       Config       : Configuration;
+      Results_Name : UString;   --  the result list's accessible name
       Fold         : Guikit.Palette.Fold_Function := null;
       Commands     : Command_Vectors.Vector;
       Revision     : Revision_Number := 0;   --  bumped by every Set_Commands

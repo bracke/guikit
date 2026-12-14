@@ -82,6 +82,11 @@ package body Guikit.Command_Palette is
       P.Config := Config;
    end Set_Configuration;
 
+   procedure Set_Results_Name (P : in out Palette; Name : String) is
+   begin
+      P.Results_Name := To_Unbounded_String (Name);
+   end Set_Results_Name;
+
    procedure Set_Folding (P : in out Palette; Fold : Guikit.Palette.Fold_Function) is
       use type Guikit.Palette.Fold_Function;
    begin

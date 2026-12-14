@@ -53,7 +53,9 @@ package body Guikit_Suite.Accessibility is
       Register_Routine
         (T, Test_Roles_And_States'Access, "roles and states are published as a screen reader hears them");
       Register_Routine (T, Test_Tree_Of_Frame_Nodes'Access, "frame nodes nest by geometry, in order, with one focus");
-      Register_Routine (T, Test_Command_Palette_Tree'Access, "the command palette describes itself as one dialog");
+      Register_Routine
+        (T, Test_Command_Palette_Tree'Access,
+         "the command palette describes itself as one dialog, its results as one list");
       Register_Routine
         (T, Test_Combine_And_Locate'Access, "windows combine into one tree and requests route back to their window");
       Register_Routine (T, Test_Requests_Act_At_Centre'Access, "a request acts at its node's centre");
@@ -153,6 +155,7 @@ package body Guikit_Suite.Accessibility is
 
    procedure Test_Command_Palette_Tree (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
+      use type Guikit.Draw.Accessibility_Role;
       package CP renames Guikit.Command_Palette;
       P        : CP.Palette;
       Commands : CP.Command_Vectors.Vector;
@@ -162,6 +165,8 @@ package body Guikit_Suite.Accessibility is
       Nodes    : Guikit.Draw.Accessibility_Node_Vectors.Vector;
       Roots    : Natural := 0;
       Items    : Natural := 0;
+      Lists    : Natural := 0;
+      List     : Natural := 0;
 
       procedure Add (Label : String) is
       begin
@@ -176,24 +181,52 @@ package body Guikit_Suite.Accessibility is
       Add ("Firefox");
       Add ("Files");
       CP.Set_Commands (P, Commands);
+      CP.Set_Results_Name (P, "Applications");
       CP.Build_Frame (P, 0, 0, 400, 300, 400, 300, True, -1, -1, Rects, Text, Icons, Nodes);
       declare
          Tree : constant A11y.Hosts.Tree := GA.Tree_Of (Nodes);
       begin
+         for Index in Tree.Nodes.First_Index .. Tree.Nodes.Last_Index loop
+            declare
+               Item : constant A11y.Hosts.Node := Tree.Nodes (Index);
+            begin
+               if Item.Parent = 0 then
+                  Roots := Roots + 1;
+                  Assert (Item.Role = A11y.Roles.Dialog, "the palette's root is its dialog");
+               end if;
+               if Item.Role = A11y.Roles.List then
+                  Lists := Lists + 1;
+                  List := Index;
+                  Assert (Item.Name = "Applications", "the result list is named as Set_Results_Name says");
+                  Assert (Item.Parent /= 0 and then Tree.Nodes (Item.Parent).Role = A11y.Roles.Dialog,
+                          "the result list sits in the dialog");
+               end if;
+            end;
+         end loop;
          for Item of Tree.Nodes loop
-            if Item.Parent = 0 then
-               Roots := Roots + 1;
-               Assert (Item.Role = A11y.Roles.Dialog, "the palette's root is its dialog");
-            end if;
             if Item.Role = A11y.Roles.List_Item then
                Items := Items + 1;
+               Assert (List /= 0 and then Item.Parent = List, "each result row is an item of the result list");
             end if;
          end loop;
          Assert (Roots = 1, "the palette is one tree");
+         Assert (Lists = 1, "the results are one list");
          Assert (Items = 2, "each result is a list item");
          Assert (Tree.Focused /= 0 and then Tree.Nodes (Tree.Focused).Role = A11y.Roles.Text_Field,
                  "the focused search field is the tree's focus");
       end;
+
+      --  Without a name of its own the list takes the panel's title; with no
+      --  result there is no list, only the empty state.
+      CP.Set_Results_Name (P, "");
+      CP.Set_Configuration (P, CP.Configuration'(Title => To_Unbounded_String ("Commands"), others => <>));
+      CP.Build_Frame (P, 0, 0, 400, 300, 400, 300, True, -1, -1, Rects, Text, Icons, Nodes);
+      Assert ((for some Item of Nodes =>
+                 Item.Role = Guikit.Draw.Role_List and then To_String (Item.Name) = "Commands"),
+              "an unnamed result list takes the title");
+      CP.Set_Query (P, "zzz");
+      CP.Build_Frame (P, 0, 0, 400, 300, 400, 300, True, -1, -1, Rects, Text, Icons, Nodes);
+      Assert ((for all Item of Nodes => Item.Role /= Guikit.Draw.Role_List), "no result, no list");
    end Test_Command_Palette_Tree;
 
    procedure Test_Combine_And_Locate (T : in out AUnit.Test_Cases.Test_Case'Class) is
