@@ -304,6 +304,8 @@ package Guikit.Draw is
      (Index_Type   => Positive,
       Element_Type => Icon_Command);
 
+   --  What a node is, in the terms a screen reader speaks; Guikit.Accessibility
+   --  maps each to an A11y role. A Text_Area is a multi-line text input.
    type Accessibility_Role is
      (Role_Window,
       Role_Toolbar,
@@ -316,8 +318,22 @@ package Guikit.Draw is
       Role_Pane,
       Role_Dialog,
       Role_Heading,
-      Role_Status);
+      Role_Status,
+      Role_Check_Box,
+      Role_Menu_Bar,
+      Role_Menu,
+      Role_Menu_Item,
+      Role_Tab_List,
+      Role_Tab,
+      Role_Static_Text,
+      Role_Text_Area,
+      Role_Progress_Bar);
 
+   --  A region a frame shows, for the screen reader: its role, its rectangle
+   --  in framebuffer pixels, its name and description, and its state.
+   --  Selected is the chosen item of a list, table or tab list, a pressed
+   --  button, or a ticked check box; Focused marks the node holding the
+   --  keyboard focus (the first such node is the tree's focus).
    type Accessibility_Node is record
       Role        : Accessibility_Role := Role_Pane;
       X           : Natural := 0;

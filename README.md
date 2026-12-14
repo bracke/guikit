@@ -10,6 +10,18 @@ applications; the `launcher` app is its second consumer.
 - **`Guikit.Draw`** — the renderer-agnostic draw-command model (rectangles,
   triangles, text, icons, borders, carets), colors/palette, `Layout_Metrics`,
   text-render result types, and the accessibility-node model.
+- **`Guikit.Accessibility`** — screen-reader support: the frame's accessibility
+  nodes (which the widgets append themselves) as the tree a screen reader reads,
+  in the `a11y` crate's `A11y` vocabulary — roles and states (`Role_Of`,
+  `States_Of`), nesting by geometry (`Tree_Of`), several windows combined into
+  one application tree and a request routed back to its window (`Combine`,
+  `Locate`), and the point a request acts at (`Centre_X`/`Centre_Y`).
+  **`Guikit.Accessibility.Session`** is the application's one session through
+  `A11y.Hosts` (AT-SPI, UI Automation, NSAccessibility): `Start`/`Stop`,
+  per window `Attach_Window`, `Publish` (each frame's nodes, held to a quiet
+  interval while no assistive technology listens) and `Forget`, and on each
+  event-loop pass `Service`, `Set_Active` and `Next_Request`. The application
+  names its nodes and carries out a request as the click it stands for.
 - **`Guikit.Vulkan`** — the GLFW + Vulkan rendering backend (4×/8× MSAA submission,
   present) that consumes the draw commands, plus the windowing glue: Vulkan window
   hints (`Configure_Window_Hints`), the event pump (`Poll_Events` /

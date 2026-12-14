@@ -983,6 +983,8 @@ procedure Check_All is
    --    * Guikit.Error_Log is a leaf: it appends to the file it is given.
    --    * Guikit.Startup_Report -> Error_Log, Frame_Analysis, Vulkan
    --    * Guikit.Unicode_Folding -> Utf8
+   --    * Guikit.Accessibility -> Draw (the frame nodes it publishes)
+   --    * Guikit.Accessibility.Session -> Accessibility, Draw
    --    * the components    -> Draw, Layout, Widgets and the helpers below them
    --    * Glfw.*            -> at most Guikit.Input and Glfw.Input.Keys
    procedure Check_Layering is
@@ -1267,6 +1269,12 @@ procedure Check_All is
         ("guikit-display_text",
          [To_Unbounded_String ("Guikit.Locales"),
           To_Unbounded_String ("Guikit.Localization")]);
+      --  Accessibility reads the frame's nodes and hands them to the host's
+      --  screen reader (a11y's A11y.Hosts); nothing that draws names it.
+      Require_Layer ("guikit-accessibility", [1 => To_Unbounded_String ("Guikit.Draw")]);
+      Require_Layer
+        ("guikit-accessibility-session",
+         [To_Unbounded_String ("Guikit.Accessibility"), To_Unbounded_String ("Guikit.Draw")]);
       --  The GLFW glue is the bottom layer: it may name only the input
       --  vocabulary (the modifiers it reports), nothing that draws, and of
       --  the GLFW binding only the key vocabulary the modifiers are read

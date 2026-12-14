@@ -26,7 +26,7 @@ Corollary: guikit must **never** depend on a consumer. No `with Files.*` / `with
 
 ## Dependencies
 
-`alire.toml` pins `textrender`, `hostkit`, `messages`, `i18n` and `humanize` to sibling checkouts (`../<crate>`, not published crates); `df_vulkan` / `openglada_glfw` resolve from the Alire index. Builds fail unless those siblings exist. Alire takes pins from the root crate alone, so every application that builds guikit pins the same siblings in its own `alire.toml`.
+`alire.toml` pins `textrender`, `hostkit`, `messages`, `i18n`, `humanize` and `a11y` (repository `../a11ykit`) to sibling checkouts (`../<crate>`, not published crates); `df_vulkan` / `openglada_glfw` resolve from the Alire index. Builds fail unless those siblings exist. Alire takes pins from the root crate alone, so every application that builds guikit pins the same siblings in its own `alire.toml`.
 
 ## Code style (enforced by the compiler)
 

@@ -11,7 +11,8 @@ long-description = """
 An app-independent, immediate-mode GUI toolkit for Ada 2022, backed by Vulkan + GLFW
 (dfvulkan, opengladaglfw) with text rasterization via textrender, and the
 locale, catalogue and display-text rules its applications share (hostkit,
-messages, i18n, humanize). Extracted from the files
+messages, i18n, humanize), and the bridge that publishes what a frame shows to
+the host's screen reader (a11y). Extracted from the files
 desktop file manager so it can be reused by other applications; the launcher app is its
 second consumer.
 """
@@ -61,6 +62,17 @@ messages = { path = "../messages" }
 
 [[pins]]
 humanize = { path = "../humanize" }
+
+# Accessibility (Guikit.Accessibility): the frame's accessibility nodes are
+# published to the host's screen reader through the a11y crate's A11y
+# packages (AT-SPI on Linux, UI Automation on Windows, NSAccessibility on
+# macOS). A sibling checkout too -- its repository keeps the old name
+# a11ykit -- and pinned by every application that builds guikit.
+[[depends-on]]
+a11y = "*"
+
+[[pins]]
+a11y = { path = "../a11ykit" }
 
 # Build dependencies in the development profile (-Og) too, not the default release
 # (-O3). Alire only puts the *root* in development and leaves dependencies at -O3,

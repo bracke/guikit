@@ -37,6 +37,9 @@ messages = { path = "../../messages" }
 [[pins]]
 humanize = { path = "../../humanize" }
 
+[[pins]]
+a11y = { path = "../../a11ykit" }
+
 [[depends-on]]
 aunit = "^26.0.0"
 
