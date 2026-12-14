@@ -39,6 +39,7 @@ begin
       Renderer.Physical_Device := System.Null_Address;
       Renderer.Instance_Live := False;
    end if;
+   Renderer.Chosen_Device_Name := Ada.Strings.Unbounded.Null_Unbounded_String;
 
    if Renderer.Last_Status = Vulkan_Ready then
       Renderer.Last_Status := Vulkan_Not_Initialized;

@@ -38,6 +38,7 @@ package body Guikit_Suite.Frame_Analysis is
    procedure Test_Shared_Tile_Id_Shares_Pictures (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Banded_Frame_Passes (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Band_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Device_Preference (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Region_Ink_Detection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Region_Clamping (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Icon_Definitions_Come_From_The_Host (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -93,6 +94,26 @@ package body Guikit_Suite.Frame_Analysis is
       end loop;
    end Fill_Rect;
 
+   procedure Test_Device_Preference (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Guikit.Vulkan;
+      Discrete   : constant Positive := Device_Preference (2, "NVIDIA GeForce RTX 4060");
+      Integrated : constant Positive := Device_Preference (1, "Intel(R) UHD Graphics");
+      Virtual    : constant Positive := Device_Preference (3, "Virtual GPU");
+      Translated : constant Positive :=
+        Device_Preference (1, "Microsoft Direct3D12 (Intel(R) UHD Graphics)");
+      Software   : constant Positive := Device_Preference (4, "llvmpipe (LLVM 19.1.0, 256 bits)");
+      Warp       : constant Positive :=
+        Device_Preference (4, "Microsoft Direct3D12 (Microsoft Basic Render Driver)");
+   begin
+      Assert (Discrete > Integrated, "a separate card before built-in graphics");
+      Assert (Integrated > Virtual, "built-in graphics before a virtual GPU");
+      Assert (Virtual > Translated, "a native driver before a Direct3D 12 translation of one");
+      Assert (Translated > Software, "a translated GPU before a software renderer");
+      Assert (Software = Warp, "every software renderer is last");
+      Assert (Device_Preference (2, "") = Discrete, "a short or empty name is judged by its kind");
+   end Test_Device_Preference;
+
    overriding function Name (T : Frame_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -107,6 +128,9 @@ package body Guikit_Suite.Frame_Analysis is
         (T, Test_Banded_Frame_Passes'Access, "a banded frame with scattered ink passes");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Empty_Band_Fails'Access, "a frame with one empty band fails");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Device_Preference'Access,
+         "a real GPU is preferred to a Direct3D 12 translation and a software renderer");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Region_Ink_Detection'Access,
          "an inked rectangle reports high region ink; a background region reports none");

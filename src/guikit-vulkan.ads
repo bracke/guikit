@@ -208,6 +208,25 @@ package Guikit.Vulkan is
      (Renderer : Vulkan_Renderer)
       return Vulkan_Status;
 
+   --  How strongly Initialize prefers a device to draw on, higher first: a
+   --  separate graphics card, then built-in graphics, then a virtual GPU or
+   --  an unclassified one, then a device that Microsoft's compatibility pack
+   --  translates through Direct3D 12 (its name says "Direct3D12"), and a
+   --  software renderer last. A host can list several, and the first listed
+   --  need not be one that draws well or at all.
+   --
+   --  @param Kind The device's VkPhysicalDeviceType: 0 other, 1 integrated,
+   --    2 discrete, 3 virtual, 4 CPU.
+   --  @param Name The device's name as Vulkan reports it.
+   --  @return The preference, 1 (least) to 6 (most).
+   function Device_Preference (Kind : Natural; Name : String) return Positive;
+
+   --  The name of the device Initialize chose, or "" before one is chosen.
+   --
+   --  @param Renderer Renderer state to inspect.
+   --  @return The device's name as Vulkan reports it.
+   function Device_Name (Renderer : Vulkan_Renderer) return String;
+
    --  Return the physical device count observed during initialization.
    --
    --  @param Renderer Renderer state to inspect.
@@ -590,6 +609,7 @@ private
       Last_Status           : Vulkan_Status := Vulkan_Not_Initialized;
       Last_Vk_Result        : Interfaces.Integer_32 := 0;
       Last_Physical_Devices : Interfaces.Unsigned_32 := 0;
+      Chosen_Device_Name    : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
 end Guikit.Vulkan;

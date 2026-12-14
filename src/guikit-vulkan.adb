@@ -979,6 +979,28 @@ package body Guikit.Vulkan is
       return Renderer.Last_Status;
    end Status;
 
+   function Device_Preference (Kind : Natural; Name : String) return Positive is
+      Translated : constant Boolean :=
+        (for some Index in Name'First .. Name'Last - 9 => Name (Index .. Index + 9) = "Direct3D12");
+   begin
+      if Kind = 4 then
+         return 1;
+      elsif Translated then
+         return 2;
+      end if;
+      case Kind is
+         when 2      => return 6;
+         when 1      => return 5;
+         when 3      => return 4;
+         when others => return 3;
+      end case;
+   end Device_Preference;
+
+   function Device_Name (Renderer : Vulkan_Renderer) return String is
+   begin
+      return Ada.Strings.Unbounded.To_String (Renderer.Chosen_Device_Name);
+   end Device_Name;
+
    function Physical_Device_Count
      (Renderer : Vulkan_Renderer)
       return Interfaces.Unsigned_32 is

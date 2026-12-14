@@ -10,9 +10,50 @@ is
    Instance_Handle : aliased Vk.Instance_T := System.Null_Address;
    Instance_Result : Vk.Result_T;
 
-   Device_Count : aliased Interfaces.Unsigned_32 := 1;
-   Physical     : aliased Vk.Physical_Device_T := System.Null_Address;
+   Max_Devices  : constant := 16;
+   type Device_Array is array (1 .. Max_Devices) of aliased Vk.Physical_Device_T
+     with Convention => C;
+   Device_Count : aliased Interfaces.Unsigned_32 := Max_Devices;
+   Devices      : aliased Device_Array := [others => System.Null_Address];
+   Physical     : Vk.Physical_Device_T := System.Null_Address;
    Device_Result : Vk.Result_T;
+
+   --  Whether Device has a queue family that draws.
+   function Draws (Device : Vk.Physical_Device_T) return Boolean is
+      Count      : aliased Interfaces.Unsigned_32 := 0;
+      Properties : Queue_Family_Array (1 .. 32);
+   begin
+      Vk.Get_Physical_Device_Queue_Family_Properties
+        (physical_Device               => Device,
+         p_Queue_Family_Property_Count => Count'Address,
+         p_Queue_Family_Properties     => System.Null_Address);
+      if Count > Properties'Length then
+         Count := Properties'Length;
+      end if;
+      if Count = 0 then
+         return False;
+      end if;
+      Vk.Get_Physical_Device_Queue_Family_Properties
+        (physical_Device               => Device,
+         p_Queue_Family_Property_Count => Count'Address,
+         p_Queue_Family_Properties     => Properties (Properties'First)'Address);
+      return (for some Index in 1 .. Natural (Count) =>
+                (Properties (Index).queue_Flags and Vk.QUEUE_GRAPHICS_BIT) /= 0
+                and then Properties (Index).queue_Count > 0);
+   end Draws;
+
+   --  The device's name, as Vulkan reports it.
+   function Name_Of (Properties : Vk.Physical_Device_Properties_T) return String is
+      Text : String (1 .. Properties.device_Name'Length);
+      Last : Natural := 0;
+   begin
+      for Char of Properties.device_Name loop
+         exit when Interfaces.C.To_Ada (Char) = ASCII.NUL;
+         Last := Last + 1;
+         Text (Last) := Interfaces.C.To_Ada (Char);
+      end loop;
+      return Text (1 .. Last);
+   end Name_Of;
 begin
    Shutdown (Renderer);
 
@@ -59,8 +100,37 @@ begin
      Vk.Enumerate_Physical_Devices
        (instance         => Renderer.Instance,
         p_Physical_Device_Count => Device_Count'Address,
-        p_Physical_Devices      => Physical'Address);
+        p_Physical_Devices      => Devices (Devices'First)'Address);
    Renderer.Last_Physical_Devices := Device_Count;
+
+   --  The most preferred device that draws (Device_Preference); the first
+   --  listed among equals.
+   if Device_Result = Vk.SUCCESS or else Device_Result = Vk.INCOMPLETE then
+      declare
+         Best : Natural := 0;
+      begin
+         for Index in 1 .. Natural'Min (Natural (Device_Count), Max_Devices) loop
+            if Devices (Index) /= System.Null_Address and then Draws (Devices (Index)) then
+               declare
+                  Properties : aliased Vk.Physical_Device_Properties_T;
+               begin
+                  Vk.Get_Physical_Device_Properties (Devices (Index), Properties'Address);
+                  declare
+                     Name       : constant String := Name_Of (Properties);
+                     Preference : constant Positive :=
+                       Device_Preference (Natural (Properties.device_Type), Name);
+                  begin
+                     if Preference > Best then
+                        Best := Preference;
+                        Physical := Devices (Index);
+                        Renderer.Chosen_Device_Name := Ada.Strings.Unbounded.To_Unbounded_String (Name);
+                     end if;
+                  end;
+               end;
+            end if;
+         end loop;
+      end;
+   end if;
 
    if (Device_Result /= Vk.SUCCESS and then Device_Result /= Vk.INCOMPLETE)
      or else Device_Count = 0
