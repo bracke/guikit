@@ -11,6 +11,11 @@ with Guikit.Vulkan;
 --  after the first try, Error_Log gets the phases with their times, the
 --  frame outcomes so far and the renderer's state. A start-up that draws
 --  in time writes nothing. One report each, per run.
+--
+--  It also checks the first window's picture once: the frame after the
+--  first is read back from the GPU, and when it holds nothing but one
+--  colour the log gets what was drawn, how, and what came back. A window
+--  that opens on time but stays empty says nothing otherwise either.
 package Guikit.Startup_Report is
 
    --  A first frame later than this, in seconds after start, is reported.
@@ -24,12 +29,14 @@ package Guikit.Startup_Report is
    --  @param Phase What has just been done, such as "fonts loaded".
    procedure Mark (Phase : String);
 
-   --  Note one frame's outcome; report when it is due.
+   --  Note one frame's outcome; report when it is due. The first call turns
+   --  read-back on for Renderer's next frame and a later one turns it off
+   --  again, once the picture is checked.
    --
    --  @param Renderer The window's renderer, after Present_Frame.
    --  @param Status What Present_Frame returned.
    procedure Frame
-     (Renderer : Guikit.Vulkan.Vulkan_Renderer;
+     (Renderer : in out Guikit.Vulkan.Vulkan_Renderer;
       Status   : Guikit.Vulkan.Vulkan_Status);
 
    --  @param Renderer The renderer to describe.

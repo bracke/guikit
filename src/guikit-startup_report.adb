@@ -2,13 +2,17 @@ with Ada.Calendar;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 
+with Interfaces;
+
 with Guikit.Error_Log;
+with Guikit.Frame_Analysis;
 
 package body Guikit.Startup_Report is
 
    use Ada.Strings.Unbounded;
    use type Ada.Calendar.Time;
    use type Guikit.Vulkan.Vulkan_Status;
+   use type Interfaces.Unsigned_32;
 
    --  Elaborated with the rest of guikit, before the main program runs.
    Started : constant Ada.Calendar.Time := Ada.Calendar.Clock;
@@ -128,8 +132,81 @@ package body Guikit.Startup_Report is
       State.Add_Mark (Phase);
    end Mark;
 
+   --  The picture check: touched from the thread that draws only.
+   type Check_State is (Not_Armed, Armed, Checked);
+   Check       : Check_State := Not_Armed;
+   Check_Tries : Natural := 0;
+
+   --  How many presented frames to wait for a read-back before giving up.
+   Check_Limit : constant := 5;
+
+   function Hex (Value : Interfaces.Unsigned_32) return String is
+      Digits_Of : constant String := "0123456789abcdef";
+      Text      : String (1 .. 8);
+      Rest      : Interfaces.Unsigned_32 := Value;
+   begin
+      for Index in reverse Text'Range loop
+         Text (Index) := Digits_Of (Natural (Rest mod 16) + 1);
+         Rest := Rest / 16;
+      end loop;
+      return "#" & Text;
+   end Hex;
+
+   function Picture_Report (Renderer : Guikit.Vulkan.Vulkan_Renderer) return String is
+      D : constant Guikit.Vulkan.Renderer_Diagnostics := Guikit.Vulkan.Diagnostics (Renderer);
+      M : Guikit.Frame_Analysis.Frame_Metrics renames D.Framebuffer_Analysis;
+   begin
+      return "The first frame read back holds one colour only: "
+        & Image (Long_Long_Integer (D.Last_Vertex_Count)) & " vertices and "
+        & Image (Long_Long_Integer (D.Last_Texture_Count)) & " textures drawn at "
+        & Image (Long_Long_Integer (Guikit.Vulkan.Color_Samples (Renderer))) & " samples a pixel; read back "
+        & Image (Long_Long_Integer (M.Width)) & "x" & Image (Long_Long_Integer (M.Height)) & ", "
+        & Image (Long_Long_Integer (M.Distinct_Colors)) & " colours, "
+        & Image (Long_Long_Integer (M.Ink_Pixels)) & " ink pixels; pixels "
+        & Hex (Guikit.Vulkan.Readback_Pixel (Renderer, 2, 2)) & " top left, "
+        & Hex (Guikit.Vulkan.Readback_Pixel (Renderer, M.Width / 2, M.Height / 2)) & " centre"
+        & ASCII.LF & "  Renderer: " & Describe (Renderer);
+   end Picture_Report;
+
+   procedure Check_Picture
+     (Renderer : in out Guikit.Vulkan.Vulkan_Renderer;
+      Status   : Guikit.Vulkan.Vulkan_Status) is
+   begin
+      case Check is
+         when Checked =>
+            null;
+         when Not_Armed =>
+            Guikit.Vulkan.Set_Readback_Enabled (Renderer, True);
+            Check := Armed;
+         when Armed =>
+            if not Guikit.Vulkan.Readback_Enabled (Renderer) or else Status /= Guikit.Vulkan.Vulkan_Presented then
+               return;
+            end if;
+            Guikit.Vulkan.Settle_Readback (Renderer);
+            declare
+               D : constant Guikit.Vulkan.Renderer_Diagnostics := Guikit.Vulkan.Diagnostics (Renderer);
+            begin
+               if D.Framebuffer_Readback_Ready and then D.Framebuffer_Analysis.Analyzed then
+                  if D.Framebuffer_Analysis.Distinct_Colors <= 1 or else D.Framebuffer_Analysis.Ink_Pixels = 0 then
+                     Guikit.Error_Log.Write (Picture_Report (Renderer));
+                  end if;
+               else
+                  Check_Tries := Check_Tries + 1;
+                  if Check_Tries < Check_Limit then
+                     return;
+                  end if;
+                  Guikit.Error_Log.Write
+                    ("The first frames could not be read back to check them." & ASCII.LF
+                     & "  Renderer: " & Describe (Renderer));
+               end if;
+            end;
+            Guikit.Vulkan.Set_Readback_Enabled (Renderer, False);
+            Check := Checked;
+      end case;
+   end Check_Picture;
+
    procedure Frame
-     (Renderer : Guikit.Vulkan.Vulkan_Renderer;
+     (Renderer : in out Guikit.Vulkan.Vulkan_Renderer;
       Status   : Guikit.Vulkan.Vulkan_Status)
    is
       Report : Unbounded_String;
@@ -138,6 +215,7 @@ package body Guikit.Startup_Report is
       if Length (Report) > 0 then
          Guikit.Error_Log.Write (To_String (Report));
       end if;
+      Check_Picture (Renderer, Status);
    end Frame;
 
 end Guikit.Startup_Report;

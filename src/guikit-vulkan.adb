@@ -872,6 +872,51 @@ package body Guikit.Vulkan is
       return Readback_Region_Ink_Fraction (Renderer, X, Y, W, H) >= Min_Fraction;
    end Readback_Region_Has_Ink;
 
+   procedure Settle_Readback (Renderer : in out Vulkan_Renderer) is
+      Fences : aliased Fence_Array_C (1 .. 1) := [1 => Renderer.In_Flight];
+   begin
+      if not Renderer.Readback_Pending or else not Renderer.Device_Live or else not Renderer.Sync_Live then
+         return;
+      end if;
+      if Vk.Wait_For_Fences
+           (device      => Renderer.Device,
+            fence_Count => 1,
+            p_Fences    => Fences'Address,
+            wait_All    => 1,
+            timeout     => Infinite_Timeout) = Vk.SUCCESS
+      then
+         Capture_Completed_Readback (Renderer);
+      end if;
+   end Settle_Readback;
+
+   function Readback_Pixel (Renderer : Vulkan_Renderer; X, Y : Natural) return Interfaces.Unsigned_32 is
+      Value : Interfaces.Unsigned_32 := 0;
+   begin
+      if Renderer.Readback_Copy = null
+        or else X >= Renderer.Readback_Copy_Width
+        or else Y >= Renderer.Readback_Copy_Height
+      then
+         return 0;
+      end if;
+      declare
+         Base : constant Natural := (Y * Renderer.Readback_Copy_Width + X) * 4;
+      begin
+         if Base + 4 > Renderer.Readback_Copy_Length then
+            return 0;
+         end if;
+         for Offset in 1 .. 4 loop
+            Value := Value * 256 + Interfaces.Unsigned_32 (Renderer.Readback_Copy (Base + Offset));
+         end loop;
+      end;
+      return Value;
+   end Readback_Pixel;
+
+   function Color_Samples (Renderer : Vulkan_Renderer) return Positive is
+     (if Renderer.Color_Sample_Count = Vk.SAMPLE_COUNT_8_BIT then 8
+      elsif Renderer.Color_Sample_Count = Vk.SAMPLE_COUNT_4_BIT then 4
+      elsif Renderer.Color_Sample_Count = Vk.SAMPLE_COUNT_2_BIT then 2
+      else 1);
+
    function Upload_Atlas
      (Renderer : in out Vulkan_Renderer;
       Batch    : Submission_Batch)

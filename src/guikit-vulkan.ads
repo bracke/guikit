@@ -411,6 +411,27 @@ package Guikit.Vulkan is
         Guikit.Frame_Analysis.Default_Region_Ink_Fraction)
       return Boolean;
 
+   --  Wait for the last submitted frame and take its read-back now, rather
+   --  than when the next frame starts. Does nothing when no read-back is
+   --  pending (Set_Readback_Enabled was off for that frame).
+   --
+   --  @param Renderer Renderer whose last frame to read back.
+   procedure Settle_Readback (Renderer : in out Vulkan_Renderer);
+
+   --  One pixel of the last read-back frame.
+   --
+   --  @param Renderer Renderer holding the retained framebuffer copy.
+   --  @param X Column, from the left.
+   --  @param Y Row, from the top.
+   --  @return The pixel's four bytes in the order read back, the first in the
+   --  highest byte; 0 when there is no read-back or the pixel is outside it.
+   function Readback_Pixel (Renderer : Vulkan_Renderer; X, Y : Natural) return Interfaces.Unsigned_32;
+
+   --  @param Renderer Renderer state to inspect.
+   --  @return Samples per pixel the colour target is drawn with: 1 without
+   --  multisampling.
+   function Color_Samples (Renderer : Vulkan_Renderer) return Positive;
+
    --  Submit a prepared frame batch to the renderer presentation path.
    --
    --  On a live swapchain this records commands and presents the image. When
