@@ -65,8 +65,15 @@ package body Guikit.Accessibility is
      ((Origin => (X => A11y.Geometry.Coordinate (Node.X), Y => A11y.Geometry.Coordinate (Node.Y)),
        Extent => (Width => A11y.Geometry.Length (Node.Width), Height => A11y.Geometry.Length (Node.Height))));
 
+   --  Roles that hold no other node: whatever is drawn over one (a dialog
+   --  over an editor's text area) is not its child.
+   function Holds_No_Nodes (Role : Guikit.Draw.Accessibility_Role) return Boolean is
+     (Role in Guikit.Draw.Role_Text_Input | Guikit.Draw.Role_Text_Area | Guikit.Draw.Role_Static_Text
+            | Guikit.Draw.Role_Status | Guikit.Draw.Role_Heading | Guikit.Draw.Role_Progress_Bar);
+
    function Tree_Of (Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector) return A11y.Hosts.Tree is
-      Flat : A11y.Hosts.Node_Vectors.Vector;
+      Flat   : A11y.Hosts.Node_Vectors.Vector;
+      Result : A11y.Hosts.Tree;
    begin
       Flat.Reserve_Capacity (Nodes.Length);
       for Node of Nodes loop
@@ -79,7 +86,21 @@ package body Guikit.Accessibility is
                States      => States_Of (Node),
                Parent      => 0));
       end loop;
-      return A11y.Hosts.Nested (Flat);
+      Result := A11y.Hosts.Nested (Flat);
+      --  A node nested in one that holds none moves up to that node's own
+      --  container. Each parent is earlier in no particular order, so follow
+      --  the original chain: a moved parent only ever moves to an ancestor.
+      for Index in Result.Nodes.First_Index .. Result.Nodes.Last_Index loop
+         declare
+            Parent : Natural := Result.Nodes (Index).Parent;
+         begin
+            while Parent /= 0 and then Holds_No_Nodes (Nodes (Parent).Role) loop
+               Parent := Result.Nodes (Parent).Parent;
+            end loop;
+            Result.Nodes (Index).Parent := Parent;
+         end;
+      end loop;
+      return Result;
    end Tree_Of;
 
    procedure Combine

@@ -52,7 +52,9 @@ package Guikit.Accessibility is
 
    --  A frame's nodes as a tree: each node keeps its place (the tree's node
    --  N is Nodes (N)), nested in the tightest node whose rectangle encloses
-   --  it; the first focused node is the tree's focus.
+   --  it; the first focused node is the tree's focus. A text input or area,
+   --  static text, status, heading or progress bar holds no nodes: one drawn
+   --  over it (a dialog over a text area) nests in its container instead.
    --
    --  @param Nodes The frame's nodes, in reading order.
    --  @return The tree, empty for no nodes.

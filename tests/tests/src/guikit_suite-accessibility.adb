@@ -151,6 +151,26 @@ package body Guikit_Suite.Accessibility is
       Assert (To_String (Tree.Nodes (7).Name) = "beta", "names are kept");
       Assert (GA.Tree_Of (Guikit.Draw.Accessibility_Node_Vectors.Empty_Vector).Nodes.Is_Empty,
               "no nodes make an empty tree");
+      --  A dialog drawn over a text area, its field over the dialog: neither
+      --  is the text area's child.
+      declare
+         Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      begin
+         Nodes.Append (Node (Guikit.Draw.Role_Window, 0, 0, 400, 300, "window"));
+         Nodes.Append (Node (Guikit.Draw.Role_Pane, 0, 0, 400, 280, "body"));
+         Nodes.Append (Node (Guikit.Draw.Role_Text_Area, 0, 0, 400, 260, "main.adb"));
+         Nodes.Append (Node (Guikit.Draw.Role_Dialog, 50, 50, 300, 100, "palette"));
+         Nodes.Append (Node (Guikit.Draw.Role_Text_Input, 60, 60, 280, 20, "query"));
+         Nodes.Append (Node (Guikit.Draw.Role_Status, 60, 100, 100, 20, "none"));
+         declare
+            Over : constant A11y.Hosts.Tree := GA.Tree_Of (Nodes);
+         begin
+            Assert (Over.Nodes (3).Parent = 2, "the text area nests in its pane");
+            Assert (Over.Nodes (4).Parent = 2, "a dialog over a text area nests in the text area's container");
+            Assert (Over.Nodes (5).Parent = 4 and then Over.Nodes (6).Parent = 4,
+                    "the dialog's own nodes stay its children");
+         end;
+      end;
    end Test_Tree_Of_Frame_Nodes;
 
    procedure Test_Command_Palette_Tree (T : in out AUnit.Test_Cases.Test_Case'Class) is
