@@ -542,11 +542,10 @@ package body Guikit_Suite.Item_Grid is
                  "a details row's icon is inset by the scaled row padding" & Where);
          Assert (Details (1).Text_X = Cols (IG.Name_Column).X + IG.Column_Padding (LH),
                  "a details name is inset into its column by the scaled column padding" & Where);
-         --  Its text and icon sit above the row padding by a lift (2 px at
-         --  20 px) that scales with them: half the padding at any line height.
-         Assert (Details (1).Text_Y = Details (1).Y + IG.Row_Padding (LH) / 2
+         --  Its text and icon sit at the row padding, which scales with them.
+         Assert (Details (1).Text_Y = Details (1).Y + IG.Row_Padding (LH)
                    and then Details (1).Icon_Y = Details (1).Text_Y,
-                 "a details row's text and icon lift scales with the line height" & Where);
+                 "a details row's text and icon sit at the scaled row padding" & Where);
 
          --  The other details columns are inset by the same scaled padding.
          IG.Draw_Details_Row

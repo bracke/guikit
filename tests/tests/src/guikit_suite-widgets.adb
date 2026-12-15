@@ -384,13 +384,9 @@ package body Guikit_Suite.Widgets is
       Assert (Count (Texts) = 1, "a button draws its label");
       Assert (Texts (1).X = 58, "the label is inset by the padding");
 
-      --  Not 104, which is where the label's *box* centres (100 + (28 - 20) / 2).
-      --  Draw_Button deliberately raises it above that: glyphs are baseline-placed
-      --  and sit low in their line box, so centring the box alone leaves the ink
-      --  looking low. This assertion was left behind when that was fixed, and has
-      --  been failing ever since -- it asserts the geometry the widget was corrected
-      --  away from.
-      Assert (Texts (1).Y = 101, "the label is optically centred, raised off the box centre");
+      --  The label's box is centred (100 + (28 - 20) / 2); the text renderer
+      --  centres the capitals within it.
+      Assert (Texts (1).Y = 104, "the label's box is centred in the button");
    end Test_Button;
 
    procedure Test_Tooltip (T : in out AUnit.Test_Cases.Test_Case'Class) is

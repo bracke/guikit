@@ -174,9 +174,6 @@ package body Guikit.Item_Grid is
         (if Row_Draw_H > Mul (Row_Pad, 2) then Row_Draw_H - Mul (Row_Pad, 2) else Row_Draw_H);
       Row_Inner_X : constant Natural := Add (Port.X, Row_Pad);
       Text_Pad    : constant Natural := Natural'Min (Column_Padding (Line_Height), Row_Draw_H);
-      --  Text and icon sit this far above the row padding (the glyphs'
-      --  optical lift), scaled with the text.
-      Lift        : constant Natural := Guikit.Layout.Scaled (2, Line_Height);
       Name_X      : constant Natural := Columns (Name_Column).X;
       Name_W      : constant Natural := Columns (Name_Column).Width;
       Header_Name_W : constant Natural :=
@@ -190,7 +187,7 @@ package body Guikit.Item_Grid is
             Width         => Port.Width,
             Height        => Row_Draw_H,
             Text_X        => Add (Name_X, Text_Pad),
-            Text_Y        => Add (Row_Y, Sub (Row_Pad, Lift)),
+            Text_Y        => Add (Row_Y, Row_Pad),
             Text_Width    => Sub (Header_Name_W, Text_Pad),
             Name_X        => Name_X,
             Name_Width    => Header_Name_W,
@@ -203,10 +200,10 @@ package body Guikit.Item_Grid is
          Width             => Port.Width,
          Height            => Row_Draw_H,
          Icon_X            => Row_Inner_X,
-         Icon_Y            => Add (Row_Y, Sub (Row_Pad, Lift)),
+         Icon_Y            => Add (Row_Y, Row_Pad),
          Icon_Size         => Natural'Min (Line_Height, Inner_H),
          Text_X            => Add (Name_X, Text_Pad),
-         Text_Y            => Add (Row_Y, Sub (Row_Pad, Lift)),
+         Text_Y            => Add (Row_Y, Row_Pad),
          Text_Width        => Sub (Name_W, Text_Pad),
          Name_X            => Add (Name_X, Text_Pad),
          Name_Width        => Sub (Name_W, Text_Pad),

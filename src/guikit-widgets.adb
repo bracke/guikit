@@ -584,14 +584,11 @@ package body Guikit.Widgets is
       Cell_Adv : constant Natural := Guikit.Layout.Caret_Advance_Width (Positive'Max (1, Label_Height));
       Text_W   : constant Natural :=
         Guikit.Layout.Label_Pixel_Width (Ada.Strings.Unbounded.To_String (Label_Text), Cell_Adv);
-      --  Centre the label in the button both ways. Vertically, raise it by a small
-      --  baseline compensation: glyphs are baseline-placed and sit low in their line
-      --  box, so centring the box alone leaves the ink below centre. Horizontally,
-      --  centre when the label fits, else fall back to the left inset so an over-wide
+      --  Centre the label in the button both ways: its line box vertically (the
+      --  text renderer centres the capitals in that box). Horizontally, centre
+      --  when the label fits, else fall back to the left inset so an over-wide
       --  label still clips on the right rather than both sides.
-      Inset   : constant Natural :=
-        (if Height > Label_Height
-         then Natural'Max (0, (Height - Label_Height) / 2 - Label_Height / 6) else 0);
+      Inset   : constant Natural := (if Height > Label_Height then (Height - Label_Height) / 2 else 0);
       Centred : constant Boolean := Text_W + 2 * Padding <= Width;
       Label_X : constant Natural :=
         (if Centred then Saturating_Add (X, (Width - Text_W) / 2) else Saturating_Add (X, Padding));
