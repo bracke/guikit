@@ -4,7 +4,7 @@ separate (Guikit.Settings_Panel.Build_Frame)
 --  enough because the switcher sits near the top of the pane.
 procedure Draw_Switch_Tooltip is
 begin
-   if Tab_Count > 1 and then Length (P.Config.Switch_Tooltip) > 0
+   if Tooltip_Ready and then Tab_Count > 1 and then Length (P.Config.Switch_Tooltip) > 0
      and then Hover_X >= Content_X and then Hover_X < Content_X + Content_W
      and then Hover_Y >= G.Switch_Y and then Hover_Y < G.Switch_Y + G.Switch_H
    then

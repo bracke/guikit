@@ -596,12 +596,13 @@ package body Guikit_Suite.Settings_Panel is
       P     : SP.Panel;
       Cfg   : SP.Configuration;
 
-      function Rect_Count (Hover_X, Hover_Y : Integer) return Natural is
+      function Rect_Count (Hover_X, Hover_Y : Integer; Rested : Boolean := True) return Natural is
          Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
          Text  : Guikit.Draw.Text_Command_Vectors.Vector;
          Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
       begin
-         SP.Build_Frame (P, 0, 0, 500, 400, 500, 400, True, Hover_X, Hover_Y, Rects, Text, Nodes);
+         SP.Build_Frame
+           (P, 0, 0, 500, 400, 500, 400, True, Hover_X, Hover_Y, Rects, Text, Nodes, Tooltip_Ready => Rested);
          return Natural (Rects.Length);
       end Rect_Count;
    begin
@@ -618,6 +619,8 @@ package body Guikit_Suite.Settings_Panel is
          Assert (Over > Off, "hovering the tab switcher draws the tooltip (extra rectangles)");
          Assert (Rect_Count (100, 300) = Off,
                  "hovering a field row (not the switcher) draws no tooltip");
+         Assert (Rect_Count (100, 50, Rested => False) = Off,
+                 "a pointer still moving over the switcher draws no tooltip yet");
       end;
 
       --  With wrapped compact tabs, the tooltip clears every tab row instead

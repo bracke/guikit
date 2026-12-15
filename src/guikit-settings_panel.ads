@@ -283,6 +283,8 @@ package Guikit.Settings_Panel is
    --  point, so a field's caret stands where the drawn text has it
    --  (Guikit.Text_Fields); null asks Guikit.Bidi.Can_Draw_Form, which
    --  answers for the fonts Guikit.Text draws with.
+   --  @param Tooltip_Ready Whether the pointer has rested long enough for a
+   --  hover tooltip: False while it moves, so none flashes as it passes.
    procedure Build_Frame
      (P             : in out Panel;
       Region_X      : Natural;
@@ -297,7 +299,8 @@ package Guikit.Settings_Panel is
       Rectangles    : out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text          : out Guikit.Draw.Text_Command_Vectors.Vector;
       Accessibility : out Guikit.Draw.Accessibility_Node_Vectors.Vector;
-      Has_Glyph     : access function (Codepoint : Natural) return Boolean := null);
+      Has_Glyph     : access function (Codepoint : Natural) return Boolean := null;
+      Tooltip_Ready : Boolean := True);
 
 private
 

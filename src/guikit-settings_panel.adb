@@ -503,6 +503,7 @@ package body Guikit.Settings_Panel is
       Rectangles    : out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text          : out Guikit.Draw.Text_Command_Vectors.Vector;
       Accessibility : out Guikit.Draw.Accessibility_Node_Vectors.Vector;
-      Has_Glyph     : access function (Codepoint : Natural) return Boolean := null) is separate;
+      Has_Glyph     : access function (Codepoint : Natural) return Boolean := null;
+      Tooltip_Ready : Boolean := True) is separate;
 
 end Guikit.Settings_Panel;
