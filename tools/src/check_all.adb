@@ -1285,6 +1285,7 @@ procedure Check_All is
       Require_Layer ("glfw-windows-drop", No_Deps);
       Require_Layer ("glfw-windows-drop-paths", No_Deps);
       Require_Layer ("glfw-windows-icon", No_Deps);
+      Require_Layer ("glfw-windows-cursor_shape", No_Deps);
       Require_Layer
         ("glfw-windows-modifiers",
          [1 => To_Unbounded_String ("Guikit.Input")],
