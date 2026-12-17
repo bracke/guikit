@@ -113,7 +113,11 @@ package body Guikit.Layout is
      (Line_Height : Positive := 20)
       return Positive is
    begin
-      return Positive'Max (1, Saturating_Multiply (Line_Height, 12) / 20);
+      --  Half the line height. The text is drawn at four fifths of it, and a
+      --  monospace font advances six tenths of its size, so a letter is
+      --  0.48 of the line height wide: the cell just holds it. A wider cell
+      --  (it was three fifths) spaced every letter apart like a terminal.
+      return Positive'Max (1, Line_Height / 2);
    end Caret_Advance_Width;
 
    function Input_Scroll_Columns

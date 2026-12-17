@@ -147,7 +147,7 @@ package body Guikit_Suite.Layout is
    procedure Test_Caret_And_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Caret_Advance_Width (20) = 12, "a 20px line height yields a 12px caret advance");
+      Assert (Caret_Advance_Width (20) = 10, "a 20px line height yields a 10px caret advance: half of it");
       Assert (Caret_Advance_Width (1) = 1, "the caret advance is never zero");
       Assert (Caret_Advance_Width (40) >= Caret_Advance_Width (20),
               "caret advance is monotonic in line height");
@@ -369,10 +369,10 @@ package body Guikit_Suite.Layout is
 
    procedure Test_Text_Field_View (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      --  Line height 20: a cell is 12 pixels, so 360 pixels hold 30 columns.
+      --  Line height 24: a cell is 12 pixels, so 360 pixels hold 30 columns.
       Long  : constant String := [1 .. 50 => 'x'];
-      At_End : constant Guikit.Text_Fields.View := Guikit.Text_Fields.View_Of (Long, 50, 360, 20, 2);
-      Short : constant Guikit.Text_Fields.View := Guikit.Text_Fields.View_Of ("abc", 1, 360, 20, 2);
+      At_End : constant Guikit.Text_Fields.View := Guikit.Text_Fields.View_Of (Long, 50, 360, 24, 2);
+      Short : constant Guikit.Text_Fields.View := Guikit.Text_Fields.View_Of ("abc", 1, 360, 24, 2);
    begin
       Assert (At_End.Skip_Bytes = 21, "the first 21 columns scroll off:" & At_End.Skip_Bytes'Image);
       Assert (At_End.Caret_X <= 358, "the caret stays inside the field:" & At_End.Caret_X'Image);

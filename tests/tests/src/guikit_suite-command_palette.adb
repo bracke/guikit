@@ -406,7 +406,7 @@ package body Guikit_Suite.Command_Palette is
       Width   : constant := 400;
       Height  : constant := 300;
       Cell_W  : constant Natural := Guikit.Layout.Caret_Advance_Width (LH);
-      Caret_W : constant Natural := Natural'Max (1, Cell_W / 6);
+      Caret_W : constant Natural := Natural'Max (1, Guikit.Layout.Scaled (2, LH));
       Layout  : constant Guikit.Layout.Palette_Layout :=
         Guikit.Layout.Calculate_Palette_Layout (0, 0, Width, Height, LH);
       Pad     : constant Natural := Guikit.Layout.Scaled (Guikit.Layout.Palette_Padding, LH);

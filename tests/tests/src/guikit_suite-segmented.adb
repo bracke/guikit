@@ -140,7 +140,7 @@ package body Guikit_Suite.Segmented is
       pragma Unreferenced (T);
 
       --  Check one line height. Cell_Adv is the text cell advance there
-      --  (12 px at 20), Segment_Pad the padding on each side of a cell's label
+      --  (10 px at 20), Segment_Pad the padding on each side of a cell's label
       --  (8 at 20) and Label_Pad the inset of a label too wide to centre (4 at
       --  20). Width is the region a ten-character label overflows.
       procedure Check (LH : Positive; Cell_Adv, Segment_Pad, Label_Pad, Width : Natural) is
@@ -179,9 +179,9 @@ package body Guikit_Suite.Segmented is
                  "an over-wide label is clipped one scaled padding short of each edge" & Where);
       end Check;
    begin
-      Check (20, Cell_Adv => 12, Segment_Pad => 8, Label_Pad => 4, Width => 100);
-      Check (30, Cell_Adv => 18, Segment_Pad => 12, Label_Pad => 6, Width => 150);
-      Check (40, Cell_Adv => 24, Segment_Pad => 16, Label_Pad => 8, Width => 200);
+      Check (20, Cell_Adv => 10, Segment_Pad => 8, Label_Pad => 4, Width => 100);
+      Check (30, Cell_Adv => 15, Segment_Pad => 12, Label_Pad => 6, Width => 150);
+      Check (40, Cell_Adv => 20, Segment_Pad => 16, Label_Pad => 8, Width => 200);
       Assert (SG.Natural_Width (Sample, 40) = 2 * SG.Natural_Width (Sample, 20),
               "at twice the line height the whole control is exactly twice as wide");
    end Test_Line_Height_Scaling;

@@ -54,7 +54,7 @@ is
    Field_W : constant Natural :=
      (if Search_W > 2 * Pad then Search_W - 2 * Pad else 0);
    Field_X : constant Natural := Layout.Search_X + Pad;
-   Caret_W : constant Natural := Natural'Max (1, Cell_W / 6);
+   Caret_W : constant Natural := Natural'Max (1, Guikit.Layout.Scaled (2, LH));
    --  The caret sits at the end of the query. A query longer than the field
    --  scrolls its leading columns off the left edge (Guikit.Text_Fields,
    --  as every field does) so the caret, and the text being typed, stay in

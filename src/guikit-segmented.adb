@@ -161,7 +161,8 @@ package body Guikit.Segmented is
                Cell_Adv : constant Natural := Guikit.Layout.Caret_Advance_Width (Line_Height);
                Text_W   : constant Natural := Guikit.Layout.Label_Pixel_Width (To_String (S.Label), Cell_Adv);
                Inner    : constant Natural := Guikit.Layout.Scaled (Label_Padding, Line_Height);
-               Centred  : constant Boolean := Text_W + 2 * Inner <= CW;
+               Centred  : constant Boolean :=
+                 Guikit.Layout.Saturating_Add (Text_W, Guikit.Layout.Saturating_Multiply (Inner, 2)) <= CW;
                Label_X : constant Natural :=
                  (if Centred then Guikit.Layout.Saturating_Add (CX, (CW - Text_W) / 2)
                   else Guikit.Layout.Saturating_Add (CX, Inner));

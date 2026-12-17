@@ -99,7 +99,7 @@ begin
             TY      : constant Natural := Row_Y + (Row_H - TH) / 2;
             VY      : constant Natural := Row_Y + (Row_H - LH) / 2;
             Text_W  : constant Natural := (if G.Ctrl_W > 2 * Field_Inset then G.Ctrl_W - 2 * Field_Inset else 0);
-            Caret_W : constant Natural := Natural'Max (1, Cell_W / 6);
+            Caret_W : constant Natural := Natural'Max (1, Guikit.Layout.Scaled (2, LH));
             Editing : constant Boolean := Focused and then I = P.Focused;
             Value   : constant String := To_String (F.Value);
             --  The caret stands where the caller put it (Set_Focused_Caret),
@@ -136,7 +136,7 @@ begin
             VY      : constant Natural := Row_Y + (Row_H - LH) / 2;
             Shown   : constant UString := (if Length (F.Display) > 0 then F.Display else F.Value);
             Text_W  : constant Natural := (if G.Ctrl_W > 2 * Field_Inset then G.Ctrl_W - 2 * Field_Inset else 0);
-            Caret_W : constant Natural := Natural'Max (1, Cell_W / 6);
+            Caret_W : constant Natural := Natural'Max (1, Guikit.Layout.Scaled (2, LH));
          begin
             Guikit.Widgets.Draw_Input_Field
               (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X, TY, G.Ctrl_W, TH,

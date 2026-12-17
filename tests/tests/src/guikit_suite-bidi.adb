@@ -557,11 +557,11 @@ package body Guikit_Suite.Bidi is
          "a click on the near half of the lam puts the caret after it");
       Assert (Cursor_At_Half_Column (Pair, 2) = 0, "the same click on the ligature is before it");
       Assert
-        (Guikit.Text_Fields.Caret_X (Pair, 2, 120, 20, 2, Mirrored => False, Has_Glyph => Without_Lam_Alef'Access)
+        (Guikit.Text_Fields.Caret_X (Pair, 2, 120, 24, 2, Mirrored => False, Has_Glyph => Without_Lam_Alef'Access)
          = 12,
          "a field passes the query on: the caret is one cell in");
       Assert
-        (Guikit.Text_Fields.Cursor_At (Pair, 0, 12, 120, 20, Mirrored => False, Has_Glyph => Without_Lam_Alef'Access)
+        (Guikit.Text_Fields.Cursor_At (Pair, 0, 12, 120, 24, Mirrored => False, Has_Glyph => Without_Lam_Alef'Access)
          = 2,
          "and a click there puts it back between the letters");
    end Test_Undrawn_Ligature_Is_Two_Stops;
@@ -584,7 +584,7 @@ package body Guikit_Suite.Bidi is
       Assert (Natural (Lay_Out (Pair).Clusters.Length) = 2, "without the ligature the pair is two clusters");
       Assert (Caret_Step (Pair, 0, Rightward => False) = 2, "and the caret stops between lam and alef");
       Assert
-        (Guikit.Text_Fields.Caret_X (Pair, 2, 120, 20, 2, Mirrored => False) = 12,
+        (Guikit.Text_Fields.Caret_X (Pair, 2, 120, 24, 2, Mirrored => False) = 12,
          "a field asked without Has_Glyph puts the caret one cell in");
       Assert
         (Natural (Lay_Out (Pair, Has_Glyph => Always'Access).Clusters.Length) = 1,
@@ -602,13 +602,13 @@ package body Guikit_Suite.Bidi is
       Kanji : constant String := Utf8 ([16#6F22#, 16#5B57#, 16#6F22#, 16#5B57#]);
    begin
       Assert
-        (Caret_X (Kanji, 0, 60, 20, 2, Mirrored => True) = 46,
+        (Caret_X (Kanji, 0, 60, 24, 2, Mirrored => True) = 46,
          "the caret before the first character starts where it does, four cells from the end:"
-         & Caret_X (Kanji, 0, 60, 20, 2, Mirrored => True)'Image);
-      Assert (Caret_X (Kanji, 6, 60, 20, 2, Mirrored => True) = 0, "after the second it is at the field's end");
+         & Caret_X (Kanji, 0, 60, 24, 2, Mirrored => True)'Image);
+      Assert (Caret_X (Kanji, 6, 60, 24, 2, Mirrored => True) = 0, "after the second it is at the field's end");
       for Cursor in 0 .. 2 loop
          Assert
-           (Cursor_At (Kanji, 0, Caret_X (Kanji, 3 * Cursor, 60, 20, 2, Mirrored => True), 60, 20, Mirrored => True)
+           (Cursor_At (Kanji, 0, Caret_X (Kanji, 3 * Cursor, 60, 24, 2, Mirrored => True), 60, 24, Mirrored => True)
             = 3 * Cursor,
             "a click where the caret is drawn puts it back at" & Natural'Image (3 * Cursor));
       end loop;
@@ -699,30 +699,30 @@ package body Guikit_Suite.Bidi is
    procedure Test_Mirrored_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Guikit.Text_Fields;
-      --  Line height 20: a cell is 12 pixels, so "abc" in a 120-pixel field
+      --  Line height 24: a cell is 12 pixels, so "abc" in a 120-pixel field
       --  is drawn in the last three of its ten cells once mirrored.
-      Before_A : constant View := View_Of ("abc", 0, 120, 20, 2, Mirrored => True);
-      At_End   : constant View := View_Of ("abc", 3, 120, 20, 2, Mirrored => True);
+      Before_A : constant View := View_Of ("abc", 0, 120, 24, 2, Mirrored => True);
+      At_End   : constant View := View_Of ("abc", 3, 120, 24, 2, Mirrored => True);
    begin
       --  Unmirrored, the frame's X 34 to 36 is, mirrored, a rectangle from
       --  36 pixels before the field's (mirrored) end: where 'a' starts.
       Assert (Before_A.Caret_X = 34, "the caret before 'a' starts where 'a' does:" & Before_A'Image);
       Assert (At_End.Caret_X = 0, "the caret at the end stays inside the field");
-      Assert (View_Of ("abc", 0, 120, 20, 2, Mirrored => False).Caret_X = 0, "unmirrored, it is at the start");
+      Assert (View_Of ("abc", 0, 120, 24, 2, Mirrored => False).Caret_X = 0, "unmirrored, it is at the start");
       Assert
-        (Caret_X ("abc", 1, 120, 20, 2, Mirrored => True) = 22,
+        (Caret_X ("abc", 1, 120, 24, 2, Mirrored => True) = 22,
          "an unscrolled field's caret is reflected the same way");
 
-      Assert (Cursor_At ("abc", 0, 30, 120, 20, Mirrored => True) = 0, "a click on the far half of 'a' is before it");
-      Assert (Cursor_At ("abc", 0, 108, 120, 20, Mirrored => True) = 0, "a click past the drawn text is before 'a'");
-      Assert (Cursor_At ("abc", 0, 30, 120, 20, Mirrored => False) = 3, "unmirrored, the same click is after 'c'");
+      Assert (Cursor_At ("abc", 0, 30, 120, 24, Mirrored => True) = 0, "a click on the far half of 'a' is before it");
+      Assert (Cursor_At ("abc", 0, 108, 120, 24, Mirrored => True) = 0, "a click past the drawn text is before 'a'");
+      Assert (Cursor_At ("abc", 0, 30, 120, 24, Mirrored => False) = 3, "unmirrored, the same click is after 'c'");
       for Cursor in 0 .. 3 loop
          Assert
-           (Cursor_At ("abc", 0, Caret_X ("abc", Cursor, 120, 20, 2, Mirrored => True), 120, 20, Mirrored => True)
+           (Cursor_At ("abc", 0, Caret_X ("abc", Cursor, 120, 24, 2, Mirrored => True), 120, 24, Mirrored => True)
             = Cursor,
             "a click where the caret is drawn puts it back at" & Cursor'Image);
       end loop;
-      Assert (Cursor_At ("xabc", 1, 0, 120, 20, Mirrored => False) = 1, "a scrolled field counts from what shows");
+      Assert (Cursor_At ("xabc", 1, 0, 120, 24, Mirrored => False) = 1, "a scrolled field counts from what shows");
    end Test_Mirrored_Field;
 
    procedure Test_Field_Scrolls_By_Drawn_Columns (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -735,29 +735,29 @@ package body Guikit_Suite.Bidi is
 
       Letter_A : constant Natural := Character'Pos ('a');
 
-      --  Line height 20: a cell is 12 pixels, so a 120-pixel field is ten
+      --  Line height 24: a cell is 12 pixels, so a 120-pixel field is ten
       --  cells; the caret is 2 pixels wide.
       --
       --  "a" and thirty Hebrew letters: a left-to-right paragraph drawn "a"
       --  then the Hebrew run reversed, so the caret before the first Hebrew
       --  letter (byte 1) is drawn on that letter's right, at column 31.
       Latin_First : constant String := Utf8 (Letter_A & Run (Alef, 30));
-      Typing      : constant View := View_Of (Latin_First, 1, 120, 20, 2, Mirrored => False);
+      Typing      : constant View := View_Of (Latin_First, 1, 120, 24, 2, Mirrored => False);
       --  A Hebrew letter and thirty "a"s: a right-to-left paragraph drawn
       --  with the Latin run on the left (cells 0 .. 29) and the Hebrew
       --  letter in cell 30. Byte 17 is before the sixteenth "a", column 15;
       --  unscrolled, the paragraph shows its last ten cells (21 .. 30).
       Hebrew_First : constant String := Utf8 (Natural'(Alef) & Run (Letter_A, 30));
-      Inside       : constant View := View_Of (Hebrew_First, 17, 120, 20, 2, Mirrored => False);
-      Reflected    : constant View := View_Of (Hebrew_First, 17, 120, 20, 2, Mirrored => True);
-      At_Start     : constant View := View_Of (Hebrew_First, 0, 120, 20, 2, Mirrored => False);
+      Inside       : constant View := View_Of (Hebrew_First, 17, 120, 24, 2, Mirrored => False);
+      Reflected    : constant View := View_Of (Hebrew_First, 17, 120, 24, 2, Mirrored => True);
+      At_Start     : constant View := View_Of (Hebrew_First, 0, 120, 24, 2, Mirrored => False);
    begin
       Assert
         (Typing.Skip_Bytes = 0 and then Typing.Cut_Columns = 22,
          "the view scrolls by drawn cells, keeping column 31 in the last cell:" & Typing'Image);
       Assert (Typing.Caret_X = 108, "the caret is drawn in the field's last cell, not clamped past it");
       Assert
-        (Cursor_At (Latin_First, 0, Typing.Caret_X - 1, 120, 20, Mirrored => False,
+        (Cursor_At (Latin_First, 0, Typing.Caret_X - 1, 120, 24, Mirrored => False,
                     Cut_Columns => Typing.Cut_Columns) = 1,
          "a click just left of the caret, on that letter's right half, puts it back before the letter");
 
@@ -767,7 +767,7 @@ package body Guikit_Suite.Bidi is
         (Inside.Skip_Bytes = 0 and then Inside.Cut_Columns = 14 and then Inside.Caret_X = 12,
          "a right-to-left paragraph scrolls left to the caret's column:" & Inside'Image);
       Assert
-        (Cursor_At (Hebrew_First, 0, 13, 120, 20, Mirrored => False, Cut_Columns => Inside.Cut_Columns) = 17,
+        (Cursor_At (Hebrew_First, 0, 13, 120, 24, Mirrored => False, Cut_Columns => Inside.Cut_Columns) = 17,
          "a click just right of the caret, on the sixteenth a's left half, is before it");
       Assert
         (At_Start.Cut_Columns = 21 and then At_Start.Caret_X = 118,
@@ -777,12 +777,12 @@ package body Guikit_Suite.Bidi is
         (Reflected.Cut_Columns = 14 and then Reflected.Caret_X = 106,
          "mirrored, the same cut, the caret reflected in the ten cells drawn:" & Reflected'Image);
       Assert
-        (Cursor_At (Hebrew_First, 0, 107, 120, 20, Mirrored => True, Cut_Columns => Reflected.Cut_Columns) = 17,
+        (Cursor_At (Hebrew_First, 0, 107, 120, 24, Mirrored => True, Cut_Columns => Reflected.Cut_Columns) = 17,
          "mirrored, a click there maps back too");
 
       --  Plain text is still scrolled by bytes, with no cut.
       declare
-         Plain : constant View := View_Of ("abcdefghijklmnop", 16, 120, 20, 2, Mirrored => False);
+         Plain : constant View := View_Of ("abcdefghijklmnop", 16, 120, 24, 2, Mirrored => False);
       begin
          Assert
            (Plain.Skip_Bytes = 7 and then Plain.Cut_Columns = Guikit.Draw.Auto_Cut and then Plain.Caret_X = 108,
@@ -818,7 +818,7 @@ package body Guikit_Suite.Bidi is
          "after a character is after the marks on it");
       --  Through a field: a click 30 pixels in, half cell 5 of 12-pixel cells.
       Assert
-        (Guikit.Text_Fields.Cursor_At (Text, 0, 30, 120, 20, Mirrored => False) = 4,
+        (Guikit.Text_Fields.Cursor_At (Text, 0, 30, 120, 24, Mirrored => False) = 4,
          "a field's click on the second half of a wide character is after it");
    end Test_Click_On_Wide_Character;
 
@@ -836,7 +836,7 @@ package body Guikit_Suite.Bidi is
          for Mirrored in Boolean loop
             for Cursor in 0 .. Text'Length loop
                declare
-                  Shown : constant View := View_Of (Text, Cursor, Width, 20, 2, Mirrored => Mirrored);
+                  Shown : constant View := View_Of (Text, Cursor, Width, 24, 2, Mirrored => Mirrored);
                   Where : constant String :=
                     " (width" & Width'Image & ", cursor" & Cursor'Image & ", mirrored " & Mirrored'Image & ")";
                begin
@@ -844,31 +844,31 @@ package body Guikit_Suite.Bidi is
                     (Shown.Skip_Bytes = 0 and then Shown.Caret_X <= Width,
                      "nothing is scrolled and the caret stays in the field:" & Shown'Image & Where);
                   Assert
-                    (Cursor_At (Text, Shown.Skip_Bytes, Shown.Caret_X, Width, 20, Mirrored => Mirrored,
+                    (Cursor_At (Text, Shown.Skip_Bytes, Shown.Caret_X, Width, 24, Mirrored => Mirrored,
                                 Cut_Columns => Shown.Cut_Columns) <= Text'Length,
                      "a click on the caret lands in the text" & Where);
                   Assert
-                    (Cursor_At (Text, 0, 30, Width, 20, Mirrored => Mirrored) <= Text'Length,
+                    (Cursor_At (Text, 0, 30, Width, 24, Mirrored => Mirrored) <= Text'Length,
                      "a click past the field lands in the text" & Where);
                end;
             end loop;
          end loop;
       end Check;
    begin
-      --  Line height 20: a cell is 12 pixels, so 0 and 5 pixels hold none.
+      --  Line height 24: a cell is 12 pixels, so 0 and 5 pixels hold none.
       for Width in 0 .. 5 loop
          Check (Mixed, Width);
          Check (Hebrew, Width);
          Check ("abc", Width);
          --  Laid-out text: nothing shows, so the caret is at the field's start.
          Assert
-           (View_Of (Mixed, Mixed'Length, Width, 20, 2, Mirrored => False).Caret_X = 0
-            and then View_Of (Hebrew, 0, Width, 20, 2, Mirrored => False).Caret_X = 0
-            and then View_Of (Hebrew, 0, Width, 20, 2, Mirrored => True).Caret_X = 0,
+           (View_Of (Mixed, Mixed'Length, Width, 24, 2, Mirrored => False).Caret_X = 0
+            and then View_Of (Hebrew, 0, Width, 24, 2, Mirrored => False).Caret_X = 0
+            and then View_Of (Hebrew, 0, Width, 24, 2, Mirrored => True).Caret_X = 0,
             "a laid-out field narrower than a cell draws its caret at its start" & Width'Image);
          Assert
-           (View_Of (Mixed, 0, Width, 20, 2, Mirrored => False).Cut_Columns = 0
-            and then View_Of (Hebrew, 0, Width, 20, 2, Mirrored => False).Cut_Columns = 3,
+           (View_Of (Mixed, 0, Width, 24, 2, Mirrored => False).Cut_Columns = 0
+            and then View_Of (Hebrew, 0, Width, 24, 2, Mirrored => False).Cut_Columns = 3,
             "the cut is the one the text is drawn with unscrolled" & Width'Image);
       end loop;
    end Test_Field_Narrower_Than_A_Cell;
