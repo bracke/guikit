@@ -4,6 +4,7 @@ with AUnit.Test_Cases;
 
 with Guikit.Draw;
 with Guikit.File_Icons;
+with Guikit.Glyph_Icons;
 
 --  Every icon has a definition that parses, a name gives the icon of its
 --  kind, and Draw paints the icon inside its square in its kind's colours.
@@ -22,6 +23,7 @@ package body Guikit_Suite.File_Icons is
    procedure Test_Definitions (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Kind_Of_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Draw (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding function Name (T : Icons_Test_Case) return AUnit.Message_String is
      (AUnit.Format ("guikit file icons"));
@@ -34,6 +36,8 @@ package body Guikit_Suite.File_Icons is
         (T, Test_Kind_Of_Name'Access, "a file's name gives the icon of its kind");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Draw'Access, "an icon is drawn inside its square, in its kind's colours");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Glyphs'Access, "every toolbar glyph has a definition and is drawn inside its square");
    end Register_Tests;
 
    procedure Test_Definitions (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -97,6 +101,34 @@ package body Guikit_Suite.File_Icons is
       FI.Draw (Rects, Tris, 200, 200, FI.Folder, 190, 0, 32);
       Assert (Rects.Is_Empty and then Tris.Is_Empty, "an icon that would leave the frame is not drawn");
    end Test_Draw;
+
+   procedure Test_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package GI renames Guikit.Glyph_Icons;
+      Tris : Guikit.Draw.Triangle_Command_Vectors.Vector;
+   begin
+      for Kind in GI.Glyph_Kind loop
+         Assert (Guikit.Draw.Parse_Icon_Asset (GI.Definition (GI.Id (Kind))).Valid,
+                 GI.Id (Kind) & " has a valid definition");
+         Tris.Clear;
+         GI.Draw (Tris, 100, 100, Kind, 10, 20, 28, Guikit.Draw.Muted_Text_Color);
+         Assert (not Tris.Is_Empty, GI.Id (Kind) & " draws something");
+         for Tri of Tris loop
+            Assert (Tri.Color = Guikit.Draw.Muted_Text_Color, GI.Id (Kind) & " is drawn in the colour given");
+            Assert (Float'Min (Tri.X1, Float'Min (Tri.X2, Tri.X3)) >= 10.0
+                    and then Float'Max (Tri.X1, Float'Max (Tri.X2, Tri.X3)) <= 38.0
+                    and then Float'Min (Tri.Y1, Float'Min (Tri.Y2, Tri.Y3)) >= 20.0
+                    and then Float'Max (Tri.Y1, Float'Max (Tri.Y2, Tri.Y3)) <= 48.0,
+                    GI.Id (Kind) & " lies inside its square");
+         end loop;
+      end loop;
+      Assert (GI.Definition ("toolbar-back", Producer => "files-") (1 .. 13) = "files-icon-v1",
+              "a producer's prefix stands before the format's name");
+      Assert (GI.Definition ("folder") = "", "a file's icon is not a toolbar glyph");
+      Tris.Clear;
+      GI.Draw (Tris, 100, 100, GI.Menu, 90, 0, 28);
+      Assert (Tris.Is_Empty, "a glyph that would leave the frame is not drawn");
+   end Test_Glyphs;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;

@@ -1,0 +1,222 @@
+package body Guikit.Glyph_Icons is
+
+   function Id (Kind : Glyph_Kind) return String is
+     (case Kind is
+         when Menu         => "toolbar-menu",
+         when Home         => "toolbar-home",
+         when Back         => "toolbar-back",
+         when Forward      => "toolbar-forward",
+         when Parent       => "toolbar-parent",
+         when Create       => "toolbar-create",
+         when Delete       => "toolbar-delete",
+         when View_Small   => "view-small",
+         when View_Large   => "view-large",
+         when View_Details => "view-details",
+         when Open         => "toolbar-open",
+         when New_Document => "toolbar-new",
+         when Reload       => "toolbar-reload",
+         when Save         => "toolbar-save",
+         when Extract      => "toolbar-extract",
+         when Verify       => "toolbar-verify",
+         when Side_Panel   => "toolbar-side-panel");
+
+   function Definition
+     (Icon_Id  : String;
+      Producer : String := "")
+      return String
+   is
+      LF : constant String := [1 => ASCII.LF];
+
+      --  One line of the definition.
+      function L (Line : String) return String is (Line & LF);
+
+      Header : constant String :=
+        L (Producer & Guikit.Draw.Icon_Format_Name) & L ("name=" & Icon_Id) & L ("grid=64");
+   begin
+      if Icon_Id = "toolbar-menu" then
+         return Header
+           & L ("rect=10,16,44,5,border")
+           & L ("rect=10,30,44,5,border")
+           & L ("rect=10,44,44,5,border");
+      elsif Icon_Id = "toolbar-home" then
+         return Header
+           & L ("tri=32,8,6,32,6,39,border")
+           & L ("tri=32,8,6,39,32,15,border")
+           & L ("tri=32,8,58,32,58,39,border")
+           & L ("tri=32,8,58,39,32,15,border")
+           & L ("rect=13,33,5,22,border")
+           & L ("rect=46,33,5,22,border")
+           & L ("rect=13,50,38,5,border")
+           & L ("rect=28,38,8,12,border");
+      elsif Icon_Id = "toolbar-back" then
+         return Header
+           & L ("rect=14,29,40,6,border")
+           & L ("tri=10,32,26,16,30,20,border")
+           & L ("tri=10,32,30,20,14,36,border")
+           & L ("tri=10,32,26,48,30,44,border")
+           & L ("tri=10,32,30,44,14,28,border");
+      elsif Icon_Id = "toolbar-forward" then
+         return Header
+           & L ("rect=10,29,40,6,border")
+           & L ("tri=54,32,38,16,34,20,border")
+           & L ("tri=54,32,34,20,50,36,border")
+           & L ("tri=54,32,38,48,34,44,border")
+           & L ("tri=54,32,34,44,50,28,border");
+      elsif Icon_Id = "toolbar-parent" then
+         return Header
+           & L ("rect=29,14,6,40,border")
+           & L ("tri=32,10,16,26,20,30,border")
+           & L ("tri=32,10,20,30,36,14,border")
+           & L ("tri=32,10,48,26,44,30,border")
+           & L ("tri=32,10,44,30,28,14,border");
+      elsif Icon_Id = "view-small" then
+         return Header
+           & L ("rect=8,12,8,8,border")
+           & L ("rect=22,13,34,6,border")
+           & L ("rect=8,28,8,8,border")
+           & L ("rect=22,29,34,6,border")
+           & L ("rect=8,44,8,8,border")
+           & L ("rect=22,45,34,6,border");
+      elsif Icon_Id = "view-large" then
+         return Header
+           & L ("rect=10,10,18,18,border")
+           & L ("rect=36,10,18,18,border")
+           & L ("rect=10,36,18,18,border")
+           & L ("rect=36,36,18,18,border");
+      elsif Icon_Id = "view-details" then
+         return Header
+           & L ("rect=8,10,48,8,border")
+           & L ("rect=8,25,48,4,border")
+           & L ("rect=8,36,48,4,border")
+           & L ("rect=8,47,48,4,border");
+      elsif Icon_Id = "toolbar-create" then
+         return Header
+           & L ("rect=29,12,6,40,border")
+           & L ("rect=12,29,40,6,border");
+      elsif Icon_Id = "toolbar-delete" then
+         return Header
+           & L ("rect=11,16,42,5,border")
+           & L ("rect=25,9,14,4,border")
+           & L ("rect=25,9,4,7,border")
+           & L ("rect=35,9,4,7,border")
+           & L ("rect=16,21,5,34,border")
+           & L ("rect=43,21,5,34,border")
+           & L ("rect=16,50,32,5,border")
+           & L ("rect=26,28,4,17,border")
+           & L ("rect=34,28,4,17,border");
+      elsif Icon_Id = "toolbar-open" then
+         --  A folder's outline, its tab at the top left.
+         return Header
+           & L ("rect=8,12,20,5,border")
+           & L ("rect=8,12,5,40,border")
+           & L ("rect=8,21,48,5,border")
+           & L ("rect=51,21,5,31,border")
+           & L ("rect=8,47,48,5,border");
+      elsif Icon_Id = "toolbar-new" then
+         --  A page's outline with a folded corner, and a plus on it.
+         return Header
+           & L ("rect=14,8,5,48,border")
+           & L ("rect=14,8,24,5,border")
+           & L ("tri=38,8,50,20,46,24,border")
+           & L ("tri=38,8,46,24,34,12,border")
+           & L ("rect=45,20,5,36,border")
+           & L ("rect=14,51,36,5,border")
+           & L ("rect=30,27,4,18,border")
+           & L ("rect=23,34,18,4,border");
+      elsif Icon_Id = "toolbar-reload" then
+         --  An open loop that ends in an arrowhead.
+         return Header
+           & L ("rect=12,16,28,5,border")
+           & L ("rect=12,16,5,34,border")
+           & L ("rect=12,45,40,5,border")
+           & L ("rect=47,32,5,18,border")
+           & L ("tri=38,8,38,29,54,18,border");
+      elsif Icon_Id = "toolbar-save" then
+         --  A disk: its outline, the shutter at the top, the label below.
+         return Header
+           & L ("rect=10,10,44,5,border")
+           & L ("rect=10,10,5,44,border")
+           & L ("rect=49,10,5,44,border")
+           & L ("rect=10,49,44,5,border")
+           & L ("rect=22,10,20,14,border")
+           & L ("rect=20,34,24,4,border")
+           & L ("rect=20,34,4,15,border")
+           & L ("rect=40,34,4,15,border");
+      elsif Icon_Id = "toolbar-extract" then
+         --  An arrow rising out of an open box.
+         return Header
+           & L ("rect=29,18,6,26,border")
+           & L ("tri=18,22,46,22,32,6,border")
+           & L ("rect=10,38,5,18,border")
+           & L ("rect=49,38,5,18,border")
+           & L ("rect=10,51,44,5,border");
+      elsif Icon_Id = "toolbar-verify" then
+         --  A check mark. (A definition holds at least one rectangle: the
+         --  mark's knee is one.)
+         return Header
+           & L ("rect=22,42,5,5,border")
+           & L ("tri=10,34,15,29,29,43,border")
+           & L ("tri=10,34,29,43,24,48,border")
+           & L ("tri=21,45,27,51,55,21,border")
+           & L ("tri=21,45,55,21,49,15,border");
+      elsif Icon_Id = "toolbar-side-panel" then
+         --  A window's outline with its right-hand pane filled.
+         return Header
+           & L ("rect=8,12,48,5,border")
+           & L ("rect=8,47,48,5,border")
+           & L ("rect=8,12,5,40,border")
+           & L ("rect=36,12,20,40,border");
+      else
+         return "";
+      end if;
+   end Definition;
+
+   procedure Draw
+     (Triangles   : in out Guikit.Draw.Triangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      Kind        : Glyph_Kind;
+      X           : Natural;
+      Y           : Natural;
+      Size        : Natural;
+      Color       : Guikit.Draw.Render_Color := Guikit.Draw.Text_Color)
+   is
+      use Guikit.Draw;
+
+      Asset : constant Icon_Asset := Parse_Icon_Asset (Definition (Id (Kind)));
+
+      function PX (G : Natural) return Float is (Float (X) + Float (Size) * Float (G) / Float (Asset.Grid));
+      function PY (G : Natural) return Float is (Float (Y) + Float (Size) * Float (G) / Float (Asset.Grid));
+
+      procedure Add (X1, Y1, X2, Y2, X3, Y3 : Float) is
+      begin
+         Triangles.Append
+           (Triangle_Command'(X1 => X1, Y1 => Y1, X2 => X2, Y2 => Y2, X3 => X3, Y3 => Y3, Color => Color));
+      end Add;
+   begin
+      if not Asset.Valid or else Size = 0 or else Size > 4096
+        or else X > Clip_Width or else Y > Clip_Height
+        or else X + Size > Clip_Width or else Y + Size > Clip_Height
+      then
+         return;
+      end if;
+
+      --  A rectangle is two triangles, so its edges land as precisely as a
+      --  triangle's and do not snap to whole pixels.
+      for Rect of Asset.Rectangles loop
+         declare
+            X1 : constant Float := PX (Rect.Grid_X);
+            Y1 : constant Float := PY (Rect.Grid_Y);
+            X2 : constant Float := PX (Rect.Grid_X + Rect.Grid_W);
+            Y2 : constant Float := PY (Rect.Grid_Y + Rect.Grid_H);
+         begin
+            Add (X1, Y1, X2, Y1, X2, Y2);
+            Add (X1, Y1, X2, Y2, X1, Y2);
+         end;
+      end loop;
+      for Tri of Asset.Triangles loop
+         Add (PX (Tri.X1), PY (Tri.Y1), PX (Tri.X2), PY (Tri.Y2), PX (Tri.X3), PY (Tri.Y3));
+      end loop;
+   end Draw;
+
+end Guikit.Glyph_Icons;

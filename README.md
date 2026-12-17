@@ -95,6 +95,9 @@ applications; the `launcher` app is its second consumer.
 - **`Guikit.File_Icons`** — the icons of files and folders (a folder, a page,
   a page with its kind's sign), their definitions in the icon format, the icon
   a file's name gives it, and `Draw`, which paints one into a frame.
+- **`Guikit.Glyph_Icons`** — a toolbar's line glyphs (back, forward, up, plus,
+  bin, menu, the view switcher's pictures, open/new/reload/save/extract/verify)
+  as definitions and as `Draw`, which paints one in a colour.
 - **`Guikit.Frame_Analysis`** — structural framebuffer analysis for headless GPU
   test gates.
 - **`Guikit.Locales`** — which locale the process speaks: the message, date and
