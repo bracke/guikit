@@ -106,6 +106,13 @@ package Guikit.Command_Palette is
    --  @param Icon Its icon (No_Icon to take one away).
    procedure Set_Icon (P : in out Palette; Id : Natural; Icon : Command_Icon);
 
+   --  The largest size a row draws its icon at, for text of Line_Height: an
+   --  icon decoded at this size is only ever scaled down, never stretched.
+   --
+   --  @param Line_Height The line height the palette is drawn with.
+   --  @return The icon column's width in pixels.
+   function Icon_Size (Line_Height : Positive) return Positive;
+
    --  Append typed text to the query (resets the selection to the first result).
    --
    --  @param P Palette to update.

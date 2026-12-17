@@ -22,6 +22,9 @@ package body Guikit.Command_Palette is
    --  rows the last Build_Frame laid out: they map screen positions to the
    --  old ranking's indexes, so a click before the next frame must not pick
    --  from them.
+   function Icon_Size (Line_Height : Positive) return Positive is
+     (Positive'Max (1, Guikit.Layout.Scaled (Icon_Slot_Base, Line_Height)));
+
    procedure Refresh_Results (P : in out Palette) is
       Items : Guikit.Palette.Item_Vectors.Vector;
    begin

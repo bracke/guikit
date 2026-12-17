@@ -271,11 +271,17 @@ package body Guikit_Suite.Command_Palette is
          Icons    : Guikit.Draw.Icon_Command_Vectors.Vector;
          Nodes    : Guikit.Draw.Accessibility_Node_Vectors.Vector;
          Seen_Label, Seen_Bar, Seen_Accent, Seen_Shadow : Boolean := False;
+         Dot_Bytes : Guikit.Shared_Bytes.Byte_Vectors.Vector;
       begin
+         Dot_Bytes.Append (255, 4);
          for I in 1 .. 60 loop
             Many.Append
               (CP.Command'
-                 (Id => I, Label => To_Unbounded_String ("Entry" & I'Image), Enabled => True, others => <>));
+                 (Id      => I,
+                  Label   => To_Unbounded_String ("Entry" & I'Image),
+                  Enabled => True,
+                  Icon    => (Width => 1, Height => 1, Pixels => Guikit.Shared_Bytes.To_Shared (Dot_Bytes)),
+                  others  => <>));
          end loop;
          CP.Set_Configuration
            (P, CP.Configuration'(Line_Height => LH, Show_Icons => True, Overlay => True, others => <>));
@@ -304,6 +310,12 @@ package body Guikit_Suite.Command_Palette is
          Assert (Seen_Bar, "the scrollbar track is the scaled width, at the panel's right edge" & Where);
          Assert (Seen_Accent, "the panel's top accent band is the scaled height" & Where);
          Assert (Seen_Shadow, "the drop shadow starts the scaled offset in from the corner" & Where);
+         Assert (CP.Icon_Size (LH) = Icon_Slot, "Icon_Size is the icon column's width" & Where);
+         Assert (not Icons.Is_Empty, "the rows' icons are drawn" & Where);
+         for Icon of Icons loop
+            Assert (Icon.Size <= CP.Icon_Size (LH),
+                    "no icon is drawn larger than Icon_Size, so one decoded at it is never stretched" & Where);
+         end loop;
       end Check_Chrome;
 
       Base   : constant Guikit.Layout.Palette_Layout :=
