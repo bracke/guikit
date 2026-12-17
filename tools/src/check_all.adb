@@ -1328,7 +1328,8 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.List_Panel")]);
       Require_Layer
         ("guikit-item_grid",
-         [To_Unbounded_String ("Guikit.Draw"),
+         [To_Unbounded_String ("Guikit.Bidi"),
+          To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Text_Fields"),
           To_Unbounded_String ("Guikit.Utf8"),

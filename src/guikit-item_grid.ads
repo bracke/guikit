@@ -409,6 +409,8 @@ package Guikit.Item_Grid is
    --  @param Value_Color Normal column text colour.
    --  @param Dim_Color Dimmed column text colour.
    --  @param Border_Color Bottom separator colour.
+   --  @param Rule Whether the bottom separator is drawn: a list whose rows
+   --  alternate in shade is ruled already, and reads lighter without it.
    procedure Draw_Details_Row
      (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text_Commands    : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -427,7 +429,8 @@ package Guikit.Item_Grid is
       Dim              : Boolean;
       Value_Color      : Guikit.Draw.Render_Color;
       Dim_Color        : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color);
+      Border_Color     : Guikit.Draw.Render_Color;
+      Rule             : Boolean := True);
 
    --  The horizontal extent (x and width) of a cell's editable name field. In
    --  the large-icons view the field spans the inner cell width while renaming

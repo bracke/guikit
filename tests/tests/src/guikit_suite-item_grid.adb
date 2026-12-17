@@ -30,6 +30,7 @@ package body Guikit_Suite.Item_Grid is
    procedure Test_Details_Row (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Name_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Name_Field_Scroll (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Large_Name_Two_Lines (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Indicators (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Line_Height_Scaling (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -73,6 +74,9 @@ package body Guikit_Suite.Item_Grid is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Name_Field_Scroll'Access,
          "Draw_Name_Field scrolls a long focused rename so its caret shows, and fits other labels");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Large_Name_Two_Lines'Access,
+         "a large cell's long name takes two lines, broken at a space, the second cut with the ellipsis");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Indicators'Access, "Draw_Item_Indicators draws the favorite star and color-label dot per flag");
       AUnit.Test_Cases.Registration.Register_Routine
@@ -388,6 +392,60 @@ package body Guikit_Suite.Item_Grid is
       Assert (Text_Count (Renaming => True, Focused => True) > 1000,
               "renaming with focus adds chrome and a caret");
    end Test_Name_Field;
+
+   procedure Test_Large_Name_Two_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Unbounded;
+      Line_Height : constant := 20;
+      --  A large cell whose name box holds twelve columns of 10 pixels.
+      Cell        : constant IG.Item_Layout :=
+        (Visible_Index => 1, X => 0, Y => 0, Width => 140, Height => 120, Text_X => 10,
+         Text_Y => 72, Text_Width => 120, others => 0);
+
+      function Drawn (Name : String; View : IG.View_Kind := IG.Icons_Large)
+        return Guikit.Draw.Text_Command_Vectors.Vector
+      is
+         Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+         Texts : Guikit.Draw.Text_Command_Vectors.Vector;
+      begin
+         IG.Draw_Name_Field (Rects, Texts, 1_000, 1_000, Cell, View, Renaming => False, Focused => False,
+                             Dim => False, Text => To_Unbounded_String (Name), Cursor => 0,
+                             Line_Height => Line_Height, Text_Color => Guikit.Draw.Text_Color,
+                             Dim_Color => Guikit.Draw.Muted_Text_Color, Border_Color => Guikit.Draw.Border_Color,
+                             Focus_Ring_Color => Guikit.Draw.Selection_Color, Caret_Color => Guikit.Draw.Text_Color);
+         return Texts;
+      end Drawn;
+
+      --  U+2026, as UTF-8.
+      Ellipsis : constant String := [Character'Val (16#E2#), Character'Val (16#80#), Character'Val (16#A6#)];
+
+      Short  : constant Guikit.Draw.Text_Command_Vectors.Vector := Drawn ("notes.txt");
+      Spaced : constant Guikit.Draw.Text_Command_Vectors.Vector := Drawn ("holiday photos 2026.jpg");
+      Solid  : constant Guikit.Draw.Text_Command_Vectors.Vector := Drawn ("abcdefghijklmnopqrstuvwxyz0123456789");
+      Dotted : constant Guikit.Draw.Text_Command_Vectors.Vector := Drawn ("beach sunset.jpg");
+      Small  : constant Guikit.Draw.Text_Command_Vectors.Vector :=
+        Drawn ("holiday photos 2026.jpg", IG.Icons_Small);
+   begin
+      Assert (Natural (Short.Length) = 1, "a name that fits stays on one line");
+      Assert (Natural (Small.Length) = 1, "the small view keeps its one line");
+
+      Assert (Natural (Spaced.Length) = 2, "a long name takes two lines");
+      Assert (To_String (Spaced (1).Text) = "holiday", "the first line ends at the last break that fits: "
+              & To_String (Spaced (1).Text));
+      Assert (To_String (Spaced (2).Text) = "photos 2026" & Ellipsis, "the second line carries on and is cut: "
+              & To_String (Spaced (2).Text));
+      Assert (Spaced (2).Y = Spaced (1).Y + Line_Height, "the second line is one line below the first");
+      Assert (Spaced (1).X = 10 + (120 - 70) / 2, "the first line is centred in the name box");
+
+      Assert (To_String (Dotted (1).Text) = "beach sunset" and then To_String (Dotted (2).Text) = ".jpg",
+              "a name breaks before its extension rather than inside it: "
+              & To_String (Dotted (1).Text) & "/" & To_String (Dotted (2).Text));
+
+      Assert (Natural (Solid.Length) = 2, "a name with no space takes two lines too");
+      Assert (To_String (Solid (1).Text) = "abcdefghijkl", "broken where the line is full");
+      Assert (To_String (Solid (2).Text) = "mnopqrstuvw" & Ellipsis, "and the rest cut with the ellipsis: "
+              & To_String (Solid (2).Text));
+   end Test_Large_Name_Two_Lines;
 
    procedure Test_Name_Field_Scroll (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

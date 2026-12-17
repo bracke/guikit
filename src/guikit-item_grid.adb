@@ -1,3 +1,4 @@
+with Guikit.Bidi;
 with Guikit.Text_Fields;
 with Guikit.Utf8;
 with Guikit.Widgets;
@@ -29,8 +30,9 @@ package body Guikit.Item_Grid is
                Large     => False);
          when Icons_Large =>
             return
+              --  Room for the icon and two lines of name.
               (Width     => Mul (Line_Height, 7),
-               Height    => Mul (Line_Height, 5),
+               Height    => Mul (Line_Height, 6),
                Icon_Size => Mul (Line_Height, 3),
                Large     => True);
          when Details =>
@@ -435,6 +437,7 @@ package body Guikit.Item_Grid is
       --  drawn (Guikit.Text_Fields, the rule every field shares).
       Field   : Guikit.Text_Fields.View;
       Skip_Bytes : Natural := 0;
+      Cell_Adv : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
    begin
       Rename_Field_Extent (Cell, View, Renaming, Field_X, Field_W, Line_Height);
       if Editing then
@@ -453,6 +456,56 @@ package body Guikit.Item_Grid is
             To_Unbounded_String (Raw (Raw'First + Skip_Bytes .. Raw'Last)),
             (if Dim then Dim_Color else Text_Color), Line_Height, Fit => False, Italic => Dim,
             Cut_Columns => Field.Cut_Columns);
+      elsif View = Icons_Large
+        and then not Renaming
+        and then Label_H >= Mul (Line_Height, 2)
+        and then Field_W >= Cell_Adv
+        and then Guikit.Utf8.Display_Units (Raw) > Field_W / Cell_Adv
+        and then not Guikit.Bidi.Needs_Layout (Raw)
+      then
+         --  A name too long for one line of a large cell takes two. It
+         --  breaks at the last space or before the last full stop the first
+         --  line holds (so "beach sunset.jpg" keeps ".jpg" whole), unless
+         --  that would leave the first line under a third full; else where
+         --  the line is full. What the second line cannot hold is cut with
+         --  the ellipsis. Each line is centred under the icon.
+         declare
+            Columns : constant Positive := Field_W / Cell_Adv;
+            Hard    : constant String := Guikit.Utf8.Prefix_By_Units (Raw, Columns);
+            Break   : Natural := 0;
+
+            procedure Line (Content : String; Y : Natural) is
+               Units : constant Natural := Natural'Min (Columns, Guikit.Utf8.Display_Units (Content));
+               Width : constant Natural := Mul (Units, Cell_Adv);
+            begin
+               Draw_Fitted_Text
+                 (Text_Commands, Clip_Width, Clip_Height, Add (Field_X, (Field_W - Width) / 2), Y, Width,
+                  Line_Height, To_Unbounded_String (Content), (if Dim then Dim_Color else Text_Color),
+                  Line_Height, Fit => True, Italic => Dim);
+            end Line;
+         begin
+            --  A break just past the full line needs no search.
+            if Hard'Length > 0 and then Hard'Last < Raw'Last and then Raw (Hard'Last + 1) not in ' ' | '.' then
+               for Index in reverse Hard'Range loop
+                  if Hard (Index) in ' ' | '.' then
+                     Break := Index;
+                     exit;
+                  end if;
+               end loop;
+            end if;
+            if Hard'Length = 0 then
+               Line (Raw, Field_Y);
+            elsif Break > Hard'First + Hard'Length / 3 then
+               Line (Hard (Hard'First .. Break - 1), Field_Y);
+               Line (Raw ((if Hard (Break) = ' ' then Break + 1 else Break) .. Raw'Last),
+                     Add (Field_Y, Line_Height));
+            else
+               Line (Hard, Field_Y);
+               Line (Raw ((if Hard'Last < Raw'Last and then Raw (Hard'Last + 1) = ' '
+                           then Hard'Last + 2 else Hard'Last + 1) .. Raw'Last),
+                     Add (Field_Y, Line_Height));
+            end if;
+         end;
       else
          Draw_Fitted_Text
            (Text_Commands, Clip_Width, Clip_Height, Field_X, Field_Y, Field_W,
@@ -567,7 +620,8 @@ package body Guikit.Item_Grid is
       Dim              : Boolean;
       Value_Color      : Guikit.Draw.Render_Color;
       Dim_Color        : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color)
+      Border_Color     : Guikit.Draw.Render_Color;
+      Rule             : Boolean := True)
    is
       Row_H : constant Natural := Natural'Min (Line_Height, Cell.Height);
 
@@ -589,7 +643,7 @@ package body Guikit.Item_Grid is
          end if;
       end Column;
    begin
-      if Cell.Height > 0 then
+      if Rule and then Cell.Height > 0 then
          Emit_Rect (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y + Cell.Height - 1, Cell.Width, 1,
                     Border_Color);
       end if;
