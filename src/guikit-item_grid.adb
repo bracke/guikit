@@ -662,7 +662,7 @@ package body Guikit.Item_Grid is
       Kind            : Background_Kind;
       Selection_Color : Guikit.Draw.Render_Color;
       Hover_Color     : Guikit.Draw.Render_Color;
-      Border_Color    : Guikit.Draw.Render_Color;
+      Selected_Color  : Guikit.Draw.Render_Color;
       Alternate_Color : Guikit.Draw.Render_Color;
       Line_Height     : Positive := Guikit.Layout.Reference_Line_Height)
    is
@@ -684,8 +684,8 @@ package body Guikit.Item_Grid is
          when Hovered =>
             Add_Rect (CX, CY, CW, CH, Hover_Color);
          when Selected =>
-            Add_Rect (CX, CY, CW, CH, Selection_Color);
-            Add_Rect (CX, CY, Natural'Min (Guikit.Layout.Scaled (3, Line_Height), CW), CH, Border_Color);
+            Add_Rect (CX, CY, CW, CH, Selected_Color);
+            Add_Rect (CX, CY, Natural'Min (Guikit.Layout.Scaled (3, Line_Height), CW), CH, Selection_Color);
          when Drop_Target =>
             Add_Rect (CX, CY, CW, CH, Hover_Color);
             Guikit.Widgets.Draw_Border (Rectangles, Clip_Width, Clip_Height, CX, CY, CW, CH, Selection_Color);

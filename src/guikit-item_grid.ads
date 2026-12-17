@@ -294,7 +294,7 @@ package Guikit.Item_Grid is
    type Background_Kind is (No_Background, Alternate, Hovered, Selected, Drop_Target);
 
    --  Paint one item cell's background into Rectangles: the plain fill for
-   --  hover; the selection fill and a left accent stripe for a selected cell;
+   --  hover; the selected fill and a left accent stripe for a selected cell;
    --  the hover fill, a one-pixel border in the selection colour and a left
    --  accent stripe for a drop target; or the alternate-row fill. Everything
    --  is clipped to the drawable rectangle.
@@ -304,9 +304,11 @@ package Guikit.Item_Grid is
    --  @param Clip_Height Drawable window height in pixels.
    --  @param Cell The cell geometry (X/Y/Width/Height are used).
    --  @param Kind Which background to paint.
-   --  @param Selection_Color Selected fill; drop-target border and stripe colour.
+   --  @param Selection_Color The accent: a selected cell's stripe, a drop
+   --    target's border and stripe.
    --  @param Hover_Color Hover and drop-target fill colour.
-   --  @param Border_Color Selected left-stripe colour.
+   --  @param Selected_Color A selected cell's fill: quieter than the accent
+   --    (Guikit.Draw.Selected_Item_Color), so the text on it stays the thing read.
    --  @param Alternate_Color Striped alternate-row fill colour.
    --  @param Line_Height The line height the cell is laid out for; the accent
    --    stripes (3 and 4 px at Guikit.Layout.Reference_Line_Height) scale with it.
@@ -318,7 +320,7 @@ package Guikit.Item_Grid is
       Kind            : Background_Kind;
       Selection_Color : Guikit.Draw.Render_Color;
       Hover_Color     : Guikit.Draw.Render_Color;
-      Border_Color    : Guikit.Draw.Render_Color;
+      Selected_Color  : Guikit.Draw.Render_Color;
       Alternate_Color : Guikit.Draw.Render_Color;
       Line_Height     : Positive := Guikit.Layout.Reference_Line_Height);
 

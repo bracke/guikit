@@ -148,6 +148,14 @@ package body Guikit_Suite.Layout is
       pragma Unreferenced (T);
    begin
       Assert (Caret_Advance_Width (20) = 10, "a 20px line height yields a 10px caret advance: half of it");
+      --  An application's own grid: 10 wide for every 18 of line height.
+      Set_Cell_Shape (10, 18);
+      Assert (Caret_Advance_Width (18) = 10 and then Caret_Advance_Width (36) = 20,
+              "a set cell shape gives the application's own advance");
+      --  An extreme line height saturates rather than overflowing.
+      Assert (Caret_Advance_Width (Positive'Last) = Positive'Last / 18, "an extreme line height does not overflow");
+      Set_Cell_Shape (1, 2);
+      Assert (Caret_Advance_Width (20) = 10, "and the default shape is half the line height again");
       Assert (Caret_Advance_Width (1) = 1, "the caret advance is never zero");
       Assert (Caret_Advance_Width (40) >= Caret_Advance_Width (20),
               "caret advance is monotonic in line height");

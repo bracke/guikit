@@ -192,6 +192,19 @@ package Guikit.Layout is
       Cell_W : Natural)
       return Natural;
 
+   --  Set the shape of a text display cell: Width pixels wide for every
+   --  Height pixels of line height. It is half the line height unless set,
+   --  which just holds a monospace letter at the size guikit draws text. An
+   --  application that draws guikit's text on a grid of its own (an editor
+   --  whose cells are 10 by 18) sets that grid here, so what guikit fits to a
+   --  width is what the application then draws.
+   --
+   --  Not task safe: call it once, at start, before any frame is built.
+   --
+   --  @param Width The cell's width, in the unit Height is given in.
+   --  @param Height The line height that width belongs to.
+   procedure Set_Cell_Shape (Width : Positive; Height : Positive);
+
    --  Return the horizontal pixel advance of one text display cell.
    --
    --  Both the caret renderer and the click-to-caret hit-test measure text with

@@ -20,6 +20,10 @@ package Guikit.Segmented is
       Label   : UString;   --  shown in the cell (fitted)
       Tooltip : UString;   --  hover tooltip; none when empty
       Enabled : Boolean := True;
+      --  The caller draws a picture in the cell (find it with Cell_Bounds):
+      --  the label is not drawn and only names the cell to a screen reader,
+      --  and the cell is as wide as a picture one line high needs.
+      Pictured : Boolean := False;
    end record;
 
    package Segment_Vectors is new Ada.Containers.Vectors

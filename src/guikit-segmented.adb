@@ -10,10 +10,12 @@ package body Guikit.Segmented is
    Segment_Padding : constant Natural := 8;
 
    --  A cell's desired width before scaling to the region: its measured label
-   --  width plus padding, never narrower than one line height.
+   --  width (a pictured cell's picture, one line high and as wide) plus
+   --  padding, never narrower than one line height.
    function Desired_Width (S : Segment; Line_Height : Positive) return Positive is
       Cell_W : constant Natural := Guikit.Layout.Caret_Advance_Width (Line_Height);
-      Base   : constant Natural := Guikit.Layout.Label_Pixel_Width (To_String (S.Label), Cell_W);
+      Base   : constant Natural :=
+        (if S.Pictured then Line_Height else Guikit.Layout.Label_Pixel_Width (To_String (S.Label), Cell_W));
    begin
       return Positive'Max
         (Line_Height, Guikit.Layout.Saturating_Add (Base, 2 * Guikit.Layout.Scaled (Segment_Padding, Line_Height)));
@@ -175,7 +177,7 @@ package body Guikit.Segmented is
             begin
                Add_Rect (CX, Region_Y, CW, Region_Height, Fill);
 
-               if Draw_W > 0 and then Draw_H > 0 and then Length (S.Label) > 0 then
+               if Draw_W > 0 and then Draw_H > 0 and then Length (S.Label) > 0 and then not S.Pictured then
                   Text.Append
                     (Guikit.Draw.Text_Command'
                        (X => Label_X, Y => Label_Y, Width => Draw_W, Height => Draw_H, Text => S.Label,

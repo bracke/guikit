@@ -268,7 +268,7 @@ package body Guikit_Suite.Item_Grid is
         (Visible_Index => 1, X => 0, Y => 0, Width => 100, Height => 20, others => 0);
       Sel  : constant Guikit.Draw.Render_Color := Guikit.Draw.Selection_Color;
       Hov  : constant Guikit.Draw.Render_Color := Guikit.Draw.Hover_Color;
-      Bor  : constant Guikit.Draw.Render_Color := Guikit.Draw.Border_Color;
+      Bor  : constant Guikit.Draw.Render_Color := Guikit.Draw.Selected_Item_Color;
       Alt  : constant Guikit.Draw.Render_Color := Guikit.Draw.Pane_Color;
 
       function Painted (Kind : IG.Background_Kind) return Natural is
@@ -634,14 +634,15 @@ package body Guikit_Suite.Item_Grid is
                IG.Draw_Item_Background
                  (Background, 2000, 2000, Wide, Kind,
                   Selection_Color => Guikit.Draw.Selection_Color, Hover_Color => Guikit.Draw.Hover_Color,
-                  Border_Color => Guikit.Draw.Border_Color, Alternate_Color => Guikit.Draw.Alternate_Row_Color,
+                  Selected_Color => Guikit.Draw.Selected_Item_Color,
+                  Alternate_Color => Guikit.Draw.Alternate_Row_Color,
                   Line_Height => LH);
                --  The stripe is the last rectangle drawn, in its own colour.
                Assert (Background.Last_Element.Color = Color, "the stripe is drawn last" & Where);
                return Background.Last_Element.Width;
             end Stripe_Width;
          begin
-            Assert (Stripe_Width (IG.Selected, Guikit.Draw.Border_Color) = Guikit.Layout.Scaled (3, LH),
+            Assert (Stripe_Width (IG.Selected, Guikit.Draw.Selection_Color) = Guikit.Layout.Scaled (3, LH),
                     "a selected cell's stripe scales with the line height" & Where);
             Assert (Stripe_Width (IG.Drop_Target, Guikit.Draw.Selection_Color) = Guikit.Layout.Scaled (4, LH),
                     "a drop target's stripe scales with the line height" & Where);

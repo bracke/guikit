@@ -32,6 +32,7 @@ package Guikit.Draw is
       Input_Color,
       Input_Error_Color,
       Selection_Color,
+      Selected_Item_Color,
       Hover_Color,
       Pressed_Color,
       Border_Color,

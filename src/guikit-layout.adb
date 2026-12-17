@@ -109,15 +109,25 @@ package body Guikit.Layout is
       return Available_Height / Row_Height;
    end Visible_Row_Count;
 
+   --  Half the line height unless Set_Cell_Shape says otherwise. The text is
+   --  drawn at four fifths of the line height, and a monospace font advances
+   --  six tenths of its size, so a letter is 0.48 of the line height wide:
+   --  the cell just holds it. A wider cell (it was three fifths) spaced
+   --  every letter apart like a terminal.
+   Cell_Shape_Width  : Positive := 1;
+   Cell_Shape_Height : Positive := 2;
+
+   procedure Set_Cell_Shape (Width : Positive; Height : Positive) is
+   begin
+      Cell_Shape_Width := Width;
+      Cell_Shape_Height := Height;
+   end Set_Cell_Shape;
+
    function Caret_Advance_Width
      (Line_Height : Positive := 20)
       return Positive is
    begin
-      --  Half the line height. The text is drawn at four fifths of it, and a
-      --  monospace font advances six tenths of its size, so a letter is
-      --  0.48 of the line height wide: the cell just holds it. A wider cell
-      --  (it was three fifths) spaced every letter apart like a terminal.
-      return Positive'Max (1, Line_Height / 2);
+      return Positive'Max (1, Saturating_Multiply (Line_Height, Cell_Shape_Width) / Cell_Shape_Height);
    end Caret_Advance_Width;
 
    function Input_Scroll_Columns

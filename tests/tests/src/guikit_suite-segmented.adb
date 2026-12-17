@@ -24,12 +24,13 @@ package body Guikit_Suite.Segmented is
    procedure Test_Cell_At (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Build_Frame (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Line_Height_Scaling (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Pictured (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Sample return SG.Segment_Vectors.Vector is
       V : SG.Segment_Vectors.Vector;
    begin
       V.Append (SG.Segment'(Label => To_Unbounded_String ("Small"),
-                            Tooltip => To_Unbounded_String ("Small icons"), Enabled => True));
+                            Tooltip => To_Unbounded_String ("Small icons"), others => <>));
       V.Append (SG.Segment'(Label => To_Unbounded_String ("Large"), others => <>));
       V.Append (SG.Segment'(Label => To_Unbounded_String ("Details"), others => <>));
       return V;
@@ -49,6 +50,8 @@ package body Guikit_Suite.Segmented is
         (T, Test_Build_Frame'Access, "Build_Frame emits cells, tooltips, and a selected accessibility node");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Line_Height_Scaling'Access, "a cell's padding and its label's inset scale with the line height");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Pictured'Access, "a pictured cell is a picture wide, sets no label and keeps its name");
    end Register_Tests;
 
    procedure Test_Cell_At (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -135,6 +138,35 @@ package body Guikit_Suite.Segmented is
          Assert (T2.Element (1).Y = 103, "Label_Inset places the label at Region_Y plus the inset");
       end;
    end Test_Build_Frame;
+
+   procedure Test_Pictured (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Segs  : SG.Segment_Vectors.Vector;
+      Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Tips  : Guikit.Draw.Tooltip_Command_Vectors.Vector;
+      Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Named : Natural := 0;
+   begin
+      Segs.Append (SG.Segment'(Label => To_Unbounded_String ("Small"), Pictured => True, others => <>));
+      Segs.Append (SG.Segment'(Label => To_Unbounded_String ("A much longer name"), Pictured => True, others => <>));
+      --  A picture one line high, with the cell's padding (8 px at 20) on each side.
+      Assert (SG.Natural_Width (Segs, 20) = 2 * (20 + 2 * 8),
+              "a pictured cell is as wide as its picture needs, whatever its name:"
+              & SG.Natural_Width (Segs, 20)'Image);
+      SG.Build_Frame
+        (Segments => Segs, Active => 1, Region_X => 0, Region_Y => 0, Region_Width => SG.Natural_Width (Segs, 20),
+         Region_Height => 24, Clip_Width => 400, Clip_Height => 100, Line_Height => 20,
+         Hover_X => -1, Hover_Y => -1, Rectangles => Rects, Text => Text, Tooltips => Tips,
+         Accessibility => Nodes);
+      Assert (Text.Is_Empty, "a pictured cell's label is not drawn");
+      for Node of Nodes loop
+         if To_String (Node.Name) = "Small" or else To_String (Node.Name) = "A much longer name" then
+            Named := Named + 1;
+         end if;
+      end loop;
+      Assert (Named = 2, "each pictured cell keeps its name for a screen reader");
+   end Test_Pictured;
 
    procedure Test_Line_Height_Scaling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

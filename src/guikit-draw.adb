@@ -35,6 +35,7 @@ package body Guikit.Draw is
             when Input_Color           => return RGB (0.18, 0.19, 0.20);
             when Input_Error_Color     => return RGB (0.44, 0.12, 0.14);
             when Selection_Color       => return RGB (0.21, 0.38, 0.62);
+            when Selected_Item_Color   => return RGB (0.14, 0.21, 0.31);
             when Hover_Color           => return RGB (0.20, 0.22, 0.24);
             when Pressed_Color         => return RGB (0.17, 0.24, 0.34);
             when Border_Color          => return RGB (0.28, 0.29, 0.30);
@@ -75,6 +76,7 @@ package body Guikit.Draw is
             when Input_Color           => return RGB (1.00, 1.00, 1.00);
             when Input_Error_Color     => return RGB (0.98, 0.82, 0.82);
             when Selection_Color       => return RGB (0.62, 0.78, 0.98);
+            when Selected_Item_Color   => return RGB (0.84, 0.90, 0.98);
             when Hover_Color           => return RGB (0.84, 0.86, 0.89);
             when Pressed_Color         => return RGB (0.72, 0.82, 0.95);
             when Border_Color          => return RGB (0.68, 0.70, 0.73);
@@ -117,6 +119,7 @@ package body Guikit.Draw is
             when Input_Color            => return RGB (0.13, 0.13, 0.15);
             when Input_Error_Color      => return RGB (0.46, 0.05, 0.08);
             when Selection_Color        => return RGB (0.08, 0.43, 0.88);
+            when Selected_Item_Color    => return RGB (0.08, 0.43, 0.88);
             when Hover_Color            => return RGB (0.18, 0.18, 0.22);
             when Pressed_Color          => return RGB (0.08, 0.30, 0.58);
             when Border_Color           => return RGB (0.72, 0.74, 0.78);
