@@ -1,0 +1,108 @@
+with AUnit;
+with AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with Guikit.Draw;
+with Guikit.File_Icons;
+
+--  Every icon has a definition that parses, a name gives the icon of its
+--  kind, and Draw paints the icon inside its square in its kind's colours.
+package body Guikit_Suite.File_Icons is
+
+   use AUnit.Assertions;
+   package FI renames Guikit.File_Icons;
+   use type FI.Icon_Kind;
+   use type Guikit.Draw.Render_Color;
+
+   type Icons_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding function Name (T : Icons_Test_Case) return AUnit.Message_String;
+   overriding procedure Register_Tests (T : in out Icons_Test_Case);
+
+   procedure Test_Definitions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Kind_Of_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Draw (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding function Name (T : Icons_Test_Case) return AUnit.Message_String is
+     (AUnit.Format ("guikit file icons"));
+
+   overriding procedure Register_Tests (T : in out Icons_Test_Case) is
+   begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Definitions'Access, "every icon has a definition that parses");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Kind_Of_Name'Access, "a file's name gives the icon of its kind");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Draw'Access, "an icon is drawn inside its square, in its kind's colours");
+   end Register_Tests;
+
+   procedure Test_Definitions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      for Kind in FI.Icon_Kind loop
+         declare
+            Text : constant String := FI.Definition (FI.Id (Kind));
+         begin
+            Assert (Guikit.Draw.Parse_Icon_Asset (Text).Valid, FI.Id (Kind) & " has a valid definition");
+            Assert (Guikit.Draw.Parse_Icon_Asset (FI.Definition (FI.Id (Kind), High_Contrast => True)).Valid,
+                    FI.Id (Kind) & " has a valid high-contrast definition");
+         end;
+      end loop;
+      Assert (FI.Definition ("folder", Producer => "files-") (1 .. 13) = "files-icon-v1",
+              "a producer's prefix stands before the format's name");
+      Assert (FI.Definition ("no-such-icon") = "", "an unknown identifier has no definition");
+   end Test_Definitions;
+
+   procedure Test_Kind_Of_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (FI.Kind_Of_Name ("Documents", Is_Directory => True) = FI.Folder, "a folder");
+      Assert (FI.Kind_Of_Name ("a.dir/backup.ZIP") = FI.Archive, "an archive, whatever its case");
+      Assert (FI.Kind_Of_Name ("song.mp3") = FI.Audio, "sound");
+      Assert (FI.Kind_Of_Name ("film.mkv") = FI.Video, "film");
+      Assert (FI.Kind_Of_Name ("paper.pdf") = FI.Pdf, "a PDF");
+      Assert (FI.Kind_Of_Name ("sums.xlsx") = FI.Spreadsheet, "a spreadsheet");
+      Assert (FI.Kind_Of_Name ("letter.docx") = FI.Document, "a document");
+      Assert (FI.Kind_Of_Name ("photo.jpeg") = FI.Image, "a picture");
+      Assert (FI.Kind_Of_Name ("main.adb") = FI.Ada_Source, "Ada source");
+      Assert (FI.Kind_Of_Name ("notes.txt") = FI.Text, "text");
+      Assert (FI.Kind_Of_Name ("README") = FI.Unknown, "a name with no extension says nothing");
+      Assert (FI.Kind_Of_Name ("v1.2/README") = FI.Unknown, "a dot in a folder's name is not an extension");
+      Assert (FI.Kind_Of_Name ("odd.") = FI.Unknown, "nor is a trailing dot");
+   end Test_Kind_Of_Name;
+
+   procedure Test_Draw (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Tris  : Guikit.Draw.Triangle_Command_Vectors.Vector;
+      Seen_Yellow : Boolean := False;
+   begin
+      FI.Draw (Rects, Tris, 200, 200, FI.Archive, 10, 20, 32);
+      Assert (not Rects.Is_Empty and then not Tris.Is_Empty, "a page is rectangles and its folded corner");
+      for R of Rects loop
+         Assert (R.X >= 10 and then R.Y >= 20 and then R.X + R.Width <= 42 and then R.Y + R.Height <= 52,
+                 "every rectangle lies inside the icon's square");
+         Seen_Yellow := Seen_Yellow or else R.Color = Guikit.Draw.Accent_Yellow_Color;
+      end loop;
+      Assert (Seen_Yellow, "an archive's sign is yellow");
+      Assert (Rects.First_Element.Color = Guikit.Draw.Icon_Document_Color, "its page is the document colour");
+
+      Rects.Clear;
+      Tris.Clear;
+      FI.Draw (Rects, Tris, 200, 200, FI.Folder, 0, 0, 32);
+      Assert (Rects.First_Element.Color = Guikit.Draw.Icon_Folder_Color, "a folder is the folder colour");
+
+      Rects.Clear;
+      Tris.Clear;
+      FI.Draw (Rects, Tris, 200, 200, FI.Folder, 190, 0, 32);
+      Assert (Rects.Is_Empty and then Tris.Is_Empty, "an icon that would leave the frame is not drawn");
+   end Test_Draw;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Icons_Test_Case));
+      return Result;
+   end Suite;
+
+end Guikit_Suite.File_Icons;

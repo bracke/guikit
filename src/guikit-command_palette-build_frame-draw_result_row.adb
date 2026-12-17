@@ -10,7 +10,6 @@ procedure Draw_Result_Row (Row : Guikit.Layout.Palette_Result_Row) is
    Sc_X       : constant Natural :=
      (if Sc_W > 0 and then Row.Width > Sc_W + 2 * Pad then Row.X + Row.Width - Pad - Sc_W else 0);
    Label_X    : constant Natural := Row.X + Pad + Gutter;
-   Label_Y    : constant Natural := Row.Y + Row_Pad;
    Right_Edge : constant Natural := (if Sc_X > 0 then Sc_X else Row.X + Row.Width - Pad);
    Label_W    : constant Natural :=
      (if Right_Edge > Label_X + Pad then Right_Edge - Label_X - Pad else 0);
@@ -26,6 +25,10 @@ procedure Draw_Result_Row (Row : Guikit.Layout.Palette_Result_Row) is
    Label_Fit  : constant String :=
      Fit_To_Cells (To_String (C.Label), Label_W / Natural'Max (1, Cell_W), Label_Trunc);
    Has_Desc   : constant Boolean := Row.Height > LH and then Length (C.Description) > 0;
+   --  A label with a description under it starts at the row's padding; one
+   --  alone sits in the middle of its row, however tall the row is.
+   Label_Y    : constant Natural :=
+     (if Has_Desc or else Row.Height <= LH then Row.Y + Row_Pad else Row.Y + (Row.Height - LH) / 2);
    Desc_Fit   : constant String :=
      (if Has_Desc
       then Fit_To_Cells (To_String (C.Description), Label_W / Natural'Max (1, Cell_W), Desc_Trunc)
@@ -63,11 +66,13 @@ begin
       Row_Width          => Row.Width,
       Row_Height         => Row.Height,
       Background_Color   =>
-        (if Row.Selected then Guikit.Draw.Selection_Color
-         elsif Hovered then Guikit.Draw.Hover_Color
+        --  The quiet fills of an item in a list, with the stripe in the
+        --  accent: the label and its description stay the thing read.
+        (if Row.Selected then Guikit.Draw.Selected_Item_Color
+         elsif Hovered then Guikit.Draw.Hovered_Item_Color
          else Guikit.Draw.Pane_Color),
       Selected           => Row.Selected,
-      Accent_Color       => Guikit.Draw.Border_Color,
+      Accent_Color       => Guikit.Draw.Selection_Color,
       Accent_Width       => Guikit.Layout.Scaled (3, LH),
       Label_X            => Label_X,
       Label_Y            => Label_Y,

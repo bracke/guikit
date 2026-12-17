@@ -92,6 +92,9 @@ applications; the `launcher` app is its second consumer.
   `Inherits` chain and hicolor, exact size/scale match else closest, then
   unthemed files; base and configuration directories may be supplied by the
   caller, and each directory is listed once.
+- **`Guikit.File_Icons`** — the icons of files and folders (a folder, a page,
+  a page with its kind's sign), their definitions in the icon format, the icon
+  a file's name gives it, and `Draw`, which paints one into a frame.
 - **`Guikit.Frame_Analysis`** — structural framebuffer analysis for headless GPU
   test gates.
 - **`Guikit.Locales`** — which locale the process speaks: the message, date and

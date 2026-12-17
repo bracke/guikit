@@ -14,7 +14,10 @@ begin
    elsif Length (P.Config.Placeholder) > 0 then
       Text.Append
         (Guikit.Draw.Text_Command'
-           (X => Field_X, Y => Text_Y, Width => Field_W, Height => LH,
+           --  Past the caret, which stands at the field's start while it is
+           --  empty: the caret is not drawn over the first letter.
+           (X => Field_X + (if Focused then 2 * Caret_W else 0), Y => Text_Y,
+            Width => Field_W - (if Focused and then Field_W > 2 * Caret_W then 2 * Caret_W else 0), Height => LH,
             Text => P.Config.Placeholder, Color => Guikit.Draw.Muted_Text_Color, others => <>));
    end if;
    if Focused then

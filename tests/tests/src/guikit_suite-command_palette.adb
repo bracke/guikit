@@ -250,7 +250,9 @@ package body Guikit_Suite.Command_Palette is
             if Command.Text = "Firefox" then
                Seen_Label := True;
                Assert (Command.X = 2 * Pad, "a row label is inset by the padding inside the padded row" & Where);
-               Assert (Command.Y = Results_Y + Row_Pad, "a row label sits one row padding into its row" & Where);
+               --  It has no description under it, so it sits in the row's middle.
+               Assert (Command.Y = Results_Y + (Row_H - LH) / 2,
+                       "a label with no description is centred in its row" & Where);
             end if;
          end loop;
          Assert (Seen_Heading and then Seen_Search and then Seen_Row and then Seen_Label,

@@ -1354,6 +1354,9 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Utf8"),
           To_Unbounded_String ("Guikit.Utf8.Editing"),
           To_Unbounded_String ("Guikit.Widgets")]);
+      Require_Layer
+        ("guikit-file_icons",
+         [To_Unbounded_String ("Guikit.Draw")]);
       Require_Every_Unit_Layered;
    end Check_Layering;
 
