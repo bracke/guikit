@@ -306,7 +306,8 @@ package Guikit.Item_Grid is
    --  @param Kind Which background to paint.
    --  @param Selection_Color The accent: a selected cell's stripe, a drop
    --    target's border and stripe.
-   --  @param Hover_Color Hover and drop-target fill colour.
+   --  @param Hover_Color Hover and drop-target fill colour: for an item in a
+   --    list, Guikit.Draw.Hovered_Item_Color, quieter than a button's hover.
    --  @param Selected_Color A selected cell's fill: quieter than the accent
    --    (Guikit.Draw.Selected_Item_Color), so the text on it stays the thing read.
    --  @param Alternate_Color Striped alternate-row fill colour.
