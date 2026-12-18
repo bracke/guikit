@@ -15,7 +15,7 @@ package Guikit.Layout is
    Bottom_Bar_Padding : constant Natural := 4;
    Sort_Menu_Padding : constant Natural := 8;
    Input_Field_Padding : constant Natural := 8;
-   Toolbar_Button_Width : constant Natural := 40;
+   Toolbar_Button_Width : constant Natural := 32;
    Toolbar_Button_Count : constant Natural := 7;
 
    --  The line height the fixed chrome sizes above were drawn for: a 16 px
