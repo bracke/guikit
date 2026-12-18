@@ -277,7 +277,8 @@ package Guikit.Layout is
    --  @param Toolbar Toolbar layout containing the right (filter) section.
    --  @param Chip_Width Caller-measured chip width (sized to its label so it is
    --         never abbreviated); the chip hides when it plus a minimum input
-   --         does not fit, or when Chip_Width is zero.
+   --         does not fit, or when Chip_Width is zero. A chip that fits is as
+   --         wide as the input beside it, or as its label when that is wider.
    --  @param Line_Height Text line height in pixels.
    --  @return Chip rectangle, with Visible reflecting whether it fits.
    function Filter_Scope_Chip_Region_Of

@@ -236,13 +236,21 @@ package body Guikit.Layout is
          return (Visible => False, others => 0);
       end if;
 
-      return
-        (Visible => True,
-         X       => Saturating_Add (Toolbar.Right_X, Toolbar.Right_Width)
-                      - Scaled (Scope_Chip_Margin, Line_Height) - Chip_Width,
-         Y       => Toolbar_Input_Y (Line_Height),
-         Width   => Chip_Width,
-         Height  => Toolbar_Input_Height (Line_Height));
+      declare
+         Margin : constant Natural := Scaled (Scope_Chip_Margin, Line_Height);
+         --  Half of what the section has for its two fields (it ends in a
+         --  margin, and one parts them): the chip and the input are then
+         --  the same width, unless the chip's label needs more.
+         Even   : constant Natural := (Toolbar.Right_Width - Saturating_Multiply (Margin, 2)) / 2;
+         Width  : constant Natural := Natural'Max (Chip_Width, Even);
+      begin
+         return
+           (Visible => True,
+            X       => Saturating_Add (Toolbar.Right_X, Toolbar.Right_Width) - Margin - Width,
+            Y       => Toolbar_Input_Y (Line_Height),
+            Width   => Width,
+            Height  => Toolbar_Input_Height (Line_Height));
+      end;
    end Filter_Scope_Chip_Region_Of;
 
    function Filter_Input_Field_Width

@@ -204,11 +204,13 @@ package body Guikit_Suite.Layout is
       Chip : constant Scope_Chip_Region := Filter_Scope_Chip_Region_Of (Wide_Toolbar, Chip_W, 20);
    begin
       Assert (Chip.Visible, "a wide filter section shows the scope chip");
-      Assert (Chip.Width = 90, "the chip is exactly the caller-measured label width");
+      Assert (Chip.Width = 94, "the chip is as wide as the filter field beside it");
+      Assert (Filter_Scope_Chip_Region_Of (Wide_Toolbar, 120, 20).Width = 120,
+              "a chip whose label needs more than half keeps its label's width");
       Assert (Chip.Height = 28, "the chip is one input-field tall");
       Assert (Chip.Y = 6, "the chip is vertically centered in the toolbar");
-      Assert (Chip.X = 904, "the chip is right-aligned inside the filter section");
-      Assert (Filter_Input_Field_Width (Wide_Toolbar, Chip_W, 20) = 98,
+      Assert (Chip.X = 900, "the chip is right-aligned inside the filter section");
+      Assert (Filter_Input_Field_Width (Wide_Toolbar, Chip_W, 20) = 94,
               "the filter field is narrowed to end one margin before the chip");
       --  The path field ends one margin before the filter section, so the
       --  filter field is as far from it as from the chip.
