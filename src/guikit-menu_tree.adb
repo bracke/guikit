@@ -58,18 +58,24 @@ package body Guikit.Menu_Tree is
 
    begin
       if Draw_Chrome and then Region_Width > 0 and then Region_Height > 0 then
-         --  Right drop-shadow, fill, border.
-         Add_Rect
-           (Guikit.Layout.Saturating_Add (Region_X, Region_Width),
-            Guikit.Layout.Saturating_Add (Region_Y, Guikit.Layout.Scaled (3, Line_Height)),
-            Guikit.Layout.Scaled (3, Line_Height), Region_Height, Pane_Color);
+         --  Shadow, fill, border. The shadow is the one every other
+         --  floating panel casts; a strip in the pane's colour stood here
+         --  and read as the title bar overhanging the panel.
+         Guikit.Widgets.Draw_Drop_Shadow
+           (Rectangles, Clip_Width, Clip_Height, Region_X, Region_Y, Region_Width, Region_Height,
+            Shadow_Color, Line_Height);
          Add_Rect (Region_X, Region_Y, Region_Width, Region_Height, Overlay_Color);
          Guikit.Widgets.Draw_Border
            (Rectangles, Clip_Width, Clip_Height,
             Region_X, Region_Y, Region_Width, Region_Height, Border_Color);
 
-         --  Title band: filled strip, a one-pixel divider, then the title text.
-         Add_Rect (Region_X, Region_Y, Region_Width, Config.Title_Height, Pane_Color);
+         --  Title band: filled strip inside the border, a one-pixel divider,
+         --  then the title text.
+         if Region_Width > 2 and then Config.Title_Height > 1 then
+            Add_Rect
+              (Guikit.Layout.Saturating_Add (Region_X, 1), Guikit.Layout.Saturating_Add (Region_Y, 1),
+               Region_Width - 2, Config.Title_Height - 1, Pane_Color);
+         end if;
          Add_Rect
            (Region_X, Guikit.Layout.Saturating_Add (Region_Y, Config.Title_Height),
             Region_Width, 1, Border_Color);

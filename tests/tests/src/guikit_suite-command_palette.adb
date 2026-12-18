@@ -298,7 +298,7 @@ package body Guikit_Suite.Command_Palette is
             end if;
          end loop;
          for R of Rects loop
-            if R.X = Width - Bar and then R.Width = Bar and then R.Color = Guikit.Draw.Border_Color then
+            if R.X = Width - Bar and then R.Width = Bar and then R.Color = Guikit.Draw.Pane_Color then
                Seen_Bar := True;
             elsif R.X = 0 and then R.Y = 0 and then R.Width = Width and then R.Height = Accent
               and then R.Color = Guikit.Draw.Selection_Color

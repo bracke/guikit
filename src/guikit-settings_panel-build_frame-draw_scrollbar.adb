@@ -22,8 +22,8 @@ begin
          Track_Height => G.Avail_H,
          Thumb_Y      => G.Rows_Top + Thumb.Offset,
          Thumb_Height => Thumb.Length,
-         Track_Color  => Guikit.Draw.Border_Color,
-         Thumb_Color  => Guikit.Draw.Selection_Color,
+         Track_Color  => Guikit.Draw.Pane_Color,
+         Thumb_Color  => Guikit.Draw.Border_Color,
          Grip_Color   => Guikit.Draw.Muted_Text_Color);
    end if;
 end Draw_Scrollbar;

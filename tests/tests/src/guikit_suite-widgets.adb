@@ -213,24 +213,25 @@ package body Guikit_Suite.Widgets is
       pragma Unreferenced (T);
       Rects : Rectangle_Command_Vectors.Vector;
    begin
-      --  A tall thumb on a wide track draws track + thumb + border + 3 grips.
+      --  A tall thumb on a wide track draws track + thumb + 3 grips.
       Draw_Scrollbar (Rects, Big, Big, 90, 0, 10, 100, 10, 30,
                       Pane_Color, Selection_Color, Muted_Text_Color);
-      Assert (Count (Rects) = 9, "a wide tall scrollbar is track, thumb, border and three grip lines");
+      Assert (Count (Rects) = 5, "a wide tall scrollbar is track, thumb and three grip lines");
       Assert (Rects (1).Color = Pane_Color and then Rects (1).Width = 10, "the track fills the full width");
       Assert (Rects (2).Color = Selection_Color, "the thumb is painted on top of the track");
+      Assert (Rects (2).X = 92 and then Rects (2).Width = 6, "the thumb stands in from the track's sides");
 
       --  A short thumb draws no grip lines.
       Rects.Clear;
       Draw_Scrollbar (Rects, Big, Big, 90, 0, 10, 100, 10, 5,
                       Pane_Color, Selection_Color, Muted_Text_Color);
-      Assert (Count (Rects) = 6, "a short thumb drops the grip lines");
+      Assert (Count (Rects) = 2, "a short thumb drops the grip lines");
 
       --  A too-narrow track draws no grip lines.
       Rects.Clear;
       Draw_Scrollbar (Rects, Big, Big, 90, 0, 2, 100, 10, 30,
                       Pane_Color, Selection_Color, Muted_Text_Color);
-      Assert (Count (Rects) = 6, "a two-pixel track has no room for a grip");
+      Assert (Count (Rects) = 2, "a two-pixel track has no room for a grip");
    end Test_Scrollbar;
 
    procedure Test_Menu_Panel (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -522,8 +523,8 @@ package body Guikit_Suite.Widgets is
                  "an over-wide button label is clipped one scaled padding short of each edge" & Where);
       end Check;
 
-      --  The panel's right drop shadow (3 px wide and 3 px down at 20 px)
-      --  scales with the line height too.
+      --  The panel's drop shadow (3 px in from the corner at 20 px) scales
+      --  with the line height too.
       procedure Check_Shadow (LH : Positive; Offset : Natural) is
          Where : constant String := " at line height" & LH'Image;
          Rects : Rectangle_Command_Vectors.Vector;
@@ -544,8 +545,8 @@ package body Guikit_Suite.Widgets is
             Buttons       => MT.Menu_Tree_Button_Vectors.Empty_Vector,
             Draw_Chrome   => True);
          Assert (Count (Rects) > 0, "the chrome is drawn" & Where);
-         Assert (Rects (1).X = 400 and then Rects (1).Y = Offset and then Rects (1).Width = Offset,
-                 "the right shadow is offset and as wide as the scaled shadow" & Where);
+         Assert (Rects (1).Color = Shadow_Color and then Rects (1).X = Offset and then Rects (1).Y = 400,
+                 "the shadow starts the scaled offset in from the corner" & Where);
       end Check_Shadow;
    begin
       Check (20, Padding => 8, Width => 100);

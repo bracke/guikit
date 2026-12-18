@@ -283,16 +283,19 @@ package body Guikit.Widgets is
       Thumb_Color  : Render_Color;
       Grip_Color   : Render_Color)
    is
-      Grip_W : constant Natural := (if Track_Width > 2 then Track_Width - 2 else 0);
-      Grip_X : constant Natural := Saturating_Add (Track_X, 1);
+      --  The thumb stands in from the track's sides, so the bar reads as a
+      --  slim handle in a quiet groove and not as a solid column.
+      Inset   : constant Natural := (if Track_Width >= 8 then 2 elsif Track_Width >= 4 then 1 else 0);
+      Thumb_X : constant Natural := Saturating_Add (Track_X, Inset);
+      Thumb_W : constant Natural := Track_Width - 2 * Inset;
+      Grip_W : constant Natural := (if Thumb_W > 2 then Thumb_W - 2 else 0);
+      Grip_X : constant Natural := Saturating_Add (Thumb_X, 1);
       Mid_Y  : constant Natural := Saturating_Add (Thumb_Y, Thumb_Height / 2);
    begin
       Add_Clipped_Rect
         (Rectangles, Clip_Width, Clip_Height, Track_X, Track_Y, Track_Width, Track_Height, Track_Color);
       Add_Clipped_Rect
-        (Rectangles, Clip_Width, Clip_Height, Track_X, Thumb_Y, Track_Width, Thumb_Height, Thumb_Color);
-      Add_Border
-        (Rectangles, Clip_Width, Clip_Height, Track_X, Thumb_Y, Track_Width, Thumb_Height, Track_Color);
+        (Rectangles, Clip_Width, Clip_Height, Thumb_X, Thumb_Y, Thumb_W, Thumb_Height, Thumb_Color);
 
       if Grip_W > 0 and then Thumb_Height >= 7 then
          Add_Clipped_Rect
@@ -535,9 +538,18 @@ package body Guikit.Widgets is
       Border_Color    : Render_Color;
       Text_Color      : Render_Color)
    is
-      procedure Box (X : Natural; Width : Natural; Label : UString) is
-         Text_X  : constant Natural := Saturating_Add (X, Padding);
-         Field_W : constant Natural := (if Width > 2 * Padding then Width - 2 * Padding else 0);
+      --  Centred: a step button's one sign stands in the middle of its box;
+      --  the value starts at the padding as typed text does.
+      procedure Box (X : Natural; Width : Natural; Label : UString; Centred : Boolean := False) is
+         Label_W : constant Natural :=
+           Guikit.Utf8.Display_Units (Ada.Strings.Unbounded.To_String (Label))
+           * Guikit.Layout.Caret_Advance_Width (Positive'Max (1, Text_Height));
+         Text_X  : constant Natural :=
+           (if Centred and then Width > Label_W then Saturating_Add (X, (Width - Label_W) / 2)
+            else Saturating_Add (X, Padding));
+         Field_W : constant Natural :=
+           (if Centred and then Width > Label_W then Label_W
+            elsif Width > 2 * Padding then Width - 2 * Padding else 0);
          Draw_W  : constant Natural := Clipped_Size (Text_X, Field_W, Clip_Width);
          Draw_H  : constant Natural := Clipped_Size (Text_Y, Text_Height, Clip_Height);
       begin
@@ -560,8 +572,8 @@ package body Guikit.Widgets is
       end Box;
    begin
       Box (Value_X, Value_Width, Value_Text);
-      Box (Down_X, Button_Width, Decrement_Label);
-      Box (Up_X, Button_Width, Increment_Label);
+      Box (Down_X, Button_Width, Decrement_Label, Centred => True);
+      Box (Up_X, Button_Width, Increment_Label, Centred => True);
    end Draw_Number_Stepper;
 
    procedure Draw_Button

@@ -29,6 +29,8 @@ package body Guikit.List_Panel is
       --  Where the first row starts, below the title when there is one.
       Rows_Y                  : Natural := 0;
       Leading_Icon_Width      : Natural := 0;
+      Inset                   : Natural := 0;
+      --  The border's width when the panel draws its own: rows stay inside it.
    end record;
 
    --  The panel, unless the caller draws it (Draw_Chrome), its list node,
@@ -80,6 +82,17 @@ package body Guikit.List_Panel is
                Color        => Text_Color,
                Truncated    => Guikit.Utf8.Display_Units (To_String (Config.Title)) > G.Text_Columns,
                others       => <>));
+         --  A hairline parts the title from the rows, so it reads as the
+         --  panel's heading and not as a first row.
+         if Draw_Chrome and then G.Region_Width > 2 * G.Inset and then G.Rows_Y > G.Region_Y then
+            Rectangles.Append
+              (Rectangle_Command'
+                 (X      => G.Region_X + G.Inset,
+                  Y      => G.Rows_Y - 1,
+                  Width  => Clipped_Size (G.Region_X + G.Inset, G.Region_Width - 2 * G.Inset, G.Clip_Width),
+                  Height => Clipped_Size (G.Rows_Y - 1, 1, G.Clip_Height),
+                  Color  => Border_Color));
+         end if;
          Accessibility.Append
            (Accessibility_Node'
               (Role        => Role_Heading,
@@ -107,15 +120,23 @@ package body Guikit.List_Panel is
       Empty_Text      : constant UString := Fitted_Text (Config.Empty_State, G.Text_Columns);
       Empty_Truncated : constant Boolean :=
         Guikit.Utf8.Display_Units (To_String (Config.Empty_State)) > G.Text_Columns;
+      --  Centred between the panel's edges: an empty panel is all the text
+      --  has to itself.
+      Empty_Pixels    : constant Natural :=
+        Guikit.Utf8.Display_Units (To_String (Empty_Text)) * G.Cell_Width;
+      Span            : constant Natural :=
+        (if G.Region_Width > 2 * (G.Text_X - G.Region_X) then G.Region_Width - 2 * (G.Text_X - G.Region_X) else 0);
+      Empty_X         : constant Natural :=
+        G.Text_X + (if Span > Empty_Pixels then (Span - Empty_Pixels) / 2 else 0);
    begin
       if Length (Config.Empty_State) = 0 then
          return;
       end if;
       Text.Append
         (Text_Command'
-           (X            => G.Text_X,
+           (X            => Empty_X,
             Y            => Empty_Y,
-            Width        => G.Text_Width,
+            Width        => (if G.Text_Width > Empty_X - G.Text_X then G.Text_Width - (Empty_X - G.Text_X) else 0),
             Height       => G.Line_Height,
             Text         => Empty_Text,
             Color        => Muted_Text_Color,
@@ -124,7 +145,7 @@ package body Guikit.List_Panel is
       Accessibility.Append
         (Accessibility_Node'
            (Role        => Role_Status,
-            X           => G.Text_X,
+            X           => Empty_X,
             Y           => Empty_Y,
             Width       => G.Text_Width,
             Height      => G.Line_Height,
@@ -164,9 +185,20 @@ package body Guikit.List_Panel is
          else Avail_W);
       Label_Columns : constant Natural := Label_W / Cell_W;
       Shortcut_Columns : constant Natural := Shortcut_W / Cell_W;
-      Combined_Text : constant UString := Fitted_Text (To_Unbounded_String (Combined), Label_Columns);
+      --  The label in its own colour, then the detail muted after a gap:
+      --  one colour and a hyphen between them gave the row no first thing
+      --  to read.
+      Label_Units   : constant Natural := Guikit.Utf8.Display_Units (To_String (Row.Label));
+      Label_Text    : constant UString := Fitted_Text (Row.Label, Label_Columns);
+      Truncated     : constant Boolean := Label_Units > Label_Columns;
+      Detail_Gap    : constant Natural := 2;
+      Detail_Columns : constant Natural :=
+        (if Length (Row.Detail) > 0 and then Label_Columns > Label_Units + Detail_Gap + 3
+         then Label_Columns - Label_Units - Detail_Gap
+         else 0);
+      Detail_X      : constant Natural :=
+        G.Text_X + G.Leading_Icon_Width + (Label_Units + Detail_Gap) * Cell_W;
       Shortcut_Text : constant UString := Fitted_Text (Row.Shortcut, Shortcut_Columns);
-      Truncated : constant Boolean := Guikit.Utf8.Display_Units (Combined) > Label_Columns;
       Shortcut_X : constant Natural :=
         (if Shortcut_W > 0 then G.Region_X + G.Region_Width - Shortcut_W - Config.Text_Padding else 0);
       Background : constant Render_Color :=
@@ -180,9 +212,9 @@ package body Guikit.List_Panel is
          Text                  => Text,
          Clip_Width            => G.Clip_Width,
          Clip_Height           => G.Clip_Height,
-         Row_X                 => G.Region_X,
+         Row_X                 => G.Region_X + G.Inset,
          Row_Y                 => Row_Y,
-         Row_Width             => G.Region_Width,
+         Row_Width             => (if G.Region_Width > 2 * G.Inset then G.Region_Width - 2 * G.Inset else 0),
          Row_Height            => G.Row_Height,
          Background_Color      => Background,
          Selected              => Row.Selected,
@@ -192,7 +224,7 @@ package body Guikit.List_Panel is
          Label_Y               => Label_Y,
          Label_Width           => Label_W,
          Label_Height          => G.Line_Height,
-         Label_Text            => Combined_Text,
+         Label_Text            => Label_Text,
          Label_Truncated       => Truncated,
          Label_Color           => Row.Label_Color,
          Shortcut_X            => Shortcut_X,
@@ -206,6 +238,22 @@ package body Guikit.List_Panel is
          Description_Text      => Null_Unbounded_String,
          Description_Truncated => False,
          Description_Color     => Muted_Text_Color);
+
+      if Detail_Columns > 0
+        and then Clipped_Size (Detail_X, Detail_Columns * Cell_W, G.Clip_Width) > 0
+        and then Clipped_Size (Label_Y, G.Line_Height, G.Clip_Height) > 0
+      then
+         Text.Append
+           (Text_Command'
+              (X         => Detail_X,
+               Y         => Label_Y,
+               Width     => Clipped_Size (Detail_X, Detail_Columns * Cell_W, G.Clip_Width),
+               Height    => Clipped_Size (Label_Y, G.Line_Height, G.Clip_Height),
+               Text      => Fitted_Text (Row.Detail, Detail_Columns),
+               Color     => (if Row.Enabled then Muted_Text_Color else Disabled_Text_Color),
+               Truncated => Guikit.Utf8.Display_Units (To_String (Row.Detail)) > Detail_Columns,
+               others    => <>));
+      end if;
 
       Accessibility.Append
         (Accessibility_Node'
@@ -257,7 +305,8 @@ package body Guikit.List_Panel is
          Text_Width         => Text_Width,
          Text_Columns       => Text_Width / Guikit.Layout.Caret_Advance_Width (Line_Height),
          Rows_Y             => Region_Y + (Title_Rows * Line_Height),
-         Leading_Icon_Width => Leading_Icon_Width);
+         Leading_Icon_Width => Leading_Icon_Width,
+         Inset              => (if Draw_Chrome then 1 else 0));
       Rows_Area_H : constant Natural :=
         (if Region_Height > Title_Rows * Line_Height then Region_Height - Title_Rows * Line_Height else 0);
       Rows_To_Render : constant Natural := Natural'Min (Natural (Rows.Length), Rows_Area_H / G.Row_Height);

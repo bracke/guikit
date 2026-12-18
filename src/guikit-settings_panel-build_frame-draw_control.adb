@@ -18,8 +18,12 @@ begin
               (Rectangles, Clip_Width, Clip_Height, TX, TY, TW, TH, Is_True (F.Value),
                --  Muted text is the faintest colour that still
                --  clears 3:1 against the panel in every theme.
-               Guikit.Draw.Selection_Color, Guikit.Draw.Input_Color,
-               Guikit.Draw.Muted_Text_Color, Guikit.Draw.Text_Color);
+               --  On: the accent blue with a knob of the field's own
+               --  colour, light on dark blue or dark on bright blue as the
+               --  theme has it; the text colour made a black knob in the
+               --  light theme.
+               Guikit.Draw.Accent_Blue_Color, Guikit.Draw.Input_Color,
+               Guikit.Draw.Muted_Text_Color, Guikit.Draw.Input_Color);
             Add_Hit (Hit_Toggle, I, 0, TX, TY, TW, TH);
          end;
 

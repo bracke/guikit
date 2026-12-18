@@ -820,7 +820,7 @@ package body Guikit_Suite.Settings_Panel is
             if R.Color = Guikit.Draw.Input_Color and then R.X = Value_X - Inset then
                Seen_Field := True;
                Assert (R.Height = Row_H - Margin, "a text field is its row less the scaled margin" & Where);
-            elsif R.Color = Guikit.Draw.Border_Color and then R.X = Region_X + 600 - Bar and then R.Width = Bar then
+            elsif R.Color = Guikit.Draw.Pane_Color and then R.X = Region_X + 600 - Bar and then R.Width = Bar then
                Seen_Bar := True;
             elsif R.Color = Guikit.Draw.Selection_Color and then R.X = Region_X and then R.Y = Region_Y
               and then R.Width = 600 and then R.Height = Accent

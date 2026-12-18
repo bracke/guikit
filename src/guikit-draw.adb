@@ -33,10 +33,10 @@ package body Guikit.Draw is
             when Alternate_Row_Color => return RGB (0.12, 0.13, 0.14);
             when Pane_Color            => return RGB (0.16, 0.17, 0.18);
             when Input_Color           => return RGB (0.18, 0.19, 0.20);
-            when Input_Error_Color     => return RGB (0.44, 0.12, 0.14);
+            when Input_Error_Color     => return RGB (0.30, 0.13, 0.14);
             when Selection_Color       => return RGB (0.21, 0.38, 0.62);
             when Selected_Item_Color   => return RGB (0.14, 0.21, 0.31);
-            when Hover_Color           => return RGB (0.20, 0.22, 0.24);
+            when Hover_Color           => return RGB (0.23, 0.25, 0.28);
             when Hovered_Item_Color    => return RGB (0.15, 0.17, 0.19);
             when Pressed_Color         => return RGB (0.17, 0.24, 0.34);
             when Border_Color          => return RGB (0.28, 0.29, 0.30);
