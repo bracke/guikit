@@ -402,6 +402,9 @@ package Guikit.Layout is
    --  @param Sort_Label_Width Pixel width of the widest sort label.
    --  @param Info_Label_Width Pixel width of the info-toggle label.
    --  @param Line_Height Text line height in pixels.
+   --  @param Pictured_Views Whether the view buttons show a picture, not
+   --    their label: each is then as wide as a line-high picture needs,
+   --    whatever its label's width.
    --  @return Three-section bottom-bar layout.
    function Calculate_Bottom_Bar_Layout
      (Width               : Natural;
@@ -410,7 +413,8 @@ package Guikit.Layout is
       Details_Label_Width : Natural;
       Sort_Label_Width    : Natural;
       Info_Label_Width    : Natural;
-      Line_Height         : Positive := 20)
+      Line_Height         : Positive := 20;
+      Pictured_Views      : Boolean := False)
       return Bottom_Bar_Layout;
 
    --  Calculate settings add/remove button rectangles.

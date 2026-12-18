@@ -353,17 +353,23 @@ package body Guikit.Layout is
       Details_Label_Width : Natural;
       Sort_Label_Width    : Natural;
       Info_Label_Width    : Natural;
-      Line_Height         : Positive := 20)
+      Line_Height         : Positive := 20;
+      Pictured_Views      : Boolean := False)
       return Bottom_Bar_Layout
    is
       Button_Padding : constant Natural := Saturating_Multiply (Scaled (Bottom_Bar_Padding, Line_Height), 3);
       Minimum_Button : constant Natural := Saturating_Multiply (Line_Height, 2);
+      --  A pictured view button: its line-high picture and the padding.
+      Pictured_Button : constant Natural := Saturating_Add (Line_Height, Button_Padding);
       Small_Needed   : constant Natural :=
-        Natural'Max (Minimum_Button, Saturating_Add (Small_Label_Width, Button_Padding));
+        (if Pictured_Views then Pictured_Button
+         else Natural'Max (Minimum_Button, Saturating_Add (Small_Label_Width, Button_Padding)));
       Large_Needed   : constant Natural :=
-        Natural'Max (Minimum_Button, Saturating_Add (Large_Label_Width, Button_Padding));
+        (if Pictured_Views then Pictured_Button
+         else Natural'Max (Minimum_Button, Saturating_Add (Large_Label_Width, Button_Padding)));
       Details_Needed : constant Natural :=
-        Natural'Max (Minimum_Button, Saturating_Add (Details_Label_Width, Button_Padding));
+        (if Pictured_Views then Pictured_Button
+         else Natural'Max (Minimum_Button, Saturating_Add (Details_Label_Width, Button_Padding)));
       Sort_Needed    : constant Natural :=
         Natural'Max
           (Minimum_Button,
