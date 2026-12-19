@@ -284,6 +284,12 @@ package body Guikit_Suite.Item_Grid is
       --  and selection draw none.
       Assert (Painted (IG.Hovered) = 1, "hover is a single fill");
       Assert (Painted (IG.Selected) = 2, "selection is a fill and a left accent stripe");
+      declare
+         R : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      begin
+         IG.Draw_Item_Background (R, 200, 200, Cell, IG.Selected, Sel, Hov, Bor, Alt, Selection_Stripe => False);
+         Assert (Natural (R.Length) = 1, "without the stripe, as on an icon's block, selection is the fill alone");
+      end;
       Assert (Painted (IG.Drop_Target) = 6, "a drop target is fill, border, and an accent stripe");
 
       --  A cell reaching past Natural'Last is clipped, not summed: no overflow.

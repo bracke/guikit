@@ -313,6 +313,9 @@ package Guikit.Item_Grid is
    --  @param Alternate_Color Striped alternate-row fill colour.
    --  @param Line_Height The line height the cell is laid out for; the accent
    --    stripes (3 and 4 px at Guikit.Layout.Reference_Line_Height) scale with it.
+   --  @param Selection_Stripe Whether a selected cell has the accent stripe at
+   --    its leading edge: it marks a row of a list, and on a cell of an icon
+   --    grid, a block, it reads as a border on one side.
    procedure Draw_Item_Background
      (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Clip_Width      : Natural;
@@ -323,7 +326,8 @@ package Guikit.Item_Grid is
       Hover_Color     : Guikit.Draw.Render_Color;
       Selected_Color  : Guikit.Draw.Render_Color;
       Alternate_Color : Guikit.Draw.Render_Color;
-      Line_Height     : Positive := Guikit.Layout.Reference_Line_Height);
+      Line_Height     : Positive := Guikit.Layout.Reference_Line_Height;
+      Selection_Stripe : Boolean := True);
 
    --  Emit a text command fitted to a box: measured against the box width in
    --  display columns and, when Fit, truncated on a codepoint boundary with a
