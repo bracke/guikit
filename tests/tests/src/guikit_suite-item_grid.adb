@@ -773,6 +773,32 @@ package body Guikit_Suite.Item_Grid is
          end;
       end Check_Layout;
    begin
+      --  Small-icon rows are as close as the details view's; only large
+      --  icons have space between rows.
+      for LH in 20 .. 40 loop
+         Assert (IG.Row_Step (IG.Icons_Small, 800, LH) = IG.Row_Step (IG.Details, 800, LH),
+                 "small-icon rows are spaced as details rows at line height" & LH'Image);
+         Assert (IG.Row_Step (IG.Icons_Large, 800, LH)
+                 = IG.Cell_Metrics_For (IG.Icons_Large, 800, LH).Height + IG.Grid_Gap (LH),
+                 "large-icon rows keep the grid's gap");
+      end loop;
+      declare
+         Rows : IG.Layout_Item_Vectors.Vector;
+      begin
+         for Index in 1 .. 12 loop
+            Rows.Append (IG.Layout_Item'(Visible_Index => Index, Group_Header => False,
+                                         Label => To_Unbounded_String ("item")));
+         end loop;
+         declare
+            Cells : constant IG.Item_Layout_Vectors.Vector :=
+              IG.Calculate_Layout (Rows, IG.Icons_Small, 0, 0, 300, 400, [others => (X => 0, Width => 0)], 0, 20);
+         begin
+            --  300 wide holds one column of 216: each item is a row.
+            Assert (Cells (2).Y = Cells (1).Y + Cells (1).Height,
+                    "the second small-icon row begins where the first ends:" & Cells (2).Y'Image);
+         end;
+      end;
+
       Check_Spacing (20, Gap => 8, Content => 4, Icon_Gap => 6, Row => 4, Column => 6, Small_W => 216);
       Check_Spacing (30, Gap => 12, Content => 6, Icon_Gap => 9, Row => 6, Column => 9, Small_W => 324);
       Check_Spacing (40, Gap => 16, Content => 8, Icon_Gap => 12, Row => 8, Column => 12, Small_W => 432);

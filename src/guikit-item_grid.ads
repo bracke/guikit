@@ -41,6 +41,17 @@ package Guikit.Item_Grid is
    --  @return The scaled spacing.
    function Grid_Gap (Line_Height : Positive) return Natural is
      (Guikit.Layout.Scaled (Main_Grid_Gap, Line_Height));
+   --  The space between one row of cells and the next. Only the large-icon
+   --  view has any: small-icon cells are rows of a list, as close as the
+   --  details view's, whose padding is their spacing.
+   --
+   --  @param View The grid view.
+   --  @param Line_Height The line height in use.
+   --  @return The gap between rows, in pixels.
+   function Row_Gap (View : View_Kind; Line_Height : Positive) return Natural is
+     (case View is
+         when Icons_Large => Grid_Gap (Line_Height),
+         when Icons_Small | Details => 0);
    --  @param Line_Height The line height in use.
    --  @return The padding inside a cell.
    function Content_Padding (Line_Height : Positive) return Natural is
