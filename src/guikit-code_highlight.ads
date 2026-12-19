@@ -38,7 +38,10 @@ package Guikit.Code_Highlight is
    --  @param Lang The language the line is in.
    --  @param Line The line, without its line end; UTF-8.
    --  @param State What the line before left open; on return, what this one does.
-   --  @param Visit Called with a run's first and last index in Line and its kind.
+   --  @param Visit Called with each run.
+   --  @param First The run's first index in Line.
+   --  @param Last The run's last index in Line.
+   --  @param Kind What the run is.
    procedure Classify_Line
      (Lang  : Language;
       Line  : String;
