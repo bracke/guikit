@@ -13,6 +13,7 @@ with Glfw.Windows.Drop.Paths;
 with Guikit.Errors;
 with Guikit.Input;
 with Guikit.Input.Mouse_Buttons;
+with Guikit.Input.Shortcut_Names;
 with Guikit.Input.Pending;
 with Glfw.Input.Mouse;
 
@@ -31,6 +32,7 @@ package body Guikit_Suite.Input is
    overriding procedure Register_Tests (T : in out Input_Test_Case);
 
    procedure Test_No_Modifiers (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Shortcut_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Modifier_Set_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enumerations (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Layout_Letters (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -116,6 +118,8 @@ package body Guikit_Suite.Input is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_No_Modifiers'Access, "No_Modifiers holds no modifier keys");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Shortcut_Names'Access, "a shortcut is worded in Ctrl, Shift, Alt, Super order with the app's words");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Navigation_Keys'Access,
          "navigation keys map to grid moves and list steps; Control_Only is Control alone");
@@ -413,5 +417,26 @@ package body Guikit_Suite.Input is
       Assert (Queue (1).X = 1.0 and then Queue.Last_Element.X = Coordinate (MB.Max_Pending_Events),
               "the oldest changes are the ones kept; later ones are dropped");
    end Test_Mouse_Queue_Order;
+
+   function Test_Word (Catalogue_Key : String) return String is ("<" & Catalogue_Key & ">");
+
+   procedure Test_Shortcut_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package SN renames Guikit.Input.Shortcut_Names;
+      Ctrl_Shift : Modifier_Set := No_Modifiers;
+   begin
+      Ctrl_Shift (Control_Key) := True;
+      Ctrl_Shift (Shift_Key) := True;
+      Assert (SN.Key_Token (Key_Page_Up) = "pageup" and then SN.Key_Token (Key_A) = "a"
+              and then SN.Key_Token (Key_Unknown) = "", "tokens are lower case without separators");
+      Assert (SN.Display_Text (Key_N, Ctrl_Shift, Test_Word'Access) = "<key.modifier.control>+<key.modifier.shift>+N",
+              "modifiers come first in their order, a letter as printed: "
+              & SN.Display_Text (Key_N, Ctrl_Shift, Test_Word'Access));
+      Assert (SN.Display_Text (Key_F5, No_Modifiers, Test_Word'Access) = "F5", "a function key is named plainly");
+      Assert (SN.Display_Text (Key_Return, No_Modifiers, Test_Word'Access) = "<key.name.return>",
+              "a named key takes the app's word");
+      Assert (SN.Display_Text (Key_Minus, No_Modifiers, Test_Word'Access) = "-", "minus is its sign");
+      Assert (SN.Display_Text (Key_Unknown, Ctrl_Shift, Test_Word'Access) = "", "no key, no shortcut");
+   end Test_Shortcut_Names;
 
 end Guikit_Suite.Input;
