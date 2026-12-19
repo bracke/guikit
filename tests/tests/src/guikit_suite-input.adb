@@ -13,6 +13,7 @@ with Glfw.Windows.Drop.Paths;
 with Guikit.Errors;
 with Guikit.Input;
 with Guikit.Input.Mouse_Buttons;
+with Guikit.Code_Highlight;
 with Guikit.Input.Shortcut_Names;
 with Guikit.Input.Pending;
 with Glfw.Input.Mouse;
@@ -33,6 +34,7 @@ package body Guikit_Suite.Input is
 
    procedure Test_No_Modifiers (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shortcut_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Code_Highlight (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Modifier_Set_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enumerations (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Layout_Letters (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -120,6 +122,8 @@ package body Guikit_Suite.Input is
         (T, Test_No_Modifiers'Access, "No_Modifiers holds no modifier keys");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Shortcut_Names'Access, "a shortcut is worded in Ctrl, Shift, Alt, Super order with the app's words");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Code_Highlight'Access, "a line of source is split into keywords, comments, literals and numbers");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Navigation_Keys'Access,
          "navigation keys map to grid moves and list steps; Control_Only is Control alone");
@@ -417,6 +421,74 @@ package body Guikit_Suite.Input is
       Assert (Queue (1).X = 1.0 and then Queue.Last_Element.X = Coordinate (MB.Max_Pending_Events),
               "the oldest changes are the ones kept; later ones are dropped");
    end Test_Mouse_Queue_Order;
+
+   procedure Test_Code_Highlight (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package CH renames Guikit.Code_Highlight;
+      use type CH.Language;
+      use type CH.Line_State;
+      use Ada.Strings.Unbounded;
+
+      --  The line's runs as "kind:text|kind:text", and that they are the line.
+      function Runs (Lang : CH.Language; Line : String; State : in out CH.Line_State) return String is
+         Result : Unbounded_String;
+         Joined : Unbounded_String;
+         procedure Visit (First, Last : Positive; Kind : CH.Token_Kind) is
+         begin
+            Append (Result, (if Length (Result) = 0 then "" else "|") & Kind'Image & ":" & Line (First .. Last));
+            Append (Joined, Line (First .. Last));
+         end Visit;
+      begin
+         CH.Classify_Line (Lang, Line, State, Visit'Access);
+         Assert (To_String (Joined) = Line, "the runs together are the line: " & Line);
+         return To_String (Result);
+      end Runs;
+
+      function Runs (Lang : CH.Language; Line : String) return String is
+         State : CH.Line_State := CH.Normal;
+      begin
+         return Runs (Lang, Line, State);
+      end Runs;
+
+      State : CH.Line_State := CH.Normal;
+   begin
+      Assert (CH.Language_Of ("src/main.adb") = CH.Ada_Code, "an .adb file is Ada");
+      Assert (CH.Language_Of ("Makefile") = CH.Shell_Code, "a Makefile is read as shell");
+      Assert (CH.Language_Of ("notes.txt") = CH.Plain_Text, "a text file is plain");
+      Assert (CH.Language_Of ("run", "#!/usr/bin/env python3") = CH.Python_Code, "a first line names the interpreter");
+      Assert (CH.Language_Of ("a.b/run") = CH.Plain_Text, "a folder's dot is not an extension");
+
+      Assert (Runs (CH.Ada_Code, "X : constant := 16#FF#; -- note")
+              = "PLAIN:X : |KEYWORD:constant|PLAIN: := |NUMBER:16#FF|PLAIN:#; |COMMENT:-- note",
+              "Ada: " & Runs (CH.Ada_Code, "X : constant := 16#FF#; -- note"));
+      Assert (Runs (CH.Ada_Code, "C := 'a'; N := S'Length;")
+              = "PLAIN:C := |TEXT_LITERAL:'a'|PLAIN:; N := S'Length;",
+              "Ada tick: " & Runs (CH.Ada_Code, "C := 'a'; N := S'Length;"));
+      Assert (Runs (CH.C_Family, "return ""a\""b""; // c")
+              = "KEYWORD:return|PLAIN: |TEXT_LITERAL:""a\""b""|PLAIN:; |COMMENT:// c",
+              "C: " & Runs (CH.C_Family, "return ""a\""b""; // c"));
+
+      --  A block comment runs over lines.
+      Assert (Runs (CH.C_Family, "int x; /* one", State) = "KEYWORD:int|PLAIN: x; |COMMENT:/* one", "block opens");
+      Assert (State = CH.In_Block_Comment, "the line leaves the comment open");
+      Assert (Runs (CH.C_Family, "", State) = "" and then State = CH.In_Block_Comment, "an empty line keeps it");
+      Assert (Runs (CH.C_Family, "two */ int y;", State) = "COMMENT:two */|PLAIN: |KEYWORD:int|PLAIN: y;",
+              "block closes");
+      Assert (State = CH.Normal, "and the state is normal again");
+
+      Assert (Runs (CH.Shell_Code, "echo $# # count") = "KEYWORD:echo|PLAIN: $# |COMMENT:# count",
+              "shell: " & Runs (CH.Shell_Code, "echo $# # count"));
+      Assert (Runs (CH.Config_Text, "name = ""x"" # c") = "TAG:name |PLAIN:= |TEXT_LITERAL:""x""|PLAIN: |COMMENT:# c",
+              "config: " & Runs (CH.Config_Text, "name = ""x"" # c"));
+      Assert (Runs (CH.Json_Text, "  ""a"": [1, true, ""b""]")
+              = "PLAIN:  |TAG:""a""|PLAIN:: [|NUMBER:1|PLAIN:, |KEYWORD:true|PLAIN:, |TEXT_LITERAL:""b""|PLAIN:]",
+              "json: " & Runs (CH.Json_Text, "  ""a"": [1, true, ""b""]"));
+      Assert (Runs (CH.Markup_Text, "<a href=""x"">t</a><!-- c -->")
+              = "TAG:<a href=|TEXT_LITERAL:""x""|TAG:>|PLAIN:t|TAG:</a>|COMMENT:<!-- c -->",
+              "markup: " & Runs (CH.Markup_Text, "<a href=""x"">t</a><!-- c -->"));
+      Assert (Runs (CH.Markdown_Text, "## Title") = "TAG:## Title", "a heading is a tag");
+      Assert (Runs (CH.Plain_Text, "if x then") = "PLAIN:if x then", "plain text is one run");
+   end Test_Code_Highlight;
 
    function Test_Word (Catalogue_Key : String) return String is ("<" & Catalogue_Key & ">");
 

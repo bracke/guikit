@@ -1187,6 +1187,7 @@ procedure Check_All is
       Require_Layer ("guikit-input-mouse_buttons", No_Deps);
       Require_Layer ("guikit-input-shortcut_names", No_Deps);
       Require_Layer ("guikit-utf8", No_Deps);
+      Require_Layer ("guikit-code_highlight", No_Deps);
       Require_Layer ("guikit-utf8-editing", No_Deps);
       Require_Layer ("guikit-layout", [1 => To_Unbounded_String ("Guikit.Utf8")]);
       --  Right-to-left text is pure text processing: the bidi algorithm and
