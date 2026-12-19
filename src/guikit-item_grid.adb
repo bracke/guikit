@@ -594,14 +594,11 @@ package body Guikit.Item_Grid is
             Total_W : constant Natural := Add (Field_W, Inset);
             Raw_X   : constant Natural := Add (Field_X, Field.Caret_X);
             Max_X   : constant Natural := (if Total_W > 2 then Add (Base, Total_W - 2) else Base);
-            Caret_H : constant Natural :=
-              Natural'Min ((if Field_H > 2 then Field_H - 2 else Field_H),
-                           Positive'Max (1, Mul (Line_Height, 4) / 5));
-            Bias    : constant Natural := Line_Height / 8;
-            Caret_Y : constant Natural :=
-              Natural'Min
-                (Add (Field_Y, Add ((if Field_H > Caret_H then (Field_H - Caret_H) / 2 else 0), Bias)),
-                 (if Field_H > Caret_H then Add (Field_Y, Field_H - Caret_H) else Field_Y));
+            --  The caret stands on the name's own line: where the text is
+            --  drawn and as tall, as every field's caret is. Centred in the
+            --  cell from the text's top, it hung below the name.
+            Caret_H : constant Natural := Natural'Min (Natural'Min (Line_Height, Cell.Height), Field_H);
+            Caret_Y : constant Natural := Field_Y;
             Caret_W : constant Natural := Natural'Min (2, Total_W);
          begin
             if Total_W > 0 and then Caret_H > 4 then

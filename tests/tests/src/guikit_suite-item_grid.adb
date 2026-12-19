@@ -552,6 +552,31 @@ package body Guikit_Suite.Item_Grid is
                  "the caret sits after the last shown character");
       end;
 
+      --  The caret stands on the name's line, not below it, in every view.
+      for View in IG.View_Kind loop
+         declare
+            Columns : constant IG.Detail_Column_Bounds := [others => (X => 0, Width => 200)];
+            Items   : IG.Layout_Item_Vectors.Vector;
+            R       : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+            Tx      : Guikit.Draw.Text_Command_Vectors.Vector;
+         begin
+            Items.Append (IG.Layout_Item'(Visible_Index => 1, Group_Header => False,
+                                          Label => To_Unbounded_String ("name.txt")));
+            IG.Draw_Name_Field
+              (R, Tx, 1_000, 1_000,
+               IG.Calculate_Layout (Items, View, 0, 0, 600, 400, Columns, 0, Line_Height).First_Element,
+               View, Renaming => True, Focused => True, Dim => False,
+               Text => To_Unbounded_String ("name.txt"), Cursor => 4,
+               Line_Height => Line_Height, Text_Color => Guikit.Draw.Text_Color,
+               Dim_Color => Guikit.Draw.Muted_Text_Color, Border_Color => Guikit.Draw.Border_Color,
+               Focus_Ring_Color => Guikit.Draw.Selection_Color, Caret_Color => Guikit.Draw.Text_Color);
+            Assert (R.Last_Element.Y = Tx.First_Element.Y and then R.Last_Element.Height = Tx.First_Element.Height,
+                    View'Image & ": the caret is on the text's line, top" & R.Last_Element.Y'Image
+                    & " height" & R.Last_Element.Height'Image & " against" & Tx.First_Element.Y'Image
+                    & Tx.First_Element.Height'Image);
+         end;
+      end loop;
+
       --  Caret at the start: nothing scrolls, and the caret is at the field's left edge.
       Draw (Renaming => True, Focused => True, Cursor => 0, Rects => Rects, Texts => Texts);
       Assert (To_String (Texts.First_Element.Text) = Long_Name, "a caret at the start shows the name from its start");
