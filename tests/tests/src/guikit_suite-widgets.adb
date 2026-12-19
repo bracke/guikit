@@ -274,6 +274,20 @@ package body Guikit_Suite.Widgets is
       Assert (Rects (1).Color = Hover_Color, "the highlight uses the highlight color");
       Assert (Texts (1).X = 8 and then Texts (1).Y = 34, "the label sits at its box origin");
 
+      --  A shortcut is a second, quieter text on the label's line.
+      Rects.Clear;
+      Texts.Clear;
+      Draw_Menu_Row
+        (Rects, Texts, Big, Big, 4, 30, 120, 22,
+         Is_Separator => False, Separator_X => 0, Separator_Y => 0, Separator_Width => 0,
+         Separator_Color => Border_Color, Highlight => False, Highlight_Color => Hover_Color,
+         Label_X => 8, Label_Y => 34, Label_Width => 60, Label_Height => 16,
+         Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False, Label_Color => Text_Color,
+         Shortcut_X => 90, Shortcut_Width => 30, Shortcut_Text => U.To_Unbounded_String ("F2"));
+      Assert (Count (Texts) = 2, "a row with a shortcut is a label and the shortcut");
+      Assert (Texts (2).X = 90 and then Texts (2).Y = 34 and then Texts (2).Color = Muted_Text_Color,
+              "the shortcut sits on the label's line at its own edge, in the muted colour");
+
       --  A command row without a highlight draws only the label.
       Rects.Clear;
       Texts.Clear;

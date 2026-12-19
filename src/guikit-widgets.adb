@@ -1,4 +1,3 @@
-with Ada.Strings.Unbounded;
 with Guikit.Layout;
 with Guikit.Utf8;
 
@@ -368,10 +367,15 @@ package body Guikit.Widgets is
       Label_Height    : Natural;
       Label_Text      : UString;
       Label_Truncated : Boolean;
-      Label_Color     : Render_Color)
+      Label_Color     : Render_Color;
+      Shortcut_X      : Natural := 0;
+      Shortcut_Width  : Natural := 0;
+      Shortcut_Text   : UString := Ada.Strings.Unbounded.Null_Unbounded_String;
+      Shortcut_Color  : Render_Color := Muted_Text_Color)
    is
       Draw_W : constant Natural := Clipped_Size (Label_X, Label_Width, Clip_Width);
       Draw_H : constant Natural := Clipped_Size (Label_Y, Label_Height, Clip_Height);
+      Keys_W : constant Natural := Clipped_Size (Shortcut_X, Shortcut_Width, Clip_Width);
    begin
       if Is_Separator then
          Add_Clipped_Rect
@@ -398,6 +402,18 @@ package body Guikit.Widgets is
                Color        => Label_Color,
                Truncated    => Label_Truncated,
                others       => <>));
+      end if;
+
+      if Keys_W > 0 and then Draw_H > 0 and then Ada.Strings.Unbounded.Length (Shortcut_Text) > 0 then
+         Text.Append
+           (Text_Command'
+              (X      => Shortcut_X,
+               Y      => Label_Y,
+               Width  => Keys_W,
+               Height => Draw_H,
+               Text   => Shortcut_Text,
+               Color  => Shortcut_Color,
+               others => <>));
       end if;
    end Draw_Menu_Row;
 

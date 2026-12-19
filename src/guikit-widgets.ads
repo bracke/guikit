@@ -1,3 +1,4 @@
+with Ada.Strings.Unbounded;
 with Guikit.Draw;
 
 --  Domain-free drawing of simple, self-contained widgets.
@@ -314,6 +315,12 @@ package Guikit.Widgets is
    --  @param Label_Text Fitted label text; empty draws no label.
    --  @param Label_Truncated Whether the caller's fitting truncated the label.
    --  @param Label_Color Label text color.
+   --  @param Shortcut_X Left edge of the command's keyboard shortcut, which
+   --  shares the label's line (Label_Y, Label_Height); the caller places it at
+   --  the row's far side and keeps the label's box clear of it.
+   --  @param Shortcut_Width Shortcut box width in pixels.
+   --  @param Shortcut_Text The shortcut as shown; empty draws none.
+   --  @param Shortcut_Color Shortcut text color: quieter than the label's.
    procedure Draw_Menu_Row
      (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text            : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -336,7 +343,11 @@ package Guikit.Widgets is
       Label_Height    : Natural;
       Label_Text      : Guikit.Draw.UString;
       Label_Truncated : Boolean;
-      Label_Color     : Guikit.Draw.Render_Color);
+      Label_Color     : Guikit.Draw.Render_Color;
+      Shortcut_X      : Natural := 0;
+      Shortcut_Width  : Natural := 0;
+      Shortcut_Text   : Guikit.Draw.UString := Ada.Strings.Unbounded.Null_Unbounded_String;
+      Shortcut_Color  : Guikit.Draw.Render_Color := Guikit.Draw.Muted_Text_Color);
 
    --  Draw one command-palette (searchable-list) result row: the row background,
    --  a left selection accent bar when Selected, and up to three pre-fitted text
