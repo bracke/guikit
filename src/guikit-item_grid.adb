@@ -490,7 +490,9 @@ package body Guikit.Item_Grid is
       Border_Color     : Guikit.Draw.Render_Color;
       Focus_Ring_Color : Guikit.Draw.Render_Color;
       Caret_Color      : Guikit.Draw.Render_Color;
-      Has_Glyph        : access function (Codepoint : Natural) return Boolean := null)
+      Has_Glyph        : access function (Codepoint : Natural) return Boolean := null;
+      Anchor           : Natural := No_Text_Selection;
+      Selected_Text_Color : Guikit.Draw.Render_Color := Guikit.Draw.Selection_Color)
    is
       Pad_F   : constant Natural := Guikit.Layout.Scaled (Guikit.Layout.Input_Field_Padding, Line_Height);
       Field_X : Natural;
@@ -514,6 +516,32 @@ package body Guikit.Item_Grid is
          Field := Guikit.Text_Fields.View_Of
            (Raw, Cursor, Field_W, Line_Height, Caret_Width => 2, Has_Glyph => Has_Glyph);
          Skip_Bytes := Field.Skip_Bytes;
+      end if;
+      --  The selected text's highlight, behind the text: between where the
+      --  caret would stand at each end, in the text left after the scroll.
+      if Editing and then Anchor /= No_Text_Selection and then Natural'Min (Anchor, Raw'Length) /= Cursor then
+         declare
+            Shown : constant String := Raw (Raw'First + Skip_Bytes .. Raw'Last);
+            Other : constant Natural := Natural'Min (Anchor, Raw'Length);
+            From  : constant Natural := Natural'Min (Other, Natural'Min (Cursor, Raw'Length));
+            To    : constant Natural := Natural'Max (Other, Natural'Min (Cursor, Raw'Length));
+            X1    : constant Natural :=
+              Guikit.Text_Fields.Caret_X
+                (Shown, (if From > Skip_Bytes then From - Skip_Bytes else 0), Field_W, Line_Height,
+                 Caret_Width => 0, Has_Glyph => Has_Glyph);
+            X2    : constant Natural :=
+              Guikit.Text_Fields.Caret_X
+                (Shown, (if To > Skip_Bytes then To - Skip_Bytes else 0), Field_W, Line_Height,
+                 Caret_Width => 0, Has_Glyph => Has_Glyph);
+            Left  : constant Natural := Natural'Min (X1, X2);
+            Wide_By : constant Natural := Natural'Max (X1, X2) - Left;
+         begin
+            if Wide_By > 0 then
+               Guikit.Widgets.Draw_Caret
+                 (Rectangles, Clip_Width, Clip_Height, Add (Field_X, Left), Field_Y, Wide_By,
+                  Natural'Min (Natural'Min (Line_Height, Cell.Height), Field_H), Selected_Text_Color);
+            end if;
+         end;
       end if;
       --  A focused rename field scrolls its leading columns off the left edge
       --  so the caret stays visible, and shows the rest clipped to the field

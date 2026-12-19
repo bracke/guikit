@@ -499,6 +499,9 @@ package Guikit.Item_Grid is
       Border_Color     : Guikit.Draw.Render_Color;
       Rule             : Boolean := True);
 
+   --  The Anchor of a name field with no text selected (Draw_Name_Field).
+   No_Text_Selection : constant Natural := Natural'Last;
+
    --  The horizontal extent (x and width) of a cell's editable name field. In
    --  the large-icons view the field spans the inner cell width while renaming
    --  (a long edited name will not fit the narrow centred label); otherwise it
@@ -547,6 +550,11 @@ package Guikit.Item_Grid is
    --  point, so the caret stands where the drawn text has it
    --  (Guikit.Text_Fields); null asks Guikit.Bidi.Can_Draw_Form, which
    --  answers for the fonts Guikit.Text draws with.
+   --  @param Anchor The other end of the selected text, a byte offset into
+   --  Text: what lies between it and Cursor is highlighted in a focused
+   --  rename field. No_Text_Selection, or the caret's own offset, selects
+   --  nothing.
+   --  @param Selected_Text_Color The highlight behind selected text.
    procedure Draw_Name_Field
      (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text_Commands    : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -565,7 +573,9 @@ package Guikit.Item_Grid is
       Border_Color     : Guikit.Draw.Render_Color;
       Focus_Ring_Color : Guikit.Draw.Render_Color;
       Caret_Color      : Guikit.Draw.Render_Color;
-      Has_Glyph        : access function (Codepoint : Natural) return Boolean := null);
+      Has_Glyph        : access function (Codepoint : Natural) return Boolean := null;
+      Anchor           : Natural := No_Text_Selection;
+      Selected_Text_Color : Guikit.Draw.Render_Color := Guikit.Draw.Selection_Color);
 
    --  Draw an item's corner indicators over its icon: a favorite star glyph in
    --  the top-left corner and a filled color-label dot in the bottom-right. Each

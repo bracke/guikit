@@ -577,6 +577,53 @@ package body Guikit_Suite.Item_Grid is
          end;
       end loop;
 
+      --  Selected text is highlighted from one end to the other, on the
+      --  text's line; a caret alone highlights nothing.
+      declare
+         Short : constant String := "name.txt";
+         R     : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+         Tx    : Guikit.Draw.Text_Command_Vectors.Vector;
+         Plain : Natural;
+
+         procedure Field (Anchor : Natural) is
+         begin
+            R.Clear;
+            Tx.Clear;
+            IG.Draw_Name_Field
+              (R, Tx, 1_000, 1_000, Cell, IG.Icons_Small, Renaming => True, Focused => True, Dim => False,
+               Text => To_Unbounded_String (Short), Cursor => 4, Line_Height => Line_Height,
+               Text_Color => Guikit.Draw.Text_Color, Dim_Color => Guikit.Draw.Muted_Text_Color,
+               Border_Color => Guikit.Draw.Border_Color, Focus_Ring_Color => Guikit.Draw.Selection_Color,
+               Caret_Color => Guikit.Draw.Text_Color, Anchor => Anchor,
+               Selected_Text_Color => Guikit.Draw.Accent_Gold_Color);
+         end Field;
+
+         function Highlight return Guikit.Draw.Rectangle_Command is
+            use type Guikit.Draw.Render_Color;
+         begin
+            for Rect of R loop
+               if Rect.Color = Guikit.Draw.Accent_Gold_Color then
+                  return Rect;
+               end if;
+            end loop;
+            return (others => <>);
+         end Highlight;
+      begin
+         Field (IG.No_Text_Selection);
+         Plain := Natural (R.Length);
+         Assert (Highlight.Width = 0, "no selection draws no highlight");
+         Field (4);
+         Assert (Natural (R.Length) = Plain, "an anchor at the caret selects nothing");
+         Field (0);
+         Assert (Highlight.X = Field_X and then Highlight.Width = 4 * Char_W,
+                 "four selected characters are highlighted from the field's start:" & Highlight.X'Image
+                 & Highlight.Width'Image);
+         Assert (Highlight.Y = Tx.First_Element.Y, "the highlight is on the text's line");
+         Field (Short'Length);
+         Assert (Highlight.X = Field_X + 4 * Char_W and then Highlight.Width = 4 * Char_W,
+                 "a selection after the caret is highlighted from the caret on");
+      end;
+
       --  Caret at the start: nothing scrolls, and the caret is at the field's left edge.
       Draw (Renaming => True, Focused => True, Cursor => 0, Rects => Rects, Texts => Texts);
       Assert (To_String (Texts.First_Element.Text) = Long_Name, "a caret at the start shows the name from its start");
