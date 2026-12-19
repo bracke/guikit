@@ -488,6 +488,37 @@ package body Guikit_Suite.Input is
               "markup: " & Runs (CH.Markup_Text, "<a href=""x"">t</a><!-- c -->"));
       Assert (Runs (CH.Markdown_Text, "## Title") = "TAG:## Title", "a heading is a tag");
       Assert (Runs (CH.Plain_Text, "if x then") = "PLAIN:if x then", "plain text is one run");
+
+      Assert (CH.Language_Of ("q.SQL") = CH.Sql_Code and then CH.Language_Of ("Gemfile") = CH.Ruby_Code
+              and then CH.Language_Of ("a.ps1") = CH.Powershell_Code and then CH.Language_Of ("x.bat") = CH.Batch_Text
+              and then CH.Language_Of ("run", "#!/usr/bin/perl -w") = CH.Perl_Code,
+              "the later languages are told by name and first line");
+      Assert (Runs (CH.Sql_Code, "SELECT a FROM t -- all")
+              = "KEYWORD:SELECT|PLAIN: a |KEYWORD:FROM|PLAIN: t |COMMENT:-- all",
+              "sql: " & Runs (CH.Sql_Code, "SELECT a FROM t -- all"));
+      State := CH.Normal;
+      Assert (Runs (CH.Lua_Code, "local x --[[ a", State) = "KEYWORD:local|PLAIN: x |COMMENT:--[[ a"
+              and then State = CH.In_Block_Comment,
+              "lua opens a block comment: " & Runs (CH.Lua_Code, "local x --[[ a"));
+      Assert (Runs (CH.Lua_Code, "b ]] return 1 -- c", State)
+              = "COMMENT:b ]]|PLAIN: |KEYWORD:return|PLAIN: |NUMBER:1|PLAIN: |COMMENT:-- c",
+              "lua closes it");
+      Assert (Runs (CH.Pascal_Code, "begin x := 'it''s'; { c } end")
+              = "KEYWORD:begin|PLAIN: x := |TEXT_LITERAL:'it''s'|PLAIN:; |COMMENT:{ c }|PLAIN: |KEYWORD:end",
+              "pascal: " & Runs (CH.Pascal_Code, "begin x := 'it''s'; { c } end"));
+      Assert (Runs (CH.Haskell_Code, "let x' = 'a' in x' -- c")
+              = "KEYWORD:let|PLAIN: x' = |TEXT_LITERAL:'a'|PLAIN: |KEYWORD:in|PLAIN: x' |COMMENT:-- c",
+              "haskell: " & Runs (CH.Haskell_Code, "let x' = 'a' in x' -- c"));
+      Assert (Runs (CH.Tex_Text, "\section{A} 5\% % note") = "KEYWORD:\section|PLAIN:{A} 5\% |COMMENT:% note",
+              "tex: " & Runs (CH.Tex_Text, "\section{A} 5\% % note"));
+      Assert (Runs (CH.Batch_Text, "REM hello") = "COMMENT:REM hello"
+              and then Runs (CH.Batch_Text, "if exist a goto b")
+              = "KEYWORD:if|PLAIN: |KEYWORD:exist|PLAIN: a |KEYWORD:goto|PLAIN: b",
+              "batch: " & Runs (CH.Batch_Text, "if exist a goto b"));
+      Assert (Runs (CH.Ruby_Code, "def f # c") = "KEYWORD:def|PLAIN: f |COMMENT:# c", "ruby");
+      Assert (Runs (CH.Powershell_Code, "if ($a) { return } # c")
+              = "KEYWORD:if|PLAIN: ($a) { |KEYWORD:return|PLAIN: } |COMMENT:# c",
+              "powershell: " & Runs (CH.Powershell_Code, "if ($a) { return } # c"));
    end Test_Code_Highlight;
 
    function Test_Word (Catalogue_Key : String) return String is ("<" & Catalogue_Key & ">");

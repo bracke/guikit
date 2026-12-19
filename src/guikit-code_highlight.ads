@@ -14,7 +14,16 @@ package Guikit.Code_Highlight is
       Config_Text,
       Json_Text,
       Markup_Text,
-      Markdown_Text);
+      Markdown_Text,
+      Sql_Code,
+      Lua_Code,
+      Ruby_Code,
+      Perl_Code,
+      Pascal_Code,
+      Haskell_Code,
+      Tex_Text,
+      Powershell_Code,
+      Batch_Text);
 
    --  What a run of a line is. Tag is a name that structures the text: a
    --  markup element, a section or key of a settings file, a heading.

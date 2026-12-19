@@ -30,6 +30,42 @@ package body Guikit.Code_Highlight is
      " alias break case cd continue declare do done echo elif else esac exit export false fi for function if"
      & " in local readonly return set shift source then true unset until while ";
 
+   Sql_Words : constant String :=
+     " add all alter and as asc begin between by case check column commit constraint create cross database"
+     & " default delete desc distinct drop else end exists foreign from full group having if in index inner"
+     & " insert into is join key left like limit not null offset on or order outer primary references right"
+     & " rollback select set table then transaction union unique update values view when where with ";
+
+   Lua_Words : constant String :=
+     " and break do else elseif end false for function goto if in local nil not or repeat return then true"
+     & " until while ";
+
+   Ruby_Words : constant String :=
+     " alias and begin break case class def defined do else elsif end ensure false for if in module next nil"
+     & " not or redo require rescue retry return self super then true undef unless until when while yield ";
+
+   Perl_Words : constant String :=
+     " and cmp continue die do else elsif eq for foreach ge gt if last le local lt my ne next no not or our"
+     & " package print redo require return sub unless until use while xor ";
+
+   Pascal_Words : constant String :=
+     " and array as begin case class const constructor destructor div do downto else end except exports file"
+     & " finalization finally for function goto if implementation in inherited initialization interface is"
+     & " label library mod nil not object of or packed private procedure program property protected public"
+     & " published raise record repeat set shl shr string then to try type unit until uses var while with xor ";
+
+   Haskell_Words : constant String :=
+     " case class data default deriving do else forall foreign hiding if import in infix infixl infixr"
+     & " instance let module newtype of qualified then type where ";
+
+   Powershell_Words : constant String :=
+     " begin break catch class continue data do dynamicparam else elseif end enum exit filter finally for"
+     & " foreach from function if in param process return switch throw trap try until using while ";
+
+   Batch_Words : constant String :=
+     " call cd defined do echo else endlocal equ errorlevel exist exit for geq goto gtr if in leq lss neq not"
+     & " pause set setlocal shift start ";
+
    Value_Words : constant String := " true false null yes no on off none ";
 
    function Is_Word (Words, Word : String) return Boolean is
@@ -79,8 +115,30 @@ package body Guikit.Code_Highlight is
          return Markup_Text;
       elsif Among (" md markdown ") then
          return Markdown_Text;
+      elsif Among (" sql ") then
+         return Sql_Code;
+      elsif Among (" lua ") then
+         return Lua_Code;
+      elsif Among (" rb rake gemspec ") or else Name in "rakefile" | "gemfile" then
+         return Ruby_Code;
+      elsif Among (" pl pm ") then
+         return Perl_Code;
+      elsif Among (" pas pp dpr lpr ") then
+         return Pascal_Code;
+      elsif Among (" hs lhs ") then
+         return Haskell_Code;
+      elsif Among (" tex sty cls ltx bib ") then
+         return Tex_Text;
+      elsif Among (" ps1 psm1 psd1 ") then
+         return Powershell_Code;
+      elsif Among (" bat cmd ") then
+         return Batch_Text;
       elsif First_Line'Length > 2 and then First_Line (First_Line'First .. First_Line'First + 1) = "#!" then
-         return (if Ada.Strings.Fixed.Index (First_Line, "python") > 0 then Python_Code else Shell_Code);
+         return (if Ada.Strings.Fixed.Index (First_Line, "python") > 0 then Python_Code
+                 elsif Ada.Strings.Fixed.Index (First_Line, "ruby") > 0 then Ruby_Code
+                 elsif Ada.Strings.Fixed.Index (First_Line, "perl") > 0 then Perl_Code
+                 elsif Ada.Strings.Fixed.Index (First_Line, "lua") > 0 then Lua_Code
+                 else Shell_Code);
       end if;
       return Plain_Text;
    end Language_Of;
@@ -175,15 +233,16 @@ package body Guikit.Code_Highlight is
                Until_Closer ("""""""", Text_Literal, In_Long_Double);
             elsif State = In_Long_Single then
                Until_Closer ("'''", Text_Literal, In_Long_Single);
+            elsif Block_Open /= "" and then Starts (Block_Open, Pos) then
+               --  Before the line comment: Lua's block opens with its mark.
+               Mark (Pos, Pos + Block_Open'Length - 1, Comment);
+               Pos := Pos + Block_Open'Length;
+               State := In_Block_Comment;
             elsif Starts (Line_Comment, Pos)
               and then (Line_Comment /= "#" or else Pos = Line'First or else Line (Pos - 1) in ' ' | ASCII.HT)
             then
                Mark (Pos, Line'Last, Comment);
                Pos := Line'Last + 1;
-            elsif Block_Open /= "" and then Starts (Block_Open, Pos) then
-               Mark (Pos, Pos + Block_Open'Length - 1, Comment);
-               Pos := Pos + Block_Open'Length;
-               State := In_Block_Comment;
             elsif Long_Quotes and then (Starts ("""""""", Pos) or else Starts ("'''", Pos)) then
                State := (if Line (Pos) = '"' then In_Long_Double else In_Long_Single);
                Mark (Pos, Pos + 2, Text_Literal);
@@ -320,6 +379,45 @@ package body Guikit.Code_Highlight is
          end if;
       end Markdown;
 
+      --  TeX: a comment from an unescaped '%', and commands as keywords.
+      procedure Tex is
+      begin
+         while Pos <= Line'Last loop
+            if Line (Pos) = '%' then
+               Mark (Pos, Line'Last, Comment);
+               Pos := Line'Last + 1;
+            elsif Line (Pos) = '\' then
+               declare
+                  Stop : Natural := Pos + 1;
+               begin
+                  while Stop < Line'Last and then Is_Letter (Line (Stop)) and then Is_Letter (Line (Stop + 1)) loop
+                     Stop := Stop + 1;
+                  end loop;
+                  --  A command's name, or the one character a '\' escapes.
+                  Mark (Pos, Stop, (if Stop <= Line'Last and then Is_Letter (Line (Stop)) then Keyword else Plain));
+                  Pos := Stop + 1;
+               end;
+            else
+               Pos := Pos + 1;
+            end if;
+         end loop;
+      end Tex;
+
+      --  A batch file: a line that is a remark, else code.
+      procedure Batch is
+         Start : constant Natural := First_Mark;
+      begin
+         if Start /= 0
+           and then (Starts ("::", Start)
+                     or else (Start + 2 <= Line'Last and then To_Lower (Line (Start .. Start + 2)) = "rem"
+                              and then (Start + 3 > Line'Last or else Line (Start + 3) = ' ')))
+         then
+            Mark (Start, Line'Last, Comment);
+         else
+            Code (Batch_Words, "::", Apostrophes => False, Escapes => False);
+         end if;
+      end Batch;
+
       Run_First : Natural := Line'First;
    begin
       if Line'Length = 0 then
@@ -335,6 +433,15 @@ package body Guikit.Code_Highlight is
          when Json_Text     => Json;
          when Markup_Text   => Markup;
          when Markdown_Text => Markdown;
+         when Sql_Code      => Code (Sql_Words, "--", "/*", "*/", Escapes => False);
+         when Lua_Code      => Code (Lua_Words, "--", "--[[", "]]");
+         when Ruby_Code     => Code (Ruby_Words, "#");
+         when Perl_Code     => Code (Perl_Words, "#");
+         when Pascal_Code   => Code (Pascal_Words, "//", "{", "}", Escapes => False);
+         when Haskell_Code  => Code (Haskell_Words, "--", "{-", "-}", Apostrophes => False);
+         when Tex_Text      => Tex;
+         when Powershell_Code => Code (Powershell_Words, "#", "<#", "#>", Escapes => False);
+         when Batch_Text    => Batch;
       end case;
 
       for Index in Line'Range loop
