@@ -16,9 +16,14 @@ package body Guikit.Segmented is
       Cell_W : constant Natural := Guikit.Layout.Caret_Advance_Width (Line_Height);
       Base   : constant Natural :=
         (if S.Pictured then Line_Height else Guikit.Layout.Label_Pixel_Width (To_String (S.Label), Cell_W));
+      --  A pictured cell is as wide as a bottom bar's pictured view button
+      --  (Guikit.Layout.Calculate_Bottom_Bar_Layout), so the switcher is the
+      --  same size in every app, whichever lays it out.
+      Padding : constant Natural :=
+        (if S.Pictured then 3 * Guikit.Layout.Scaled (Guikit.Layout.Bottom_Bar_Padding, Line_Height)
+         else 2 * Guikit.Layout.Scaled (Segment_Padding, Line_Height));
    begin
-      return Positive'Max
-        (Line_Height, Guikit.Layout.Saturating_Add (Base, 2 * Guikit.Layout.Scaled (Segment_Padding, Line_Height)));
+      return Positive'Max (Line_Height, Guikit.Layout.Saturating_Add (Base, Padding));
    end Desired_Width;
 
    --  Sum of the desired widths of the first Upto cells (0 .. length), saturating

@@ -150,8 +150,8 @@ package body Guikit_Suite.Segmented is
    begin
       Segs.Append (SG.Segment'(Label => To_Unbounded_String ("Small"), Pictured => True, others => <>));
       Segs.Append (SG.Segment'(Label => To_Unbounded_String ("A much longer name"), Pictured => True, others => <>));
-      --  A picture one line high, with the cell's padding (8 px at 20) on each side.
-      Assert (SG.Natural_Width (Segs, 20) = 2 * (20 + 2 * 8),
+      --  A picture one line high and a bottom bar button's padding (12 px at 20).
+      Assert (SG.Natural_Width (Segs, 20) = 2 * (20 + 3 * 4),
               "a pictured cell is as wide as its picture needs, whatever its name:"
               & SG.Natural_Width (Segs, 20)'Image);
       SG.Build_Frame
