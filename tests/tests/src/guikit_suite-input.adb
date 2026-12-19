@@ -14,6 +14,10 @@ with Guikit.Errors;
 with Guikit.Input;
 with Guikit.Input.Mouse_Buttons;
 with Guikit.Code_Highlight;
+with Guikit.Draw;
+with Guikit.Layout;
+with Guikit.Text_Preview;
+with Guikit.Utf8;
 with Guikit.Input.Shortcut_Names;
 with Guikit.Input.Pending;
 with Glfw.Input.Mouse;
@@ -35,6 +39,7 @@ package body Guikit_Suite.Input is
    procedure Test_No_Modifiers (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shortcut_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Code_Highlight (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Text_Preview (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Modifier_Set_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enumerations (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Layout_Letters (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -124,6 +129,8 @@ package body Guikit_Suite.Input is
         (T, Test_Shortcut_Names'Access, "a shortcut is worded in Ctrl, Shift, Alt, Super order with the app's words");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Code_Highlight'Access, "a line of source is split into keywords, comments, literals and numbers");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Text_Preview'Access, "a text preview wraps, scrolls and colours its lines");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Navigation_Keys'Access,
          "navigation keys map to grid moves and list steps; Control_Only is Control alone");
@@ -520,6 +527,74 @@ package body Guikit_Suite.Input is
               = "KEYWORD:if|PLAIN: ($a) { |KEYWORD:return|PLAIN: } |COMMENT:# c",
               "powershell: " & Runs (CH.Powershell_Code, "if ($a) { return } # c"));
    end Test_Code_Highlight;
+
+   Preview_Wide : constant String := "word one two three four five six seven " & String'(1 .. 90 => 'x') & " end";
+
+   function Preview_Line (Index : Positive) return String is
+     (case Index is
+         when 1      => "procedure Main is  -- start",
+         when 2      => "",
+         when 3      => Preview_Wide,
+         when others => "   X : Integer :=" & Index'Image & ";");
+
+   procedure Test_Text_Preview (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package TP renames Guikit.Text_Preview;
+      use Ada.Strings.Unbounded;
+      use type Guikit.Draw.Render_Color;
+      LH      : constant Positive := 20;
+      Cell    : constant Positive := Guikit.Layout.Caret_Advance_Width (LH);
+      Width   : constant Natural := 40 * Cell + 2 * Guikit.Layout.Scaled (4, LH);
+      Rows    : constant TP.Row_Vectors.Vector := TP.Wrap (30, Preview_Line'Access, Width, LH);
+      Joined  : Unbounded_String;
+      Rects   : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text    : Guikit.Draw.Text_Command_Vectors.Vector;
+
+      function Drawn (Piece : String; Color : Guikit.Draw.Render_Color; X : Integer := -1) return Boolean is
+        (for some Command of Text =>
+           To_String (Command.Text) = Piece and then Command.Color = Color and then (X < 0 or else Command.X = X));
+   begin
+      Assert (TP.Text_Width (Width, LH) = 40 * Cell, "the rows are drawn beside the thumb's room");
+      Assert (Length (Rows (2).Text) = 0 and then Rows (2).Line = 2, "an empty line is an empty row");
+      for Item of Rows loop
+         Assert (Guikit.Utf8.Display_Units (To_String (Item.Text)) <= 40, "a row fits the box");
+         if Item.Line = 3 then
+            Assert (Item.First = Length (Joined) + 1, "a row knows where in its line it starts");
+            Append (Joined, Item.Text);
+         end if;
+      end loop;
+      Assert (To_String (Joined) = Preview_Wide, "the rows of a line, joined, are the line");
+      Assert (Element (Rows (3).Text, Length (Rows (3).Text)) = ' ', "a row of words ends after a space");
+      Assert (TP.Max_Scroll (Natural (Rows.Length), False, 5 * LH, LH) = Natural (Rows.Length) - 5
+              and then TP.Max_Scroll (Natural (Rows.Length), True, 5 * LH, LH) = Natural (Rows.Length) - 4
+              and then TP.Max_Scroll (3, False, 5 * LH, LH) = 0,
+              "the rows scroll until the last is the box's last, the note counted");
+
+      --  Source: each run in its colour, at its cell.
+      TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "main.adb", Line_Height => LH);
+      Assert (Drawn ("procedure", Guikit.Draw.Accent_Blue_Color, 100), "a keyword is in its colour");
+      Assert (Drawn ("is", Guikit.Draw.Accent_Blue_Color, 100 + 15 * Cell), "a later one starts at its cell");
+      Assert (Drawn ("-- start", Guikit.Draw.Muted_Text_Color), "a comment is muted");
+      Assert (Natural (Rects.Length) = 1 and then Rects.First_Element.Y = 50, "more than fits: a thumb, at the top");
+
+      --  Scrolled past the end is the end, with the note as the last row.
+      Rects.Clear;
+      Text.Clear;
+      TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "main.adb",
+               Scroll => 9999, Note => "cut here", Line_Height => LH);
+      Assert (Drawn ("cut here", Guikit.Draw.Muted_Text_Color, 100), "the note is the row after the last");
+      Assert (Drawn (" 30", Guikit.Draw.Accent_Orange_Color) or else Drawn ("30", Guikit.Draw.Accent_Orange_Color),
+              "the last line is shown above it");
+      Assert (not Drawn ("procedure", Guikit.Draw.Accent_Blue_Color), "and the first is not");
+      Assert (Rects.First_Element.Y + Rects.First_Element.Height = 50 + 5 * LH, "the thumb is at the bottom");
+
+      --  A text file: a row is one plain piece; all fitting, no thumb.
+      Rects.Clear;
+      Text.Clear;
+      TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 1, Preview_Line'Access, "notes.txt", Line_Height => LH);
+      Assert (Drawn ("procedure Main is  -- start", Guikit.Draw.Text_Color, 100), "a text file's row is plain, whole");
+      Assert (Rects.Is_Empty, "all of it fits: no thumb");
+   end Test_Text_Preview;
 
    function Test_Word (Catalogue_Key : String) return String is ("<" & Catalogue_Key & ">");
 

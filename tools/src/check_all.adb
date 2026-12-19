@@ -1308,6 +1308,12 @@ procedure Check_All is
       --  layout helpers; a stateful one may build on a stateless one, never
       --  the reverse, and none of them reaches the backend or the text layer.
       Require_Layer
+        ("guikit-text_preview",
+         [To_Unbounded_String ("Guikit.Code_Highlight"),
+          To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Utf8")]);
+      Require_Layer
         ("guikit-segmented",
          [To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
