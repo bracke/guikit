@@ -773,9 +773,9 @@ package body Guikit_Suite.Item_Grid is
          end;
       end Check_Layout;
    begin
-      Check_Spacing (20, Gap => 8, Content => 4, Icon_Gap => 12, Row => 4, Column => 6, Small_W => 216);
-      Check_Spacing (30, Gap => 12, Content => 6, Icon_Gap => 18, Row => 6, Column => 9, Small_W => 324);
-      Check_Spacing (40, Gap => 16, Content => 8, Icon_Gap => 24, Row => 8, Column => 12, Small_W => 432);
+      Check_Spacing (20, Gap => 8, Content => 4, Icon_Gap => 6, Row => 4, Column => 6, Small_W => 216);
+      Check_Spacing (30, Gap => 12, Content => 6, Icon_Gap => 9, Row => 6, Column => 9, Small_W => 324);
+      Check_Spacing (40, Gap => 16, Content => 8, Icon_Gap => 12, Row => 8, Column => 12, Small_W => 432);
       Assert (IG.Grid_Gap (10) = IG.Main_Grid_Gap and then IG.Small_Cell_Width (10) = IG.Small_Icon_Cell_Width,
               "below the reference line height the grid keeps its base spacing");
 

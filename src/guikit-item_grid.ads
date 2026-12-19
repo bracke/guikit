@@ -25,7 +25,7 @@ package Guikit.Item_Grid is
    --  column.
    Main_Grid_Gap          : constant Natural := 8;
    Item_Content_Padding   : constant Natural := 4;
-   Item_Icon_Text_Gap     : constant Natural := 12;
+   Item_Icon_Text_Gap     : constant Natural := 6;
    Details_Row_Padding    : constant Natural := 4;
    Details_Column_Padding : constant Natural := 6;
 
