@@ -21,6 +21,7 @@ package body Guikit_Suite.Item_Grid is
    overriding procedure Register_Tests (T : in out Grid_Test_Case);
 
    procedure Test_Item_At (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Scroll_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Marquee (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Cell_Metrics (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Calculate_Layout (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -55,6 +56,8 @@ package body Guikit_Suite.Item_Grid is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Item_At'Access, "Item_At maps a point to its visible index and 0 off any item");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Scroll_Range'Access, "a grid scrolls by whole rows, to its last, and reveals an item");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Marquee'Access, "Marquee_Rect normalises a drag; Items_In_Rect covers the overlapped rows");
       AUnit.Test_Cases.Registration.Register_Routine
@@ -94,6 +97,49 @@ package body Guikit_Suite.Item_Grid is
       Assert (IG.Item_At (Items, 50, 200) = 0, "a point below every row hits nothing");
       Assert (IG.Item_At (Items, 100, 30) = 0, "the right edge is exclusive");
    end Test_Item_At;
+
+   procedure Test_Scroll_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Unbounded;
+      Count : constant := 57;
+      W     : constant := 500;
+      H     : constant := 300;
+      Items : IG.Layout_Item_Vectors.Vector;
+      Cols  : constant IG.Detail_Column_Bounds := [others => (X => 0, Width => 80)];
+
+      --  Whether the item at Position has a cell when scrolled by Scroll.
+      function Shown (View : IG.View_Kind; Position : Positive; Scroll : Natural) return Boolean is
+        (IG.Calculate_Layout (Items, View, 0, 0, W, H, Cols, Scroll, 20).Element (Position).Height > 0);
+   begin
+      for Index in 1 .. Count loop
+         Items.Append (IG.Layout_Item'(Visible_Index => Index, Group_Header => False,
+                                       Label => To_Unbounded_String ("item")));
+      end loop;
+      for View in IG.View_Kind loop
+         declare
+            Step : constant Positive := IG.Row_Step (View, W, 20);
+            Most : constant Natural := IG.Max_Scroll (Count, View, W, H, 20);
+            Name : constant String := View'Image;
+         begin
+            Assert (Most > 0 and then Most mod Step = 0, Name & ": the range is whole rows");
+            Assert (Shown (View, 1, 0) and then not Shown (View, Count, 0), Name & ": unscrolled, the start shows");
+            Assert (Shown (View, Count, Most) and then not Shown (View, 1, Most),
+                    Name & ": at the range's end the last item shows");
+            Assert (not Shown (View, Count, Most - Step), Name & ": and not a row before it");
+            Assert (IG.Rows_In_View (View, W, H, 20) > 0, Name & ": some rows are in view");
+            Assert (IG.Scroll_Revealing (1, View, W, H, 0, 20) = 0, Name & ": an item in view moves nothing");
+            Assert (IG.Scroll_Revealing (Count, View, W, H, 0, 20) = Most,
+                    Name & ": revealing the last item scrolls to the end");
+            Assert (IG.Scroll_Revealing (1, View, W, H, Most, 20) = 0,
+                    Name & ": revealing the first scrolls to the start");
+            for Position in 1 .. Count loop
+               Assert (Shown (View, Position, IG.Scroll_Revealing (Position, View, W, H, Most / 2, 20)),
+                       Name & ": a revealed item has a cell," & Position'Image);
+            end loop;
+         end;
+      end loop;
+      Assert (IG.Max_Scroll (3, IG.Details, W, H, 20) = 0, "a list that fits does not scroll");
+   end Test_Scroll_Range;
 
    procedure Test_Marquee (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

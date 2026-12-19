@@ -268,6 +268,76 @@ package body Guikit.Item_Grid is
       return Long_Long_Integer (First_Row) * Long_Long_Integer (Cells_Per_Row (View, Metrics, Port)) + 1;
    end First_On_Screen;
 
+   function Port_Of (Content_W, Content_H : Natural; Line_Height : Positive) return Viewport is
+     (X => 0, Y => 0, Width => Content_W, Height => Content_H, Scroll_Pixels => 0, Line_Height => Line_Height);
+
+   function Row_Step
+     (View        : View_Kind;
+      Content_W   : Natural;
+      Line_Height : Positive := 20)
+      return Positive is
+     (Row_Stride (View, Cell_Metrics_For (View, Content_W, Line_Height), Port_Of (Content_W, 0, Line_Height)));
+
+   function Rows_In_View
+     (View        : View_Kind;
+      Content_W   : Natural;
+      Content_H   : Natural;
+      Line_Height : Positive := 20)
+      return Natural
+   is
+      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height);
+      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height);
+      --  As On_Screen counts: a row is in view when all of its cell is.
+      Rows_H  : constant Natural :=
+        (case View is
+            when Details => Sub (Content_H, Details_Header_Height (Port)),
+            when Icons_Small | Icons_Large => Content_H);
+   begin
+      return (if Rows_H < Metrics.Height then 0
+              else (Rows_H - Metrics.Height) / Row_Stride (View, Metrics, Port) + 1);
+   end Rows_In_View;
+
+   function Max_Scroll
+     (Count       : Natural;
+      View        : View_Kind;
+      Content_W   : Natural;
+      Content_H   : Natural;
+      Line_Height : Positive := 20)
+      return Natural
+   is
+      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height);
+      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height);
+      Per_Row : constant Positive := Cells_Per_Row (View, Metrics, Port);
+      Rows    : constant Natural := (Count + Per_Row - 1) / Per_Row;
+      Shown   : constant Natural := Natural'Max (1, Rows_In_View (View, Content_W, Content_H, Line_Height));
+   begin
+      return (if Rows > Shown then Mul (Rows - Shown, Row_Stride (View, Metrics, Port)) else 0);
+   end Max_Scroll;
+
+   function Scroll_Revealing
+     (Position      : Positive;
+      View          : View_Kind;
+      Content_W     : Natural;
+      Content_H     : Natural;
+      Scroll_Pixels : Natural;
+      Line_Height   : Positive := 20)
+      return Natural
+   is
+      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height);
+      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height);
+      Stride  : constant Positive := Row_Stride (View, Metrics, Port);
+      Shown   : constant Positive := Natural'Max (1, Rows_In_View (View, Content_W, Content_H, Line_Height));
+      Row     : constant Natural := (Position - 1) / Cells_Per_Row (View, Metrics, Port);
+      --  The first row in view: the first not scrolled above the area.
+      First   : constant Natural := Scroll_Pixels / Stride + (if Scroll_Pixels mod Stride = 0 then 0 else 1);
+   begin
+      return Mul
+        ((if Row < First then Row
+          elsif Row > First + Shown - 1 then Row - Shown + 1
+          else First),
+         Stride);
+   end Scroll_Revealing;
+
    function Place_Layout
      (Count            : Natural;
       Visible_Index_At : not null access function (Position : Positive) return Natural;

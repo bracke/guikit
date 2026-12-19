@@ -222,6 +222,66 @@ package Guikit.Item_Grid is
       Line_Height      : Positive := 20)
       return Item_Layout_Vectors.Vector;
 
+   --  How far apart the rows of a view are, in pixels. Only whole rows are
+   --  laid out, so a consumer scrolls by multiples of this.
+   --  @param View The grid view.
+   --  @param Content_W Content area width in pixels.
+   --  @param Line_Height Text line height in pixels.
+   --  @return The row step in pixels.
+   function Row_Step
+     (View        : View_Kind;
+      Content_W   : Natural;
+      Line_Height : Positive := 20)
+      return Positive;
+
+   --  How many whole rows of a view the content area shows at once.
+   --  @param View The grid view.
+   --  @param Content_W Content area width in pixels.
+   --  @param Content_H Content area height in pixels.
+   --  @param Line_Height Text line height in pixels.
+   --  @return Rows in view; 0 when not even one fits.
+   function Rows_In_View
+     (View        : View_Kind;
+      Content_W   : Natural;
+      Content_H   : Natural;
+      Line_Height : Positive := 20)
+      return Natural;
+
+   --  The greatest scroll offset of Count items: the one that puts the last
+   --  row at the bottom of the area. A multiple of Row_Step.
+   --  @param Count Number of items (including group-header rows).
+   --  @param View The grid view.
+   --  @param Content_W Content area width in pixels.
+   --  @param Content_H Content area height in pixels.
+   --  @param Line_Height Text line height in pixels.
+   --  @return The offset in pixels; 0 when everything fits.
+   function Max_Scroll
+     (Count       : Natural;
+      View        : View_Kind;
+      Content_W   : Natural;
+      Content_H   : Natural;
+      Line_Height : Positive := 20)
+      return Natural;
+
+   --  The scroll offset that shows the item at Position whole: Scroll_Pixels
+   --  (brought to a whole row) when it already is, otherwise just far enough
+   --  that its row is the first or the last in view.
+   --  @param Position The item's one-based position.
+   --  @param View The grid view.
+   --  @param Content_W Content area width in pixels.
+   --  @param Content_H Content area height in pixels.
+   --  @param Scroll_Pixels The current scroll offset in pixels.
+   --  @param Line_Height Text line height in pixels.
+   --  @return The offset in pixels, a multiple of Row_Step.
+   function Scroll_Revealing
+     (Position      : Positive;
+      View          : View_Kind;
+      Content_W     : Natural;
+      Content_H     : Natural;
+      Scroll_Pixels : Natural;
+      Line_Height   : Positive := 20)
+      return Natural;
+
    --  The cells on screen only, in position order: Cells (I) is the cell of
    --  position First + I - 1. Every other position has no area, as in
    --  Calculate_Layout, but gets no entry: a frame over a large folder
