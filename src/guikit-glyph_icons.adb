@@ -70,13 +70,18 @@ package body Guikit.Glyph_Icons is
            & L ("tri=32,10,48,26,44,30,border")
            & L ("tri=32,10,44,30,28,14,border");
       elsif Icon_Id = "view-small" then
+         --  The large view's grid with smaller and more squares: three by
+         --  three, where that one has two by two.
          return Header
-           & L ("rect=8,12,8,8,border")
-           & L ("rect=22,13,34,6,border")
-           & L ("rect=8,28,8,8,border")
-           & L ("rect=22,29,34,6,border")
-           & L ("rect=8,44,8,8,border")
-           & L ("rect=22,45,34,6,border");
+           & L ("rect=10,10,10,10,border")
+           & L ("rect=27,10,10,10,border")
+           & L ("rect=44,10,10,10,border")
+           & L ("rect=10,27,10,10,border")
+           & L ("rect=27,27,10,10,border")
+           & L ("rect=44,27,10,10,border")
+           & L ("rect=10,44,10,10,border")
+           & L ("rect=27,44,10,10,border")
+           & L ("rect=44,44,10,10,border");
       elsif Icon_Id = "view-large" then
          return Header
            & L ("rect=10,10,18,18,border")
@@ -84,11 +89,14 @@ package body Guikit.Glyph_Icons is
            & L ("rect=10,36,18,18,border")
            & L ("rect=36,36,18,18,border");
       elsif Icon_Id = "view-details" then
+         --  Rows, each a small icon and its line of text.
          return Header
-           & L ("rect=8,10,48,8,border")
-           & L ("rect=8,25,48,4,border")
-           & L ("rect=8,36,48,4,border")
-           & L ("rect=8,47,48,4,border");
+           & L ("rect=8,12,8,8,border")
+           & L ("rect=22,13,34,6,border")
+           & L ("rect=8,28,8,8,border")
+           & L ("rect=22,29,34,6,border")
+           & L ("rect=8,44,8,8,border")
+           & L ("rect=22,45,34,6,border");
       elsif Icon_Id = "toolbar-create" then
          return Header
            & L ("rect=29,12,6,40,border")
