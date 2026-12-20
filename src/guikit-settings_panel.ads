@@ -71,6 +71,10 @@ package Guikit.Settings_Panel is
       --  The close button's accessible name; the caller supplies the localized
       --  word.
       Close_Label     : UString := Ada.Strings.Unbounded.To_Unbounded_String ("Close");
+      --  True when the panel is all of a window that titles and closes it:
+      --  it draws no heading row and no close button, and its tabs start
+      --  at the top. The heading still names the panel to a screen reader.
+      Bare            : Boolean := False;
    end record;
 
    type Panel is private;

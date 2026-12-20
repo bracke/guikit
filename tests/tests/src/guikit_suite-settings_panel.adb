@@ -1125,6 +1125,49 @@ package body Guikit_Suite.Settings_Panel is
                     "the close button is drawn iff a click can hit it, at width" & Width'Image);
          end;
       end loop;
+      --  A bare panel, all of a window that titles and closes it, draws
+      --  neither its heading nor a close button, and its content starts a
+      --  row higher; the heading still names it to a screen reader.
+      declare
+         P, Bare     : SP.Panel;
+         Config      : SP.Configuration;
+         Rects       : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+         Text        : Guikit.Draw.Text_Command_Vectors.Vector;
+         Bare_Text   : Guikit.Draw.Text_Command_Vectors.Vector;
+         Nodes       : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+         Titled      : Boolean := False;
+         Named       : Boolean := False;
+         Top, Bare_Top : Natural := Natural'Last;
+      begin
+         Config.Line_Height := LH;
+         Config.Title := To_Unbounded_String ("Heading");
+         SP.Set_Configuration (P, Config);
+         SP.Set_Fields (P, Sample);
+         SP.Build_Frame (P, 0, 0, 500, 400, 500, 400, True, -1, -1, Rects, Text, Nodes);
+         --  Where the first text that is neither the heading nor the close
+         --  button's glyph (both in the heading row) is drawn.
+         for Command of Text loop
+            if Command.Text /= Config.Title and then Command.Y >= LH then
+               Top := Natural'Min (Top, Command.Y);
+            end if;
+         end loop;
+         Config.Bare := True;
+         SP.Set_Configuration (Bare, Config);
+         SP.Set_Fields (Bare, Sample);
+         SP.Build_Frame (Bare, 0, 0, 500, 400, 500, 400, True, -1, -1, Rects, Bare_Text, Nodes);
+         for Command of Bare_Text loop
+            Titled := Titled or else Command.Text = Config.Title;
+            Bare_Top := Natural'Min (Bare_Top, Command.Y);
+         end loop;
+         for Node of Nodes loop
+            Assert (not (Node.Role = Guikit.Draw.Role_Button and then Node.Name = Config.Close_Label),
+                    "a bare panel has no close button");
+            Named := Named or else (Node.Role = Guikit.Draw.Role_Dialog and then Node.Name = Config.Title);
+         end loop;
+         Assert (not Titled, "a bare panel draws no heading");
+         Assert (Named, "but is still named by it");
+         Assert (Bare_Top < Top, "and its content starts higher");
+      end;
    end Test_Close_Button_Drawn_Where_Hit;
 
    --  Rows are drawn only where they fit: a panel with no room for one row

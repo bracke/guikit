@@ -119,10 +119,11 @@ begin
      (if Region_Width > Pad + Guikit.Layout.Close_Button_Reserve (LH)
       then Region_Width - Pad - Guikit.Layout.Close_Button_Reserve (LH)
       else Content_W);
-   G.Switch_Y := G.Title_Y + Row_H;
+   --  A bare panel has no heading row: the tabs take its place.
+   G.Switch_Y := G.Title_Y + (if P.Config.Bare then 0 else Row_H);
    --  Leave a gap between the tab bar and the first row (the action buttons)
    --  when the tabs are shown.
-   G.Rows_Top := G.Title_Y + Row_H + G.Switch_H + (if G.Switch_H > 0 then Row_Gap else 0);
+   G.Rows_Top := G.Switch_Y + G.Switch_H + (if G.Switch_H > 0 then Row_Gap else 0);
 
    G.Foot_Lines :=
      (if Has_Status then Footer_Lines (To_String (P.Config.Status))

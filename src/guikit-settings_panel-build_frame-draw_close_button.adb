@@ -13,7 +13,7 @@ procedure Draw_Close_Button is
    Gw     : constant Natural := Guikit.Layout.Caret_Advance_Width (LH);
    Gx     : constant Natural := (if Btn > Gw then Bx + (Btn - Gw) / 2 else Bx);
 begin
-   if not Button.Visible then
+   if not Button.Visible or else P.Config.Bare then
       return;
    end if;
    Guikit.Widgets.Draw_Close_Button
