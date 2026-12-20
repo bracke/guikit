@@ -1285,6 +1285,7 @@ procedure Check_All is
       Require_Layer ("glfw-input-keys-layout", No_Deps);
       Require_Layer ("glfw-windows-content_scale", No_Deps);
       Require_Layer ("glfw-windows-drop", No_Deps);
+      Require_Layer ("glfw-windows-focusing", No_Deps);
       Require_Layer ("glfw-windows-drop-paths", No_Deps);
       Require_Layer ("glfw-windows-icon", No_Deps);
       Require_Layer ("glfw-windows-cursor_shape", No_Deps);
