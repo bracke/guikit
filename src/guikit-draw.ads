@@ -56,7 +56,14 @@ package Guikit.Draw is
       Marquee_Color,
       Modal_Backdrop_Color,
       Shadow_Color,
-      Overlay_Color);
+      Overlay_Color,
+      --  A diff view's tints (Guikit.Diff_View): a removed or changed line
+      --  on the left, an added or changed one on the right, and the part of
+      --  a changed line that differs.
+      Diff_Removed_Color,
+      Diff_Removed_Strong_Color,
+      Diff_Added_Color,
+      Diff_Added_Strong_Color);
 
    --  Selectable color palettes. Theme_Dark is the default. Theme_High_Contrast
    --  uses a dedicated dark, strongly separated palette and takes precedence

@@ -1,0 +1,429 @@
+with Ada.Strings.Unbounded;
+
+with Guikit.Utf8;
+
+package body Guikit.Diff_View is
+
+   use Ada.Strings.Unbounded;
+
+   Tab_Stop : constant := 4;
+
+   function Rows_Of
+     (Left_Count  : Natural;
+      Right_Count : Natural;
+      Changes     : Change_Vectors.Vector)
+      return Row_Vectors.Vector
+   is
+      Rows  : Row_Vectors.Vector;
+      --  Lines of each side already in a row (0-based: the next one).
+      Left  : Natural := 0;
+      Right : Natural := 0;
+
+      procedure Same_Until (Left_Stop : Natural) is
+      begin
+         while Left < Left_Stop and then Left < Left_Count and then Right < Right_Count loop
+            Left := Left + 1;
+            Right := Right + 1;
+            Rows.Append (Row'(Kind => Same, Left => Left, Right => Right, others => <>));
+         end loop;
+      end Same_Until;
+   begin
+      for Index in Changes.First_Index .. Changes.Last_Index loop
+         declare
+            Item  : constant Change := Changes.Element (Index);
+            Leads : Boolean := True;
+         begin
+            Same_Until (Item.Left_First);
+            while Left < Natural'Min (Item.Left_After, Left_Count)
+              or else Right < Natural'Min (Item.Right_After, Right_Count)
+            loop
+               declare
+                  Has_Left  : constant Boolean := Left < Natural'Min (Item.Left_After, Left_Count);
+                  Has_Right : constant Boolean := Right < Natural'Min (Item.Right_After, Right_Count);
+               begin
+                  if Has_Left then
+                     Left := Left + 1;
+                  end if;
+                  if Has_Right then
+                     Right := Right + 1;
+                  end if;
+                  Rows.Append
+                    (Row'(Kind   => (if Has_Left and then Has_Right then Changed
+                                     elsif Has_Left then Left_Only
+                                     else Right_Only),
+                          Left   => (if Has_Left then Left else 0),
+                          Right  => (if Has_Right then Right else 0),
+                          Change => Index,
+                          Leads  => Leads));
+                  Leads := False;
+               end;
+            end loop;
+         end;
+      end loop;
+      Same_Until (Left_Count);
+      return Rows;
+   end Rows_Of;
+
+   function First_Row_Of
+     (Rows   : Row_Vectors.Vector;
+      Change : Positive)
+      return Natural is
+   begin
+      for Index in Rows.First_Index .. Rows.Last_Index loop
+         if Rows.Element (Index).Change = Change then
+            return Index;
+         end if;
+      end loop;
+      return 0;
+   end First_Row_Of;
+
+   function Digits_Of (Count : Natural) return Positive is
+      Result : Positive := 1;
+      Rest   : Natural := Count / 10;
+   begin
+      while Rest > 0 loop
+         Result := Result + 1;
+         Rest := Rest / 10;
+      end loop;
+      return Result;
+   end Digits_Of;
+
+   function Layout_Of
+     (X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Left_Count  : Natural;
+      Right_Count : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return View_Layout
+   is
+      Cell_W   : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
+      Bar_W    : constant Natural := Natural'Min (Width, 2 * Guikit.Layout.Scaled (4, Line_Height));
+      Middle_W : constant Natural := Natural'Min (Width - Bar_W, 2 * Line_Height + Cell_W);
+      Side_W   : constant Natural := (Width - Bar_W - Middle_W) / 2;
+      Gutter_W : constant Natural :=
+        Natural'Min (Side_W, (Natural'Max (3, Digits_Of (Natural'Max (Left_Count, Right_Count))) + 1) * Cell_W);
+   begin
+      return
+        (X            => X,
+         Y            => Y,
+         Width        => Width,
+         Height       => Height,
+         Gutter_Width => Gutter_W,
+         Left_X       => X,
+         Right_X      => X + Side_W + Middle_W,
+         Side_Width   => Side_W,
+         Middle_X     => X + Side_W,
+         Middle_Width => Middle_W,
+         Bar_X        => X + Width - Bar_W,
+         Bar_Width    => Bar_W,
+         Rows_Shown   => Height / Line_Height,
+         Columns      => (if Side_W > Gutter_W + Cell_W then (Side_W - Gutter_W - Cell_W) / Cell_W else 0));
+   end Layout_Of;
+
+   function Max_Scroll
+     (Row_Count : Natural;
+      Layout    : View_Layout)
+      return Natural is
+     (if Row_Count > Layout.Rows_Shown then Row_Count - Layout.Rows_Shown else 0);
+
+   function Scroll_To_Show
+     (Row       : Positive;
+      Row_Count : Natural;
+      Layout    : View_Layout)
+      return Natural
+   is
+      Above : constant Natural := Natural'Min (3, Layout.Rows_Shown / 4);
+   begin
+      return Natural'Min (Max_Scroll (Row_Count, Layout), (if Row > Above then Row - 1 - Above else 0));
+   end Scroll_To_Show;
+
+   function Hit_Test
+     (Layout      : View_Layout;
+      Rows        : Row_Vectors.Vector;
+      Scroll      : Natural;
+      Pointer_X   : Integer;
+      Pointer_Y   : Integer;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Hit
+   is
+      Count : constant Natural := Natural (Rows.Length);
+      First : constant Natural := Natural'Min (Scroll, Max_Scroll (Count, Layout));
+   begin
+      if Pointer_X < Layout.X
+        or else Pointer_X >= Layout.Bar_X
+        or else Pointer_Y < Layout.Y
+        or else Pointer_Y >= Layout.Y + Layout.Rows_Shown * Line_Height
+      then
+         return (others => <>);
+      end if;
+      declare
+         Index : constant Positive := First + (Pointer_Y - Layout.Y) / Line_Height + 1;
+      begin
+         if Index > Count then
+            return (others => <>);
+         end if;
+         declare
+            Item      : constant Row := Rows.Element (Index);
+            In_Middle : constant Boolean :=
+              Pointer_X >= Layout.Middle_X and then Pointer_X < Layout.Middle_X + Layout.Middle_Width;
+         begin
+            return
+              (Kind   => (if not (In_Middle and then Item.Leads) then Row_Hit
+                          elsif Pointer_X < Layout.Middle_X + Layout.Middle_Width / 2 then Copy_To_Right_Hit
+                          else Copy_To_Left_Hit),
+               Row    => Index,
+               Change => Item.Change);
+         end;
+      end;
+   end Hit_Test;
+
+   function Shown_Text (Line : String) return String is
+      Result : Unbounded_String;
+      Column : Natural := 0;
+      Last   : Natural := Line'Last;
+   begin
+      while Last >= Line'First and then Line (Last) in ASCII.LF | ASCII.CR loop
+         Last := Last - 1;
+      end loop;
+      for Index in Line'First .. Last loop
+         if Line (Index) = ASCII.HT then
+            loop
+               Append (Result, ' ');
+               Column := Column + 1;
+               exit when Column mod Tab_Stop = 0;
+            end loop;
+         else
+            Append (Result, Line (Index));
+            --  A continuation byte of a UTF-8 sequence takes no cell.
+            if Character'Pos (Line (Index)) not in 16#80# .. 16#BF# then
+               Column := Column + 1;
+            end if;
+         end if;
+      end loop;
+      return To_String (Result);
+   end Shown_Text;
+
+   --  The bytes Left and Right start with in common, and end with in
+   --  common past that, each cut back to whole UTF-8 characters.
+   procedure Common_Ends
+     (Left, Right : String;
+      Prefix      : out Natural;
+      Suffix      : out Natural)
+   is
+      function Continues (C : Character) return Boolean is (Character'Pos (C) in 16#80# .. 16#BF#);
+      Shorter : constant Natural := Natural'Min (Left'Length, Right'Length);
+   begin
+      Prefix := 0;
+      while Prefix < Shorter and then Left (Left'First + Prefix) = Right (Right'First + Prefix) loop
+         Prefix := Prefix + 1;
+      end loop;
+      --  Not into the middle of a character the two do not share.
+      while Prefix > 0
+        and then Prefix < Left'Length
+        and then Continues (Left (Left'First + Prefix))
+      loop
+         Prefix := Prefix - 1;
+      end loop;
+      while Prefix > 0
+        and then Prefix < Right'Length
+        and then Continues (Right (Right'First + Prefix))
+      loop
+         Prefix := Prefix - 1;
+      end loop;
+      Suffix := 0;
+      while Suffix < Shorter - Prefix and then Left (Left'Last - Suffix) = Right (Right'Last - Suffix) loop
+         Suffix := Suffix + 1;
+      end loop;
+      while Suffix > 0
+        and then (Continues (Left (Left'Last - Suffix + 1)) or else Continues (Right (Right'Last - Suffix + 1)))
+      loop
+         Suffix := Suffix - 1;
+      end loop;
+   end Common_Ends;
+
+   procedure Draw
+     (Rectangles     : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Triangles      : in out Guikit.Draw.Triangle_Command_Vectors.Vector;
+      Text           : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Clip_Width     : Natural;
+      Clip_Height    : Natural;
+      Layout         : View_Layout;
+      Rows           : Row_Vectors.Vector;
+      Left_Line      : not null access function (Index : Positive) return String;
+      Right_Line     : not null access function (Index : Positive) return String;
+      Scroll         : Natural := 0;
+      Column_Scroll  : Natural := 0;
+      Current_Change : Natural := 0;
+      Line_Height    : Positive := Guikit.Layout.Reference_Line_Height)
+   is
+      use Guikit.Draw;
+
+      Count    : constant Natural := Natural (Rows.Length);
+      Furthest : constant Natural := Max_Scroll (Count, Layout);
+      First    : constant Natural := Natural'Min (Scroll, Furthest);
+      Cell_W   : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
+
+      procedure Fill (X, Y, W, H : Natural; Color : Render_Color) is
+      begin
+         if W > 0 and then H > 0 and then X < Clip_Width and then Y < Clip_Height then
+            Rectangles.Append
+              (Rectangle_Command'
+                 (X      => X,
+                  Y      => Y,
+                  Width  => Natural'Min (W, Clip_Width - X),
+                  Height => Natural'Min (H, Clip_Height - Y),
+                  Color  => Color));
+         end if;
+      end Fill;
+
+      procedure Write
+        (X, Y, W   : Natural;
+         Content   : String;
+         Color     : Render_Color;
+         Align_End : Boolean := False) is
+      begin
+         if W > 0 and then Content'Length > 0 and then X < Clip_Width and then Y < Clip_Height then
+            Text.Append
+              (Text_Command'
+                 (X         => X,
+                  Y         => Y,
+                  Width     => Natural'Min (W, Clip_Width - X),
+                  Height    => Natural'Min (Line_Height, Clip_Height - Y),
+                  Text      => To_Unbounded_String (Content),
+                  Color     => Color,
+                  Align_End => Align_End,
+                  others    => <>));
+         end if;
+      end Write;
+
+      --  The cells From .. To - 1 of a side's text tinted, less what is
+      --  scrolled off its left or past its right.
+      procedure Tint_Cells (Text_X, Y, From, To : Natural; Color : Render_Color) is
+         Shown_From : constant Natural := Natural'Max (From, Column_Scroll);
+         Shown_To   : constant Natural := Natural'Min (To, Column_Scroll + Layout.Columns);
+      begin
+         if Shown_From < Shown_To then
+            Fill (Text_X + (Shown_From - Column_Scroll) * Cell_W, Y, (Shown_To - Shown_From) * Cell_W,
+                  Line_Height, Color);
+         end if;
+      end Tint_Cells;
+
+      --  One side of a row: its tint, its line number and its text.
+      procedure Draw_Side
+        (Side_X  : Natural;
+         Y       : Natural;
+         Number  : Natural;
+         Content : String;
+         Tint    : Render_Color;
+         Tinted  : Boolean)
+      is
+         Text_X : constant Natural := Side_X + Layout.Gutter_Width + Cell_W / 2;
+      begin
+         if Tinted then
+            Fill (Side_X, Y, Layout.Side_Width, Line_Height, Tint);
+         end if;
+         if Number > 0 then
+            declare
+               Image : constant String := Natural'Image (Number);
+               Off   : constant String := Guikit.Utf8.Prefix_By_Units (Content, Column_Scroll);
+               Rest  : constant String := Content (Content'First + Off'Length .. Content'Last);
+            begin
+               Write
+                 (Side_X, Y, (if Layout.Gutter_Width > Cell_W / 2 then Layout.Gutter_Width - Cell_W / 2 else 0),
+                  Image (Image'First + 1 .. Image'Last), Muted_Text_Color, Align_End => True);
+               Write
+                 (Text_X, Y, Layout.Columns * Cell_W, Guikit.Utf8.Prefix_By_Units (Rest, Layout.Columns),
+                  Text_Color);
+            end;
+         end if;
+      end Draw_Side;
+
+      --  A filled arrow head in a Line_Height square from (X, Y).
+      procedure Arrow (X, Y : Natural; Points_Right : Boolean; Color : Render_Color) is
+         Inset : constant Float := Float (Line_Height) * 0.28;
+         Near  : constant Float := Float (X) + Inset;
+         Far   : constant Float := Float (X + Line_Height) - Inset;
+         Top   : constant Float := Float (Y) + Inset;
+         Low   : constant Float := Float (Y + Line_Height) - Inset;
+         Mid   : constant Float := Float (Y) + Float (Line_Height) / 2.0;
+      begin
+         if X + Line_Height <= Clip_Width and then Y + Line_Height <= Clip_Height then
+            Triangles.Append
+              (if Points_Right
+               then Triangle_Command'(X1 => Near, Y1 => Top, X2 => Near, Y2 => Low, X3 => Far, Y3 => Mid,
+                                      Color => Color)
+               else Triangle_Command'(X1 => Far, Y1 => Top, X2 => Far, Y2 => Low, X3 => Near, Y3 => Mid,
+                                      Color => Color));
+         end if;
+      end Arrow;
+   begin
+      for Offset in 1 .. Natural'Min (Layout.Rows_Shown, Count - First) loop
+         declare
+            Item    : constant Row := Rows.Element (First + Offset);
+            Y       : constant Natural := Layout.Y + (Offset - 1) * Line_Height;
+            Left    : constant String := (if Item.Left > 0 then Shown_Text (Left_Line (Item.Left)) else "");
+            Right   : constant String := (if Item.Right > 0 then Shown_Text (Right_Line (Item.Right)) else "");
+            Current : constant Boolean := Item.Change > 0 and then Item.Change = Current_Change;
+         begin
+            Draw_Side
+              (Layout.Left_X, Y, Item.Left, Left,
+               (if Item.Kind = Right_Only then Alternate_Row_Color else Diff_Removed_Color),
+               Tinted => Item.Kind /= Same);
+            Draw_Side
+              (Layout.Right_X, Y, Item.Right, Right,
+               (if Item.Kind = Left_Only then Alternate_Row_Color else Diff_Added_Color),
+               Tinted => Item.Kind /= Same);
+            if Item.Kind = Changed then
+               declare
+                  Prefix, Suffix : Natural;
+               begin
+                  Common_Ends (Left, Right, Prefix, Suffix);
+                  Tint_Cells
+                    (Layout.Left_X + Layout.Gutter_Width + Cell_W / 2, Y,
+                     Guikit.Utf8.Display_Units (Left (Left'First .. Left'First + Prefix - 1)),
+                     Guikit.Utf8.Display_Units (Left (Left'First .. Left'Last - Suffix)),
+                     Diff_Removed_Strong_Color);
+                  Tint_Cells
+                    (Layout.Right_X + Layout.Gutter_Width + Cell_W / 2, Y,
+                     Guikit.Utf8.Display_Units (Right (Right'First .. Right'First + Prefix - 1)),
+                     Guikit.Utf8.Display_Units (Right (Right'First .. Right'Last - Suffix)),
+                     Diff_Added_Strong_Color);
+               end;
+            end if;
+            if Current then
+               Fill (Layout.Middle_X, Y, Layout.Middle_Width, Line_Height, Selected_Item_Color);
+            end if;
+            if Item.Leads and then Layout.Middle_Width >= 2 * Line_Height then
+               Arrow
+                 (Layout.Middle_X + (Layout.Middle_Width / 2 - Line_Height) / 2, Y, Points_Right => True,
+                  Color => (if Current then Accent_Blue_Color else Muted_Text_Color));
+               Arrow
+                 (Layout.Middle_X + Layout.Middle_Width / 2 + (Layout.Middle_Width / 2 - Line_Height) / 2, Y,
+                  Points_Right => False,
+                  Color        => (if Current then Accent_Blue_Color else Muted_Text_Color));
+            end if;
+         end;
+      end loop;
+
+      --  The tints go under the text: a tint is a rectangle, and rectangles
+      --  are drawn before text whatever the order here.
+      Fill (Layout.Middle_X, Layout.Y, 1, Layout.Height, Border_Color);
+      Fill (Layout.Middle_X + Layout.Middle_Width, Layout.Y, 1, Layout.Height, Border_Color);
+
+      if Furthest > 0 and then Layout.Rows_Shown > 0 then
+         declare
+            Track_H : constant Natural := Layout.Rows_Shown * Line_Height;
+            Thumb_H : constant Natural :=
+              Natural'Min (Track_H, Natural'Max (Line_Height, Track_H * Layout.Rows_Shown / Count));
+            Bar_W   : constant Natural := Layout.Bar_Width / 2;
+         begin
+            Fill
+              (Layout.Bar_X + Layout.Bar_Width - Bar_W, Layout.Y + (Track_H - Thumb_H) * First / Furthest,
+               Bar_W, Thumb_H, Accent_Gray_Color);
+         end;
+      end if;
+   end Draw;
+
+end Guikit.Diff_View;

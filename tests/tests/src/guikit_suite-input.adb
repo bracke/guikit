@@ -16,6 +16,7 @@ with Guikit.Input.Mouse_Buttons;
 with Guikit.Code_Highlight;
 with Guikit.Draw;
 with Guikit.Layout;
+with Guikit.Diff_View;
 with Guikit.Text_Preview;
 with Guikit.Utf8;
 with Guikit.Input.Shortcut_Names;
@@ -40,6 +41,7 @@ package body Guikit_Suite.Input is
    procedure Test_Shortcut_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Code_Highlight (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Text_Preview (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Diff_View (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Modifier_Set_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enumerations (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Layout_Letters (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -131,6 +133,8 @@ package body Guikit_Suite.Input is
         (T, Test_Code_Highlight'Access, "a line of source is split into keywords, comments, literals and numbers");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Text_Preview'Access, "a text preview wraps, scrolls and colours its lines");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Diff_View'Access, "a diff view aligns, tints and hit-tests two texts side by side");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Navigation_Keys'Access,
          "navigation keys map to grid moves and list steps; Control_Only is Control alone");
@@ -536,6 +540,137 @@ package body Guikit_Suite.Input is
          when 2      => "",
          when 3      => Preview_Wide,
          when others => "   X : Integer :=" & Index'Image & ";");
+
+   --  Left: one, two, three, four, five. Right: one, 2, three, five, six.
+   function Diff_Left (Index : Positive) return String is
+     (case Index is
+         when 1 => "one", when 2 => "two word", when 3 => "three", when 4 => "four", when others => "five");
+
+   function Diff_Right (Index : Positive) return String is
+     (case Index is
+         when 1 => "one", when 2 => "two ward", when 3 => "three", when 4 => "five",
+         when others => ASCII.HT & "six" & ASCII.LF);
+
+   procedure Test_Diff_View (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package DV renames Guikit.Diff_View;
+      use Ada.Strings.Unbounded;
+      use type Guikit.Draw.Render_Color;
+      use type DV.Row_Kind;
+      use type DV.Hit_Kind;
+      LH      : constant Positive := 20;
+      Cell    : constant Positive := Guikit.Layout.Caret_Advance_Width (LH);
+      Changes : DV.Change_Vectors.Vector;
+      Rows    : DV.Row_Vectors.Vector;
+      Layout  : DV.View_Layout;
+      Rects   : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Tris    : Guikit.Draw.Triangle_Command_Vectors.Vector;
+      Text    : Guikit.Draw.Text_Command_Vectors.Vector;
+      Found   : DV.Hit;
+
+      function Tinted (Color : Guikit.Draw.Render_Color; Y : Natural) return Natural is
+         Result : Natural := 0;
+      begin
+         for Command of Rects loop
+            if Command.Color = Color and then Command.Y = Y then
+               Result := Result + 1;
+            end if;
+         end loop;
+         return Result;
+      end Tinted;
+
+      function Wrote (Piece : String) return Boolean is
+        (for some Command of Text => To_String (Command.Text) = Piece);
+   begin
+      --  Line 2 changed, line 4 removed, a line added at the end.
+      Changes.Append (DV.Change'(1, 2, 1, 2));
+      Changes.Append (DV.Change'(3, 4, 3, 3));
+      Changes.Append (DV.Change'(5, 5, 4, 5));
+      Rows := DV.Rows_Of (5, 5, Changes);
+      Assert (Natural (Rows.Length) = 6, "five lines each, one removed and one added: six rows");
+      Assert (Rows (1).Kind = DV.Same and then Rows (1).Left = 1 and then Rows (1).Right = 1, "row 1 is the same");
+      Assert (Rows (2).Kind = DV.Changed and then Rows (2).Change = 1 and then Rows (2).Leads, "row 2 changed");
+      Assert (Rows (4).Kind = DV.Left_Only and then Rows (4).Left = 4 and then Rows (4).Right = 0,
+              "a removed line faces a gap");
+      Assert (Rows (5).Kind = DV.Same and then Rows (5).Left = 5 and then Rows (5).Right = 4,
+              "the lines after it stand opposite again");
+      Assert (Rows (6).Kind = DV.Right_Only and then Rows (6).Right = 5 and then Rows (6).Change = 3,
+              "an added line faces a gap");
+      Assert (DV.First_Row_Of (Rows, 2) = 4 and then DV.First_Row_Of (Rows, 9) = 0, "a change's first row");
+      Changes.Clear;
+      Changes.Append (DV.Change'(0, 1, 0, 3));
+      Assert (Natural (DV.Rows_Of (2, 4, Changes).Length) = 4
+              and then DV.Rows_Of (2, 4, Changes) (2).Kind = DV.Right_Only
+              and then not DV.Rows_Of (2, 4, Changes) (2).Leads,
+              "a change longer on one side pairs what it can; only its first row leads");
+
+      Layout := DV.Layout_Of (10, 30, 900, 4 * LH + 5, 5, 5, LH);
+      Assert (Layout.Rows_Shown = 4, "whole rows only");
+      Assert (Layout.Left_X = 10 and then Layout.Middle_X = 10 + Layout.Side_Width
+              and then Layout.Right_X = Layout.Middle_X + Layout.Middle_Width
+              and then Layout.Right_X + Layout.Side_Width <= Layout.Bar_X,
+              "left, middle, right, then the thumb's room");
+      Assert (Layout.Gutter_Width = 4 * Cell, "line numbers get three digits' room at least");
+      Assert (DV.Max_Scroll (6, Layout) = 2 and then DV.Max_Scroll (3, Layout) = 0, "scrolls until the last row");
+      Assert (DV.Scroll_To_Show (6, 6, Layout) = 2 and then DV.Scroll_To_Show (1, 6, Layout) = 0,
+              "a jump shows the row, within what scrolls");
+
+      Assert (DV.Shown_Text (ASCII.HT & "six" & ASCII.LF) = "    six", "a tab widens to the stop; no line end");
+      Assert (DV.Shown_Text ("ab" & ASCII.HT & "c" & ASCII.CR & ASCII.LF) = "ab  c", "a tab after text");
+
+      DV.Draw (Rects, Tris, Text, 2000, 2000, Layout, Rows, Diff_Left'Access, Diff_Right'Access,
+               Current_Change => 1, Line_Height => LH);
+      Assert (Wrote ("one") and then Wrote ("two word") and then Wrote ("two ward"), "both sides' text is drawn");
+      Assert (Wrote ("1") and then Wrote ("4"), "with line numbers");
+      Assert (not Wrote ("    six"), "a row past the view is not drawn");
+      Assert (Tinted (Guikit.Draw.Diff_Removed_Color, 30 + LH) = 1
+              and then Tinted (Guikit.Draw.Diff_Added_Color, 30 + LH) = 1,
+              "a changed row is tinted on both sides");
+      Assert (Tinted (Guikit.Draw.Diff_Removed_Strong_Color, 30 + LH) = 1
+              and then Tinted (Guikit.Draw.Diff_Added_Strong_Color, 30 + LH) = 1,
+              "and the part that differs stronger");
+      for Command of Rects loop
+         if Command.Color = Guikit.Draw.Diff_Removed_Strong_Color then
+            Assert (Command.Width = Cell, "only the one differing character (o / a):" & Command.Width'Image);
+            Assert (Command.X = Layout.Left_X + Layout.Gutter_Width + Cell / 2 + 5 * Cell,
+                    "at its cell");
+         end if;
+      end loop;
+      Assert (Tinted (Guikit.Draw.Diff_Removed_Color, 30 + 3 * LH) = 1
+              and then Tinted (Guikit.Draw.Alternate_Row_Color, 30 + 3 * LH) = 1,
+              "a removed line is tinted, the gap facing it greyed");
+      Assert (Tinted (Guikit.Draw.Diff_Removed_Color, 30) = 0, "a row that is the same is not tinted");
+      Assert (Tinted (Guikit.Draw.Selected_Item_Color, 30 + LH) = 1, "the current change is marked in the middle");
+      Assert (Natural (Tris.Length) = 4, "each change shown has its two arrows");
+
+      Found := DV.Hit_Test (Layout, Rows, 0, Layout.Middle_X + 3, 30 + LH + 2, LH);
+      Assert (Found.Kind = DV.Copy_To_Right_Hit and then Found.Change = 1, "the first arrow copies to the right");
+      Found := DV.Hit_Test (Layout, Rows, 0, Layout.Middle_X + Layout.Middle_Width - 3, 30 + LH + 2, LH);
+      Assert (Found.Kind = DV.Copy_To_Left_Hit and then Found.Change = 1, "the second to the left");
+      Found := DV.Hit_Test (Layout, Rows, 0, Layout.Left_X + 50, 30 + 3 * LH + 2, LH);
+      Assert (Found.Kind = DV.Row_Hit and then Found.Row = 4 and then Found.Change = 2, "a row of a change");
+      Found := DV.Hit_Test (Layout, Rows, 2, Layout.Left_X + 50, 30 + 3 * LH + 2, LH);
+      Assert (Found.Row = 6, "scrolled, the rows under the pointer are later ones");
+      Found := DV.Hit_Test (Layout, Rows, 0, Layout.Middle_X + 3, 30 + 2, LH);
+      Assert (Found.Kind = DV.Row_Hit and then Found.Change = 0, "no arrow where no change starts");
+      Assert (DV.Hit_Test (Layout, Rows, 0, 5, 30 + 2, LH).Kind = DV.No_Hit
+              and then DV.Hit_Test (Layout, Rows, 0, Layout.Left_X + 5, 20, LH).Kind = DV.No_Hit,
+              "outside the view is nothing");
+
+      --  Scrolled sideways, the text and the stronger tint move with it.
+      Rects.Clear;
+      Text.Clear;
+      Tris.Clear;
+      DV.Draw (Rects, Tris, Text, 2000, 2000, Layout, Rows, Diff_Left'Access, Diff_Right'Access,
+               Column_Scroll => 4, Line_Height => LH);
+      Assert (Wrote ("word") and then Wrote ("ward") and then not Wrote ("two word"),
+              "cells scrolled off the left are not drawn");
+      for Command of Rects loop
+         if Command.Color = Guikit.Draw.Diff_Added_Strong_Color then
+            Assert (Command.X = Layout.Right_X + Layout.Gutter_Width + Cell / 2 + Cell, "the tint follows");
+         end if;
+      end loop;
+   end Test_Diff_View;
 
    procedure Test_Text_Preview (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

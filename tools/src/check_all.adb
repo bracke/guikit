@@ -1314,6 +1314,11 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Utf8")]);
       Require_Layer
+        ("guikit-diff_view",
+         [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Utf8")]);
+      Require_Layer
         ("guikit-segmented",
          [To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),

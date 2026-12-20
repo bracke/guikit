@@ -60,6 +60,10 @@ package body Guikit.Draw is
             when Modal_Backdrop_Color => return RGB (0.00, 0.00, 0.00, 0.52);
             when Shadow_Color          => return RGB (0.00, 0.00, 0.00, 0.45);
             when Overlay_Color         => return RGB (0.04, 0.05, 0.06);
+            when Diff_Removed_Color        => return RGB (0.24, 0.12, 0.13);
+            when Diff_Removed_Strong_Color => return RGB (0.44, 0.16, 0.17);
+            when Diff_Added_Color          => return RGB (0.11, 0.21, 0.14);
+            when Diff_Added_Strong_Color   => return RGB (0.15, 0.37, 0.21);
          end case;
       end Dark_Color;
 
@@ -102,6 +106,10 @@ package body Guikit.Draw is
             when Modal_Backdrop_Color => return RGB (0.08, 0.10, 0.14, 0.32);
             when Shadow_Color          => return RGB (0.08, 0.10, 0.14, 0.25);
             when Overlay_Color         => return RGB (0.90, 0.91, 0.93);
+            when Diff_Removed_Color        => return RGB (1.00, 0.92, 0.92);
+            when Diff_Removed_Strong_Color => return RGB (0.99, 0.74, 0.74);
+            when Diff_Added_Color          => return RGB (0.91, 0.98, 0.92);
+            when Diff_Added_Strong_Color   => return RGB (0.68, 0.92, 0.72);
          end case;
       end Light_Color;
 
@@ -146,6 +154,10 @@ package body Guikit.Draw is
             when Modal_Backdrop_Color   => return RGB (0.00, 0.00, 0.00, 0.68);
             when Shadow_Color           => return RGB (0.00, 0.00, 0.00, 0.70);
             when Overlay_Color          => return RGB (0.00, 0.00, 0.00);
+            when Diff_Removed_Color        => return RGB (0.30, 0.04, 0.06);
+            when Diff_Removed_Strong_Color => return RGB (0.62, 0.06, 0.10);
+            when Diff_Added_Color          => return RGB (0.03, 0.24, 0.08);
+            when Diff_Added_Strong_Color   => return RGB (0.05, 0.48, 0.14);
          end case;
       end High_Contrast_Color;
    begin

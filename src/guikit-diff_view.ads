@@ -1,0 +1,194 @@
+with Ada.Containers.Vectors;
+
+with Guikit.Draw;
+with Guikit.Layout;
+
+--  Two texts side by side with what differs between them: the traditional
+--  diff and merge view. Lines that are the same stand opposite each other;
+--  a changed run is tinted on both sides, with the part of a line that
+--  differs tinted stronger; lines only one side has face a gap on the
+--  other. Between the two sides each change has two arrows, which copy it
+--  to the right or to the left.
+--
+--  The caller keeps the texts, finds the changes (a line diff such as the
+--  difflib crate's), holds the scroll offsets and carries out a copy; this
+--  aligns the lines into rows, lays them out, draws them and says what a
+--  click hit.
+package Guikit.Diff_View is
+
+   --  A run of changed lines: 0-based half-open line ranges on each side,
+   --  as a line diff gives them. An empty left range is lines only the
+   --  right has, an empty right range lines only the left has.
+   type Change is record
+      Left_First  : Natural := 0;
+      Left_After  : Natural := 0;
+      Right_First : Natural := 0;
+      Right_After : Natural := 0;
+   end record;
+
+   package Change_Vectors is new Ada.Containers.Vectors (Positive, Change);
+
+   --  What a row shows: the same line on both sides, a line that differs,
+   --  or a line only one side has.
+   type Row_Kind is (Same, Changed, Left_Only, Right_Only);
+
+   --  One drawn row. Left and Right are 1-based line numbers, 0 where that
+   --  side has a gap. Change is which change the row is part of (its index
+   --  in the changes), 0 for a row that is the same on both sides.
+   type Row is record
+      Kind   : Row_Kind := Same;
+      Left   : Natural := 0;
+      Right  : Natural := 0;
+      Change : Natural := 0;
+      --  The first row of its change: where the change's arrows are drawn.
+      Leads  : Boolean := False;
+   end record;
+
+   package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
+
+   --  The two texts' lines aligned into rows.
+   --
+   --  @param Left_Count Lines of the left text.
+   --  @param Right_Count Lines of the right text.
+   --  @param Changes The changed runs, in order.
+   --  @return The rows, top to bottom.
+   function Rows_Of
+     (Left_Count  : Natural;
+      Right_Count : Natural;
+      Changes     : Change_Vectors.Vector)
+      return Row_Vectors.Vector;
+
+   --  @param Rows The aligned rows.
+   --  @param Change Which change.
+   --  @return The index of the change's first row, 0 when there is none.
+   function First_Row_Of
+     (Rows   : Row_Vectors.Vector;
+      Change : Positive)
+      return Natural;
+
+   --  Where the parts of the view are, in pixels. Each side is a column of
+   --  line numbers (Gutter_Width wide) followed by its text.
+   type View_Layout is record
+      X            : Natural := 0;
+      Y            : Natural := 0;
+      Width        : Natural := 0;
+      Height       : Natural := 0;
+      Gutter_Width : Natural := 0;
+      Left_X       : Natural := 0;
+      Right_X      : Natural := 0;
+      Side_Width   : Natural := 0;
+      Middle_X     : Natural := 0;
+      Middle_Width : Natural := 0;
+      Bar_X        : Natural := 0;
+      Bar_Width    : Natural := 0;
+      Rows_Shown   : Natural := 0;
+      Columns      : Natural := 0;
+   end record;
+
+   --  @param X The view's left edge.
+   --  @param Y The view's top edge.
+   --  @param Width The view's width.
+   --  @param Height The view's height.
+   --  @param Left_Count Lines of the left text (sizes the line numbers).
+   --  @param Right_Count Lines of the right text.
+   --  @param Line_Height Text line height in pixels.
+   --  @return Where the view's parts are.
+   function Layout_Of
+     (X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Left_Count  : Natural;
+      Right_Count : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return View_Layout;
+
+   --  @param Row_Count How many rows there are.
+   --  @param Layout The view's layout.
+   --  @return The greatest scroll offset in rows; 0 when all fits.
+   function Max_Scroll
+     (Row_Count : Natural;
+      Layout    : View_Layout)
+      return Natural;
+
+   --  The scroll offset that shows a row a few rows below the top, as a
+   --  jump to a change wants it.
+   --
+   --  @param Row The row to show.
+   --  @param Row_Count How many rows there are.
+   --  @param Layout The view's layout.
+   --  @return The scroll offset in rows.
+   function Scroll_To_Show
+     (Row       : Positive;
+      Row_Count : Natural;
+      Layout    : View_Layout)
+      return Natural;
+
+   --  What a point in the view is on: nothing, a row, or one of a change's
+   --  two arrows.
+   type Hit_Kind is (No_Hit, Row_Hit, Copy_To_Right_Hit, Copy_To_Left_Hit);
+
+   type Hit is record
+      Kind   : Hit_Kind := No_Hit;
+      Row    : Natural := 0;
+      Change : Natural := 0;
+   end record;
+
+   --  @param Layout The view's layout.
+   --  @param Rows The aligned rows.
+   --  @param Scroll Rows above the first one shown.
+   --  @param Pointer_X The point's x.
+   --  @param Pointer_Y The point's y.
+   --  @param Line_Height Text line height in pixels.
+   --  @return What the point is on.
+   function Hit_Test
+     (Layout      : View_Layout;
+      Rows        : Row_Vectors.Vector;
+      Scroll      : Natural;
+      Pointer_X   : Integer;
+      Pointer_Y   : Integer;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Hit;
+
+   --  A line as it is drawn: without its line end, each tab widened to the
+   --  next tab stop.
+   --
+   --  @param Line A line of text.
+   --  @return The text to draw.
+   function Shown_Text (Line : String) return String;
+
+   --  Draw the rows from Scroll on. A Scroll past the end is drawn as the
+   --  end.
+   --
+   --  @param Rectangles Rectangle commands to append to.
+   --  @param Triangles Triangle commands to append the arrows to.
+   --  @param Text Text commands to append to.
+   --  @param Clip_Width Drawable width in pixels.
+   --  @param Clip_Height Drawable height in pixels.
+   --  @param Layout The view's layout.
+   --  @param Rows The aligned rows.
+   --  @param Left_Line The left text's line, 1-based, with or without its
+   --    line end.
+   --  @param Right_Line The right text's line, likewise.
+   --  @param Index Which line.
+   --  @param Scroll Rows above the first one shown.
+   --  @param Column_Scroll Character cells cut off each side's left.
+   --  @param Current_Change The change the view is at, marked in the
+   --    middle; 0 for none.
+   --  @param Line_Height Text line height in pixels.
+   procedure Draw
+     (Rectangles     : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Triangles      : in out Guikit.Draw.Triangle_Command_Vectors.Vector;
+      Text           : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Clip_Width     : Natural;
+      Clip_Height    : Natural;
+      Layout         : View_Layout;
+      Rows           : Row_Vectors.Vector;
+      Left_Line      : not null access function (Index : Positive) return String;
+      Right_Line     : not null access function (Index : Positive) return String;
+      Scroll         : Natural := 0;
+      Column_Scroll  : Natural := 0;
+      Current_Change : Natural := 0;
+      Line_Height    : Positive := Guikit.Layout.Reference_Line_Height);
+
+end Guikit.Diff_View;
