@@ -88,8 +88,9 @@ package body Guikit.Item_Grid is
       Column      : constant Natural := Offset mod Grid_Cols;
       Row         : constant Natural := Offset / Grid_Cols;
       Cell_Stride : constant Natural := Add (Cell_W, Grid_Gap (Line_Height));
-      Row_Stride  : constant Natural :=
-        Add (Cell_H, Row_Gap ((if Large then Icons_Large else Icons_Small), Line_Height));
+      --  No space between rows in any view: a cell's own padding is the
+      --  spacing, in the large-icon view as in a list's rows.
+      Row_Stride  : constant Natural := Cell_H;
       Cell_Offset : constant Natural := Mul (Column, Cell_Stride);
       Row_Offset  : constant Natural := Mul (Row, Row_Stride);
       Hidden_Px   : constant Natural :=
@@ -229,9 +230,7 @@ package body Guikit.Item_Grid is
          when Icons_Small | Icons_Large => Grid_Columns (Port.Width, Positive (Metrics.Width), Port.Line_Height));
 
    function Row_Stride (View : View_Kind; Metrics : Cell_Metrics; Port : Viewport) return Positive is
-     (Positive (case View is
-                   when Details => Metrics.Height,
-                   when Icons_Small | Icons_Large => Add (Metrics.Height, Row_Gap (View, Port.Line_Height))));
+     (Positive (Metrics.Height));
 
    --  Whether a position's cell lies wholly inside the viewport. Only those
    --  are laid out: the others (all but a screenful in a large folder) keep

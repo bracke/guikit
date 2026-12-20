@@ -773,14 +773,13 @@ package body Guikit_Suite.Item_Grid is
          end;
       end Check_Layout;
    begin
-      --  Small-icon rows are as close as the details view's; only large
-      --  icons have space between rows.
+      --  No view has space between its rows: a cell's padding is the
+      --  spacing. Small-icon rows are as close as the details view's.
       for LH in 20 .. 40 loop
          Assert (IG.Row_Step (IG.Icons_Small, 800, LH) = IG.Row_Step (IG.Details, 800, LH),
                  "small-icon rows are spaced as details rows at line height" & LH'Image);
-         Assert (IG.Row_Step (IG.Icons_Large, 800, LH)
-                 = IG.Cell_Metrics_For (IG.Icons_Large, 800, LH).Height + IG.Grid_Gap (LH),
-                 "large-icon rows keep the grid's gap");
+         Assert (IG.Row_Step (IG.Icons_Large, 800, LH) = IG.Cell_Metrics_For (IG.Icons_Large, 800, LH).Height,
+                 "large-icon rows follow one another without a gap");
       end loop;
       declare
          Rows : IG.Layout_Item_Vectors.Vector;
