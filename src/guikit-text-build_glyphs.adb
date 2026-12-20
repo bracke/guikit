@@ -158,6 +158,9 @@ is
             Limit_X : constant Float := Float (Sat_Add (Text.X, Text.Width));
             Base_X  : Float := Float (Text.X);
             Index   : Integer := Content'First;
+            --  What this command adds, to cut at its Clip_Bottom.
+            First_Glyph  : constant Positive := Glyphs.Last_Index + 1;
+            First_Colour : constant Positive := Result.Colour_Icons.Last_Index + 1;
          begin
             if Text.Width = 0 then
                null;
@@ -190,6 +193,34 @@ is
                      end if;
                   end;
                end loop;
+            end if;
+
+            if Text.Clip_Bottom > 0 then
+               declare
+                  Limit : constant Float := Float (Text.Clip_Bottom);
+               begin
+                  for At_Glyph in reverse First_Glyph .. Glyphs.Last_Index loop
+                     declare
+                        Glyph : Glyph_Command := Glyphs (At_Glyph);
+                     begin
+                        if Glyph.Y >= Limit then
+                           Glyphs.Delete (At_Glyph);
+                        elsif Glyph.Y + Glyph.Height > Limit and then Glyph.Height > 0.0 then
+                           declare
+                              Kept : constant Float := (Limit - Glyph.Y) / Glyph.Height;
+                           begin
+                              Glyph.Height  := Limit - Glyph.Y;
+                              Glyph.V1      := Glyph.V0 + (Glyph.V1 - Glyph.V0) * Kept;
+                              Glyph.Atlas_H := Natural (Float'Floor (Float (Glyph.Atlas_H) * Kept + 0.5));
+                              Glyphs (At_Glyph) := Glyph;
+                           end;
+                        end if;
+                     end;
+                  end loop;
+                  for At_Icon in First_Colour .. Result.Colour_Icons.Last_Index loop
+                     Result.Colour_Icons (At_Icon).Clip_Bottom := Text.Clip_Bottom;
+                  end loop;
+               end;
             end if;
          end;
       end loop;

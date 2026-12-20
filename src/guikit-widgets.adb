@@ -756,4 +756,36 @@ package body Guikit.Widgets is
       Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Border_Color);
    end Draw_Marquee;
 
+   procedure Cut_Below
+     (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text_Commands   : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Icons           : in out Guikit.Draw.Icon_Command_Vectors.Vector;
+      First_Rectangle : Positive;
+      First_Text      : Positive;
+      First_Icon      : Positive;
+      Bottom          : Natural) is
+   begin
+      for Index in reverse First_Rectangle .. Rectangles.Last_Index loop
+         if Rectangles (Index).Y >= Bottom then
+            Rectangles.Delete (Index);
+         elsif Rectangles (Index).Y + Rectangles (Index).Height > Bottom then
+            Rectangles (Index).Height := Bottom - Rectangles (Index).Y;
+         end if;
+      end loop;
+      for Index in reverse First_Text .. Text_Commands.Last_Index loop
+         if Text_Commands (Index).Y >= Bottom then
+            Text_Commands.Delete (Index);
+         else
+            Text_Commands (Index).Clip_Bottom := Bottom;
+         end if;
+      end loop;
+      for Index in reverse First_Icon .. Icons.Last_Index loop
+         if Icons (Index).Y >= Bottom then
+            Icons.Delete (Index);
+         else
+            Icons (Index).Clip_Bottom := Bottom;
+         end if;
+      end loop;
+   end Cut_Below;
+
 end Guikit.Widgets;

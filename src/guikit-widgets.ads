@@ -672,4 +672,26 @@ package Guikit.Widgets is
       Fill_Color   : Guikit.Draw.Render_Color;
       Border_Color : Guikit.Draw.Render_Color);
 
+   --  Cut what was drawn last off at a frame row: the commands from the
+   --  given positions on, of a list's row that is only partly in view above
+   --  a bar. A rectangle is shortened, text and icons are marked to be cut
+   --  when drawn (Clip_Bottom), and what starts at or below the row is
+   --  removed.
+   --
+   --  @param Rectangles Rectangle commands; those from First_Rectangle are cut.
+   --  @param Text_Commands Text commands; those from First_Text are cut.
+   --  @param Icons Icon commands; those from First_Icon are cut.
+   --  @param First_Rectangle Position of the first rectangle to cut.
+   --  @param First_Text Position of the first text command to cut.
+   --  @param First_Icon Position of the first icon to cut.
+   --  @param Bottom The frame row nothing of them is drawn at or below.
+   procedure Cut_Below
+     (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text_Commands   : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Icons           : in out Guikit.Draw.Icon_Command_Vectors.Vector;
+      First_Rectangle : Positive;
+      First_Text      : Positive;
+      First_Icon      : Positive;
+      Bottom          : Natural);
+
 end Guikit.Widgets;

@@ -483,6 +483,28 @@ package body Guikit_Suite.Widgets is
       Rects.Clear;
       Draw_Marquee (Rects, Big, Big, 30, 30, 0, 40, Marquee_Color, Selection_Color);
       Assert (Count (Rects) = 0, "a zero-width marquee draws nothing");
+
+      --  Cut_Below: what was drawn from the given positions on stops at
+      --  the row; what was drawn before is left alone.
+      declare
+         Texts : Text_Command_Vectors.Vector;
+         Icons : Icon_Command_Vectors.Vector;
+      begin
+         Rects.Clear;
+         Rects.Append (Rectangle_Command'(X => 0, Y => 90, Width => 10, Height => 40, others => <>));
+         Rects.Append (Rectangle_Command'(X => 0, Y => 90, Width => 10, Height => 40, others => <>));
+         Rects.Append (Rectangle_Command'(X => 0, Y => 100, Width => 10, Height => 5, others => <>));
+         Texts.Append (Text_Command'(X => 0, Y => 92, Width => 50, Height => 20, others => <>));
+         Texts.Append (Text_Command'(X => 0, Y => 120, Width => 50, Height => 20, others => <>));
+         Icons.Append (Icon_Command'(X => 0, Y => 92, Size => 16, others => <>));
+         Cut_Below (Rects, Texts, Icons, First_Rectangle => 2, First_Text => 1, First_Icon => 1, Bottom => 100);
+         Assert (Rects (1).Height = 40, "a rectangle drawn before is not cut");
+         Assert (Count (Rects) = 2 and then Rects (2).Height = 10,
+                 "one crossing the row is shortened to it, one at it is removed");
+         Assert (Natural (Texts.Length) = 1 and then Texts (1).Clip_Bottom = 100,
+                 "text above the row is marked to be cut there, text below it is removed");
+         Assert (Icons (1).Clip_Bottom = 100, "and an icon is marked as text is");
+      end;
    end Test_Marquee;
 
    procedure Test_Input_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -227,6 +227,10 @@ package Guikit.Draw is
       --  in view passes its view's cut (Guikit.Text_Fields.View.Cut_Columns).
       --  Text that needs no layout ignores it.
       Cut_Columns : Natural := Auto_Cut;
+      --  When not 0, the frame row the text stops at: glyphs below it are
+      --  not drawn and one crossing it is cut there (a list's last row,
+      --  half in view above a bar). Guikit.Widgets.Cut_Below sets it.
+      Clip_Bottom : Natural := 0;
    end record;
 
    package Text_Command_Vectors is new Ada.Containers.Vectors
@@ -307,6 +311,9 @@ package Guikit.Draw is
       --  roles keep the backend's fixed colours. The consumer picks it (a
       --  folder may be blue, a document grey): the backend knows no icon names.
       Base_Color       : Icon_Rgb := Default_Icon_Base_Color;
+      --  When not 0, the frame row the icon stops at: it is cut there, as
+      --  Text_Command.Clip_Bottom cuts text.
+      Clip_Bottom      : Natural := 0;
    end record;
 
    package Icon_Command_Vectors is new Ada.Containers.Vectors

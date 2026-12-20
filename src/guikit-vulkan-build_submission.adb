@@ -242,9 +242,19 @@ is
         Icon_Tile_Layout.Element (Icon_Tile_Of.Element (Atlas_Icon));
       Draw_W  : constant Natural :=
         (if Icon.Draw_Width > 0 then Icon.Draw_Width else Icon.Size);
-      Draw_H  : constant Natural :=
+      Full_H  : constant Natural :=
         (if Icon.Draw_Height > 0 then Icon.Draw_Height else Icon.Size);
+      --  Cut at the row the icon stops at (Clip_Bottom): the part above it
+      --  of the quad, and the same share of the tile.
+      Draw_H  : constant Natural :=
+        (if Icon.Clip_Bottom = 0 or else Icon.Y + Full_H <= Icon.Clip_Bottom then Full_H
+         elsif Icon.Y >= Icon.Clip_Bottom then 0
+         else Icon.Clip_Bottom - Icon.Y);
+      Kept    : constant Float := (if Full_H = 0 then 0.0 else Float (Draw_H) / Float (Full_H));
    begin
+      if Draw_H = 0 then
+         return;
+      end if;
       Append_Quad
         (X        => Float (Icon.X),
          Y        => Float (Icon.Y),
@@ -253,7 +263,8 @@ is
          U0       => (if Atlas_W = 0 then 0.0 else Float (Tile.X) / Float (Atlas_W)),
          V0       => (if Atlas_H = 0 then 0.0 else Float (Tile.Y) / Float (Atlas_H)),
          U1       => (if Atlas_W = 0 then 0.0 else Float (Tile.X + Tile.W) / Float (Atlas_W)),
-         V1       => (if Atlas_H = 0 then 0.0 else Float (Tile.Y + Tile.H) / Float (Atlas_H)),
+         V1       =>
+           (if Atlas_H = 0 then 0.0 else (Float (Tile.Y) + Float (Tile.H) * Kept) / Float (Atlas_H)),
          Color    => Guikit.Draw.Icon_Document_Color,
          Textured => True,
          Texture  => Texture_Icon_Atlas);
