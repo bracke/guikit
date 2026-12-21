@@ -2,11 +2,11 @@ with Ada.Characters.Handling;
 with Ada.Directories;
 with Ada.Environment_Variables;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 
 with GNAT.OS_Lib;
 
 with Textrender.Fonts;
+with Textrender.Font_Faces;
 
 with Guikit.Errors;
 
@@ -289,13 +289,14 @@ package body Guikit.Fonts is
      (Paths   : in out Path_List;
       Root    : String;
       Depth   : Natural;
-      Scanned : in out Natural)
+      Scanned : in out Natural;
+      Limit   : Natural := Max_Discovered_Fonts)
    is
       Search : Ada.Directories.Search_Type;
       Item   : Ada.Directories.Directory_Entry_Type;
       Names  : Path_List;
    begin
-      if Natural (Paths.Length) >= Max_Discovered_Fonts
+      if Natural (Paths.Length) >= Limit
         or else Scanned >= Max_Scanned_Font_Entries
         or else Depth > Max_Search_Depth
         or else not Is_Directory (Root)
@@ -323,7 +324,7 @@ package body Guikit.Fonts is
       Ada.Directories.End_Search (Search);
 
       for Name of Names loop
-         exit when Natural (Paths.Length) >= Max_Discovered_Fonts or else Scanned >= Max_Scanned_Font_Entries;
+         exit when Natural (Paths.Length) >= Limit or else Scanned >= Max_Scanned_Font_Entries;
          Scanned := Scanned + 1;
          declare
             Full : constant String := Join (Root, Name);
@@ -333,7 +334,7 @@ package body Guikit.Fonts is
                --  (On Windows this reports no links; the depth bound still
                --  ends any loop.)
                if not GNAT.OS_Lib.Is_Symbolic_Link (Full) then
-                  Scan_Font_Directory (Paths, Full, Depth + 1, Scanned);
+                  Scan_Font_Directory (Paths, Full, Depth + 1, Scanned, Limit);
                end if;
             elsif Is_Font_File (Full) and then not Is_Known_Unsupported_Renderer_Font (Full) then
                Append_Unique (Paths, Full);
@@ -638,5 +639,128 @@ package body Guikit.Fonts is
          Guikit.Errors.Note (Swallowed, Unit_Name);
          return Guikit.Text.Font_Path_Vectors.Empty_Vector;
    end Fallback_Font_Paths;
+
+   function Monospace_Families
+     (Font_Directories : Path_List := Default_Font_Directories)
+      return Font_Family_Vectors.Vector
+   is
+      --  A chooser lists every family, so the scan is not held to the
+      --  primary's budget of fonts.
+      Max_Listed_Fonts : constant Natural := 4_096;
+
+      type Candidate is record
+         Name  : Unbounded_String;
+         Path  : Unbounded_String;
+         Rank  : Natural := Natural'Last;
+         Mono  : Boolean := False;
+      end record;
+      package Candidate_Vectors is new Ada.Containers.Vectors (Positive, Candidate);
+
+      Paths      : Path_List;
+      Scanned    : Natural := 0;
+      Candidates : Candidate_Vectors.Vector;
+      Result     : Font_Family_Vectors.Vector;
+      package Sorting is new Guikit.Text.Font_Path_Vectors.Generic_Sorting;
+
+      --  How regular a style is: a family is listed with its most regular face.
+      function Style_Rank (Style : String) return Natural is
+         Lower : constant String := To_Lower (Style);
+      begin
+         if Lower in "regular" | "book" | "roman" | "normal" | "text" | "" then
+            return 0;
+         elsif Lower = "medium" then
+            return 1;
+         else
+            return 2;
+         end if;
+      end Style_Rank;
+
+      --  The family's name has Mono as a word, or ends in it (FreeMono).
+      function Names_Mono (Name : String) return Boolean is
+         Start : Natural := Name'First;
+      begin
+         for Index in Name'Range loop
+            if Name (Index) in ' ' | '-' | '_' or else Index = Name'Last then
+               declare
+                  Last : constant Natural := (if Index = Name'Last then Index else Index - 1);
+               begin
+                  if Last - Start + 1 >= 4 and then Name (Last - 3 .. Last) = "Mono" then
+                     return True;
+                  end if;
+               end;
+               Start := Index + 1;
+            end if;
+         end loop;
+         return False;
+      end Names_Mono;
+
+      --  A face for text: loads and draws, and is not a colour font (which
+      --  Is_Loadable_Font accepts for its colour glyphs).
+      function Is_Text_Font (Path : String) return Boolean is
+         Font   : Textrender.Fonts.Font;
+         Colour : Boolean;
+      begin
+         if Textrender.Fonts.Load (Font, Path) /= Textrender.Fonts.Loaded then
+            Textrender.Fonts.Reset (Font);
+            return False;
+         end if;
+         Colour := Textrender.Fonts.Has_Colour_Bitmaps (Font) or else Textrender.Fonts.Has_Colour_Layers (Font)
+           or else Textrender.Fonts.Is_Bitmap_Only (Font);
+         Textrender.Fonts.Reset (Font);
+         return not Colour and then Is_Loadable_Font (Path);
+      end Is_Text_Font;
+
+      function Before (Left, Right : Font_Family) return Boolean is
+        (To_Lower (To_String (Left.Name)) < To_Lower (To_String (Right.Name)));
+      package Family_Sorting is new Font_Family_Vectors.Generic_Sorting (Before);
+   begin
+      for Root of Font_Directories loop
+         Scan_Font_Directory (Paths, Root, 0, Scanned, Max_Listed_Fonts);
+         exit when Scanned >= Max_Scanned_Font_Entries;
+      end loop;
+      Sorting.Sort (Paths);
+
+      for Path of Paths loop
+         declare
+            Face : constant Textrender.Font_Faces.Face_Description := Textrender.Font_Faces.Describe (Path);
+         begin
+            if Face.Valid then
+               declare
+                  Rank  : constant Natural := Style_Rank (To_String (Face.Style));
+                  Found : Boolean := False;
+               begin
+                  for Each of Candidates loop
+                     if Each.Name = Face.Family then
+                        Found := True;
+                        Each.Mono := Each.Mono or else Face.Fixed_Pitch;
+                        if Rank < Each.Rank then
+                           Each.Rank := Rank;
+                           Each.Path := To_Unbounded_String (Path);
+                        end if;
+                        exit;
+                     end if;
+                  end loop;
+                  if not Found then
+                     Candidates.Append
+                       (Candidate'(Name => Face.Family, Path => To_Unbounded_String (Path), Rank => Rank,
+                         Mono => Face.Fixed_Pitch or else Names_Mono (To_String (Face.Family))));
+                  end if;
+               end;
+            end if;
+         end;
+      end loop;
+
+      for Each of Candidates loop
+         if Each.Mono and then Is_Text_Font (To_String (Each.Path)) then
+            Result.Append (Font_Family'(Name => Each.Name, Path => Each.Path));
+         end if;
+      end loop;
+      Family_Sorting.Sort (Result);
+      return Result;
+   exception
+      when Failure : others =>
+         Guikit.Errors.Note (Failure, Unit_Name);
+         return Result;
+   end Monospace_Families;
 
 end Guikit.Fonts;

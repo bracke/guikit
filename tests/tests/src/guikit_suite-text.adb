@@ -29,6 +29,7 @@ package body Guikit_Suite.Text is
    procedure Test_Full_Atlas_Rebuilds_Frame (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_Frame_Drops_Stale_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Font_Discovery (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Right_To_Left_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Align_End (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Box_Draws_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -485,6 +486,9 @@ package body Guikit_Suite.Text is
         (T, Test_Font_Discovery'Access,
          "font discovery finds a loadable primary and a fallback chain without it or duplicates");
       AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Monospace_Families'Access,
+         "the monospace families are listed once each, by name, with a loadable regular face");
+      AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Right_To_Left_Glyphs'Access,
          "Hebrew is drawn right to left and Arabic joined, and a long one keeps its start");
       AUnit.Test_Cases.Registration.Register_Routine
@@ -493,6 +497,33 @@ package body Guikit_Suite.Text is
         (T, Test_Empty_Box_Draws_Nothing'Access,
          "text in a box with no width draws nothing, not even a leading mark");
    end Register_Tests;
+
+   procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Unbounded;
+      Families : constant Guikit.Fonts.Font_Family_Vectors.Vector := Guikit.Fonts.Monospace_Families;
+      Mono     : constant String := Dejavu_Faces (Dejavu_Faces'First).all;
+      Sans     : constant String := Dejavu_Faces (Dejavu_Faces'Last).all;
+   begin
+      for Index in Families.First_Index .. Families.Last_Index loop
+         Assert (Guikit.Fonts.Is_Loadable_Font (To_String (Families (Index).Path)),
+                 To_String (Families (Index).Name) & " is listed with a face that loads");
+         for Other in Index + 1 .. Families.Last_Index loop
+            Assert (Families (Index).Name /= Families (Other).Name, "each family is listed once");
+         end loop;
+      end loop;
+      --  Where CI installs DejaVu: Sans Mono is listed with its regular face,
+      --  DejaVu Sans (proportional) is not.
+      if Ada.Directories.Exists (Mono) then
+         Assert ((for some Family of Families => To_String (Family.Name) = "DejaVu Sans Mono"
+                    and then To_String (Family.Path) = Mono),
+                 "DejaVu Sans Mono is listed with " & Mono);
+      end if;
+      if Ada.Directories.Exists (Sans) then
+         Assert ((for all Family of Families => To_String (Family.Name) /= "DejaVu Sans"),
+                 "a proportional family is not listed");
+      end if;
+   end Test_Monospace_Families;
 
    procedure Test_Font_Discovery (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

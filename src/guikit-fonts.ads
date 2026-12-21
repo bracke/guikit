@@ -1,3 +1,6 @@
+with Ada.Containers.Vectors;
+with Ada.Strings.Unbounded;
+
 with Guikit.Text;
 
 --  Font discovery for guikit apps: the monospace primary and the per-glyph
@@ -67,5 +70,28 @@ package Guikit.Fonts is
       Font_Directories : Path_List := Default_Font_Directories;
       Colour_Bitmaps   : Boolean := False)
       return Path_List;
+
+   --  A font family a user can choose for text laid out in fixed cells.
+   type Font_Family is record
+      --  The family's name as the font gives it, in UTF-8 ("DejaVu Sans Mono").
+      Name : Ada.Strings.Unbounded.Unbounded_String;
+      --  The file of its regular face (else its first, in name order).
+      Path : Ada.Strings.Unbounded.Unbounded_String;
+   end record;
+
+   package Font_Family_Vectors is new Ada.Containers.Vectors (Positive, Font_Family);
+
+   --  The monospaced font families installed in Font_Directories, for a font
+   --  setting: a family whose faces say they are fixed-pitch, or whose name
+   --  has the word Mono (a regular face does not always say so), with a
+   --  regular face the renderer can use for text. Colour emoji fonts and the
+   --  faces of collections are left out. Fonts are named from their tables,
+   --  not loaded, except the face each family is listed with.
+   --
+   --  @param Font_Directories The host's font folders, system first.
+   --  @return The families by name, each once.
+   function Monospace_Families
+     (Font_Directories : Path_List := Default_Font_Directories)
+      return Font_Family_Vectors.Vector;
 
 end Guikit.Fonts;
