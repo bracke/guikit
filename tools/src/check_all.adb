@@ -1248,6 +1248,9 @@ procedure Check_All is
       --  Icon lookup reads the filesystem and nothing of guikit's: a caller
       --  decodes and draws what it finds.
       Require_Layer ("guikit-icon_themes", No_Deps);
+      --  An app's few settings, kept as key=value lines: hostkit's folders
+      --  and nothing of guikit's.
+      Require_Layer ("guikit-settings_file", No_Deps);
       --  The font setting's row and its loadable-font check: the font list
       --  and a settings form field, nothing drawn.
       Require_Layer

@@ -6,6 +6,9 @@ with AUnit.Assertions;
 with AUnit.Test_Cases;
 
 with Guikit.Settings_Panel;
+with Guikit.Settings_File;
+with Hostkit.Environment;
+with Hostkit.Fs;
 with Guikit.Font_Setting;
 with Guikit.Fonts;
 with Guikit.Input;
@@ -45,6 +48,7 @@ package body Guikit_Suite.Settings_Panel is
    procedure Test_Short_Panel_Draws_No_Rows (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Font_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Settings_File (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function U (S : String) return Unbounded_String renames To_Unbounded_String;
 
@@ -96,6 +100,8 @@ package body Guikit_Suite.Settings_Panel is
         (T, Test_Handle_Key'Access, "Handle_Key moves between fields and steps a choice, and leaves other keys");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Font_Field'Access, "the font field offers Automatic, the families, and a chosen font gone");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Settings_File'Access, "a settings file is read, written and keeps the other values");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Edit_And_Emit'Access, "editing each field kind emits the right change; focus skips sections");
       AUnit.Test_Cases.Registration.Register_Routine
@@ -1270,5 +1276,47 @@ package body Guikit_Suite.Settings_Panel is
               "a font that does not load is drawn with the default");
       Assert (Guikit.Font_Setting.Font_For ("", "/default.ttf") = "/default.ttf", "automatic is the default");
    end Test_Font_Field;
+
+   procedure Test_Settings_File (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package SF renames Guikit.Settings_File;
+      Read : constant SF.Value_Maps.Map := SF.Parse ("font=/f/My Mono.ttc#1" & ASCII.CR & ASCII.LF & "x" & ASCII.LF
+                                                     & "=y" & ASCII.LF & "zoom=2");
+      Had_Old : Boolean;
+      Old     : constant String := Hostkit.Environment.Value ("XDG_CONFIG_HOME", Had_Old);
+      Base    : constant String := Hostkit.Fs.Create_Temporary_Directory ("guikit-settings-file-test");
+
+      procedure Restore is
+         Ignore : Hostkit.Fs.Delete_Tree_Outcome;
+      begin
+         if Had_Old then
+            Hostkit.Environment.Set ("XDG_CONFIG_HOME", Old);
+         else
+            Hostkit.Environment.Clear ("XDG_CONFIG_HOME");
+         end if;
+         if Base /= "" then
+            Ignore := Hostkit.Fs.Delete_Tree_No_Follow (Base);
+         end if;
+      end Restore;
+   begin
+      Assert (Natural (Read.Length) = 2 and then Read.Element ("font") = "/f/My Mono.ttc#1"
+              and then Read.Element ("zoom") = "2", "lines with a key are read, the rest passed over");
+      Assert (SF.Serialize (Read) = "font=/f/My Mono.ttc#1" & ASCII.LF & "zoom=2" & ASCII.LF,
+              "the values are written one line a key");
+      Hostkit.Environment.Set ("XDG_CONFIG_HOME", Base);
+      if Hostkit.Fs.Config_Directory = Base then
+         Assert (SF.Value ("guikit-test", "font") = "", "no file gives no value");
+         SF.Set ("guikit-test", "font", "/f/A Mono.ttf");
+         SF.Set ("guikit-test", "zoom", "2");
+         SF.Set ("guikit-test", "font", "/f/B Mono.ttf");
+         Assert (SF.Value ("guikit-test", "font") = "/f/B Mono.ttf" and then SF.Value ("guikit-test", "zoom") = "2",
+                 "a value is saved, changed, and the others kept");
+      end if;
+      Restore;
+   exception
+      when others =>
+         Restore;
+         raise;
+   end Test_Settings_File;
 
 end Guikit_Suite.Settings_Panel;
