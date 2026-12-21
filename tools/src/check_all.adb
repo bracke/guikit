@@ -1248,6 +1248,12 @@ procedure Check_All is
       --  Icon lookup reads the filesystem and nothing of guikit's: a caller
       --  decodes and draws what it finds.
       Require_Layer ("guikit-icon_themes", No_Deps);
+      --  The font setting's row and its loadable-font check: the font list
+      --  and a settings form field, nothing drawn.
+      Require_Layer
+        ("guikit-font_setting",
+         [To_Unbounded_String ("Guikit.Fonts"),
+          To_Unbounded_String ("Guikit.Settings_Panel")]);
       Require_Layer ("guikit-display_scale", No_Deps);
       Require_Layer ("guikit-error_log", No_Deps);
       --  The start-up report reads the renderer's state and writes it to the
@@ -1363,6 +1369,7 @@ procedure Check_All is
       Require_Layer
         ("guikit-settings_panel",
          [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Input"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Segmented"),
           To_Unbounded_String ("Guikit.Text_Fields"),

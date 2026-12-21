@@ -6,6 +6,9 @@ with AUnit.Assertions;
 with AUnit.Test_Cases;
 
 with Guikit.Settings_Panel;
+with Guikit.Font_Setting;
+with Guikit.Fonts;
+with Guikit.Input;
 with Guikit.Draw;
 with Guikit.Layout;
 with Guikit.Mirroring;
@@ -40,6 +43,8 @@ package body Guikit_Suite.Settings_Panel is
    procedure Test_Wheel_Scroll_Sticks (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Disabled_Buttons (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Short_Panel_Draws_No_Rows (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Font_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function U (S : String) return Unbounded_String renames To_Unbounded_String;
 
@@ -87,6 +92,10 @@ package body Guikit_Suite.Settings_Panel is
 
    overriding procedure Register_Tests (T : in out SP_Test_Case) is
    begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Handle_Key'Access, "Handle_Key moves between fields and steps a choice, and leaves other keys");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Font_Field'Access, "the font field offers Automatic, the families, and a chosen font gone");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Edit_And_Emit'Access, "editing each field kind emits the right change; focus skips sections");
       AUnit.Test_Cases.Registration.Register_Routine
@@ -1219,5 +1228,47 @@ package body Guikit_Suite.Settings_Panel is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new SP_Test_Case));
       return Result;
    end Suite;
+
+   procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P    : SP.Panel;
+      None : constant Guikit.Input.Modifier_Set := Guikit.Input.No_Modifiers;
+      Alt  : constant Guikit.Input.Modifier_Set := [Guikit.Input.Alt_Key => True, others => False];
+   begin
+      SP.Set_Fields (P, Sample);
+      Assert (SP.Focused_Key (P) = "hidden", "the first field is focused");
+      Assert (SP.Handle_Key (P, Guikit.Input.Key_Down, None) and then SP.Focused_Key (P) = "view",
+              "Down moves to the next field");
+      Assert (SP.Handle_Key (P, Guikit.Input.Key_Right, None), "Right steps the choice");
+      declare
+         C : constant SP.Change := SP.Take_Change (P);
+      begin
+         Assert (C.Kind = SP.Value_Changed and then To_String (C.Key) = "view"
+                 and then To_String (C.Value) = "large", "the step is left as a change");
+      end;
+      Assert (SP.Handle_Key (P, Guikit.Input.Key_Up, None) and then SP.Focused_Key (P) = "hidden",
+              "Up moves back");
+      Assert (not SP.Handle_Key (P, Guikit.Input.Key_Down, Alt), "a key with Alt is not the panel's");
+      Assert (not SP.Handle_Key (P, Guikit.Input.Key_A, None), "a letter is not the panel's");
+   end Test_Handle_Key;
+
+   procedure Test_Font_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Families : constant Guikit.Fonts.Font_Family_Vectors.Vector := Guikit.Font_Setting.Families;
+      Auto     : constant SP.Field := Guikit.Font_Setting.Field ("", "Font", "Automatic");
+      Gone     : constant SP.Field := Guikit.Font_Setting.Field ("/gone/Old Mono.ttf", "Font", "Automatic");
+   begin
+      Assert (To_String (Auto.Key) = Guikit.Font_Setting.Key and then Auto.Kind = SP.Choice
+              and then To_String (Auto.Value) = "", "the font field is a choice, automatic by default");
+      Assert (Natural (Auto.Option_Values.Length) = Natural (Families.Length) + 1
+              and then To_String (Auto.Option_Labels.First_Element) = "Automatic",
+              "it offers Automatic, then each family");
+      Assert (Natural (Gone.Option_Values.Length) = Natural (Families.Length) + 2
+              and then To_String (Gone.Option_Labels.Last_Element) = "Old Mono.ttf",
+              "a chosen font no longer installed stays a choice, by its file name");
+      Assert (Guikit.Font_Setting.Font_For ("/gone/Old Mono.ttf", "/default.ttf") = "/default.ttf",
+              "a font that does not load is drawn with the default");
+      Assert (Guikit.Font_Setting.Font_For ("", "/default.ttf") = "/default.ttf", "automatic is the default");
+   end Test_Font_Field;
 
 end Guikit_Suite.Settings_Panel;

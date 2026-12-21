@@ -234,6 +234,52 @@ package body Guikit.Settings_Panel is
 
    --  ----- navigation + editing -------------------------------------------------
 
+   function Handle_Key
+     (P         : in out Panel;
+      Key       : Guikit.Input.Key_Code;
+      Modifiers : Guikit.Input.Modifier_Set) return Boolean
+   is
+      Ctrl   : constant Boolean := Modifiers (Guikit.Input.Control_Key);
+      Shift  : constant Boolean := Modifiers (Guikit.Input.Shift_Key);
+      Alt_Or_Meta : constant Boolean := Modifiers (Guikit.Input.Alt_Key) or else Modifiers (Guikit.Input.Meta_Key);
+      use type Guikit.Input.Key_Code;
+   begin
+      if Alt_Or_Meta then
+         return False;
+      end if;
+      case Key is
+         when Guikit.Input.Key_Up | Guikit.Input.Key_Down =>
+            if Ctrl or else Shift then
+               return False;
+            end if;
+            Move_Focus (P, (if Key = Guikit.Input.Key_Up then -1 else 1));
+         when Guikit.Input.Key_Tab =>
+            if Ctrl then
+               declare
+                  Count  : constant Natural := Section_Count (P);
+                  Active : constant Natural := Active_Section (P);
+               begin
+                  if Count > 0 then
+                     Set_Active_Section
+                       (P,
+                        (if Shift then (if Active <= 1 then Count else Active - 1)
+                         else (if Active >= Count then 1 else Active + 1)));
+                  end if;
+               end;
+            else
+               Move_Focus (P, (if Shift then -1 else 1));
+            end if;
+         when Guikit.Input.Key_Left | Guikit.Input.Key_Right | Guikit.Input.Key_Space =>
+            if Ctrl or else Shift then
+               return False;
+            end if;
+            Cycle_Choice (P, Forward => Key /= Guikit.Input.Key_Left);
+         when others =>
+            return False;
+      end case;
+      return True;
+   end Handle_Key;
+
    procedure Move_Focus (P : in out Panel; Delta_Rows : Integer) is
       N    : constant Natural := Natural (P.Fields.Length);
       Step : constant Integer := (if Delta_Rows >= 0 then 1 else -1);

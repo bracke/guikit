@@ -2,6 +2,7 @@ with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 
 with Guikit.Draw;
+with Guikit.Input;
 
 --  A stateful, scrollable settings/preferences form built on top of the pure
 --  guikit widget tier. The caller supplies a list of typed field descriptors
@@ -225,6 +226,20 @@ package Guikit.Settings_Panel is
    --  @param Y Window Y coordinate in pixels.
    --  @return True when a hit landed on the panel (focus and/or a change).
    function Click (P : in out Panel; X : Integer; Y : Integer) return Boolean;
+
+   --  The keys every settings form takes alike: Up and Down, and Tab and
+   --  Shift+Tab, move between fields; Ctrl+Tab and Ctrl+Shift+Tab move
+   --  between sections; Left, Right and Space step the focused toggle or
+   --  choice. A step leaves its change for Take_Change.
+   --
+   --  @param P Panel the key is for.
+   --  @param Key The key pressed.
+   --  @param Modifiers The modifiers held.
+   --  @return True when the key was the panel's.
+   function Handle_Key
+     (P         : in out Panel;
+      Key       : Guikit.Input.Key_Code;
+      Modifiers : Guikit.Input.Modifier_Set) return Boolean;
 
    --  The kind of the focused field (Section when none).
    --
