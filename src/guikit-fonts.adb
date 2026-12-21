@@ -191,6 +191,12 @@ package body Guikit.Fonts is
       return Has_Suffix (Lower, ".ttf") or else Has_Suffix (Lower, ".otf");
    end Is_Font_File;
 
+   function Is_Collection_File (Path : String) return Boolean is
+      Lower : constant String := To_Lower (Path);
+   begin
+      return Has_Suffix (Lower, ".ttc") or else Has_Suffix (Lower, ".otc");
+   end Is_Collection_File;
+
    function Is_Known_Unsupported_Renderer_Font (Path : String) return Boolean is
       --  Match the file's simple name, not the whole path, so a font merely
       --  living in a directory whose name contains one of these substrings
@@ -203,8 +209,9 @@ package body Guikit.Fonts is
       --  failed outright. It can be read now -- the pictures inside it are
       --  decoded and drawn as colour glyphs -- so the exclusion has become the
       --  only thing keeping emoji off the screen.
+      --  Liberation was refused too, without a reason given; it draws as
+      --  FreeType draws it now, so it is not.
       return Ada.Strings.Fixed.Index (Lower, "droidsansfallbackfull.ttf") > 0
-        or else Ada.Strings.Fixed.Index (Lower, "liberation") > 0
         or else Ada.Strings.Fixed.Index (Lower, "unifont.ttf") > 0;
    end Is_Known_Unsupported_Renderer_Font;
 
@@ -290,7 +297,8 @@ package body Guikit.Fonts is
       Root    : String;
       Depth   : Natural;
       Scanned : in out Natural;
-      Limit   : Natural := Max_Discovered_Fonts)
+      Limit   : Natural := Max_Discovered_Fonts;
+      Collections : Boolean := False)
    is
       Search : Ada.Directories.Search_Type;
       Item   : Ada.Directories.Directory_Entry_Type;
@@ -334,9 +342,11 @@ package body Guikit.Fonts is
                --  (On Windows this reports no links; the depth bound still
                --  ends any loop.)
                if not GNAT.OS_Lib.Is_Symbolic_Link (Full) then
-                  Scan_Font_Directory (Paths, Full, Depth + 1, Scanned, Limit);
+                  Scan_Font_Directory (Paths, Full, Depth + 1, Scanned, Limit, Collections);
                end if;
-            elsif Is_Font_File (Full) and then not Is_Known_Unsupported_Renderer_Font (Full) then
+            elsif (Is_Font_File (Full) or else (Collections and then Is_Collection_File (Full)))
+              and then not Is_Known_Unsupported_Renderer_Font (Full)
+            then
                Append_Unique (Paths, Full);
             end if;
          end;
@@ -402,9 +412,10 @@ package body Guikit.Fonts is
          return True;
       end Has_Drawable_ASCII_Sample;
    begin
-      if not Is_Ordinary_File (Path) then
+      --  Path may name a face of a collection, File#N.
+      if not Is_Ordinary_File (Textrender.Fonts.Face_File (Path)) then
          return False;
-      elsif Is_Known_Unsupported_Renderer_Font (Path) then
+      elsif Is_Known_Unsupported_Renderer_Font (Textrender.Fonts.Face_File (Path)) then
          return False;
       end if;
 
@@ -715,39 +726,42 @@ package body Guikit.Fonts is
       package Family_Sorting is new Font_Family_Vectors.Generic_Sorting (Before);
    begin
       for Root of Font_Directories loop
-         Scan_Font_Directory (Paths, Root, 0, Scanned, Max_Listed_Fonts);
+         Scan_Font_Directory (Paths, Root, 0, Scanned, Max_Listed_Fonts, Collections => True);
          exit when Scanned >= Max_Scanned_Font_Entries;
       end loop;
       Sorting.Sort (Paths);
 
-      for Path of Paths loop
-         declare
-            Face : constant Textrender.Font_Faces.Face_Description := Textrender.Font_Faces.Describe (Path);
-         begin
-            if Face.Valid then
-               declare
-                  Rank  : constant Natural := Style_Rank (To_String (Face.Style));
-                  Found : Boolean := False;
-               begin
-                  for Each of Candidates loop
-                     if Each.Name = Face.Family then
-                        Found := True;
-                        Each.Mono := Each.Mono or else Face.Fixed_Pitch;
-                        if Rank < Each.Rank then
-                           Each.Rank := Rank;
-                           Each.Path := To_Unbounded_String (Path);
+      for File of Paths loop
+         for Index in 0 .. Natural'Min (Natural'Max (1, Textrender.Fonts.Face_Count (File)), 64) - 1 loop
+            declare
+               Face : constant Textrender.Font_Faces.Face_Description := Textrender.Font_Faces.Describe (File, Index);
+               Path : constant String := Textrender.Fonts.Face_Path (File, Index);
+            begin
+               if Face.Valid then
+                  declare
+                     Rank  : constant Natural := Style_Rank (To_String (Face.Style));
+                     Found : Boolean := False;
+                  begin
+                     for Each of Candidates loop
+                        if Each.Name = Face.Family then
+                           Found := True;
+                           Each.Mono := Each.Mono or else Face.Fixed_Pitch;
+                           if Rank < Each.Rank then
+                              Each.Rank := Rank;
+                              Each.Path := To_Unbounded_String (Path);
+                           end if;
+                           exit;
                         end if;
-                        exit;
+                     end loop;
+                     if not Found then
+                        Candidates.Append
+                          (Candidate'(Name => Face.Family, Path => To_Unbounded_String (Path), Rank => Rank,
+                            Mono => Face.Fixed_Pitch or else Names_Mono (To_String (Face.Family))));
                      end if;
-                  end loop;
-                  if not Found then
-                     Candidates.Append
-                       (Candidate'(Name => Face.Family, Path => To_Unbounded_String (Path), Rank => Rank,
-                         Mono => Face.Fixed_Pitch or else Names_Mono (To_String (Face.Family))));
-                  end if;
-               end;
-            end if;
-         end;
+                  end;
+               end if;
+            end;
+         end loop;
       end loop;
 
       for Each of Candidates loop

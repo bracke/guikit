@@ -59,7 +59,7 @@ jobs:
             git -C "$1" fetch --depth 1 origin "$2"
             git -C "$1" checkout --detach FETCH_HEAD
           }
-          clone_at textrender c529c342e32d21bfd2d3c39f9e7e0a094df914b5
+          clone_at textrender d59165ce9717f9fec090cfd794e8394f94b75276
           clone_at hostkit 799a598fb460d643a8c82473817125355794d38f
           clone_at i18n 7e942449656da48f208d2982eea7b31a7e1fbe73
           clone_at messages 08984eeed9ff7252c36844522d6ec8ca3a31f59a
