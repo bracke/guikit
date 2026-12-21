@@ -57,6 +57,9 @@ package Guikit.Command_Palette is
       Show_Shortcuts : Boolean  := False;  --  draw a right-aligned shortcut column
       Overlay        : Boolean  := False;  --  drop shadow + close button (floating)
       Wrap_Selection : Boolean  := False;  --  navigation wraps at the ends
+      --  False: every command shown as given, in order, whatever the query
+      --  (a prompt whose rows the caller builds from what was typed).
+      Filter         : Boolean  := True;
       Placeholder    : UString;            --  shown in the search box when empty
       Empty_State    : UString;            --  shown when no command matches
       Title          : UString;            --  panel heading (empty = no title row)

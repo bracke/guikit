@@ -47,9 +47,13 @@ package body Guikit.Command_Palette is
          end;
       end loop;
       P.Ranked.Clear;
-      for Item of Guikit.Palette.Search (To_String (P.Query), Items, P.Fold) loop
-         P.Ranked.Append (P.Commands.Element (Item.Id));
-      end loop;
+      if not P.Config.Filter then
+         P.Ranked := P.Commands;
+      else
+         for Item of Guikit.Palette.Search (To_String (P.Query), Items, P.Fold) loop
+            P.Ranked.Append (P.Commands.Element (Item.Id));
+         end loop;
+      end if;
       P.Ranked_Query    := P.Query;
       P.Ranked_Revision := P.Revision;
       P.Rows.Clear;
@@ -81,8 +85,15 @@ package body Guikit.Command_Palette is
    end Fit_To_Cells;
 
    procedure Set_Configuration (P : in out Palette; Config : Configuration) is
+      Refilter : constant Boolean := Config.Filter /= P.Config.Filter;
    begin
       P.Config := Config;
+      if Refilter then
+         --  The rows are ranked again, filtered or not, the first selected.
+         P.Revision := P.Revision + 1;
+         Refresh_Results (P);
+         P.Selected := (if Ranked_Count (P) = 0 then 0 else 1);
+      end if;
    end Set_Configuration;
 
    procedure Set_Results_Name (P : in out Palette; Name : String) is

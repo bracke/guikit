@@ -164,6 +164,17 @@ package body Guikit_Suite.Command_Palette is
 
       CP.Set_Query (P, "zzz");
       Assert (CP.Result_Count (P) = 0, "a non-matching query yields no results");
+      --  Unfiltered, as a prompt: every row stays, whatever is typed.
+      declare
+         Config : CP.Configuration;
+      begin
+         Config.Filter := False;
+         CP.Set_Configuration (P, Config);
+         Assert (CP.Result_Count (P) = 3 and then CP.Query (P) = "zzz", "unfiltered, every row shows");
+         Config.Filter := True;
+         CP.Set_Configuration (P, Config);
+         Assert (CP.Result_Count (P) = 0, "filtered again, the query narrows them");
+      end;
       Assert (CP.Selected_Index (P) = 0, "no results clears the selection");
    end Test_Filter_And_Select;
 
