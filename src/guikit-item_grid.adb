@@ -30,10 +30,13 @@ package body Guikit.Item_Grid is
                Large     => False);
          when Icons_Large =>
             return
-              --  Room for the icon and two lines of name.
+              --  Room for the icon and two lines of name. The icon is 4.5
+              --  lines high: a 4:3 picture as high as it then fills the
+              --  cell's width (less a line of padding), as a file manager's
+              --  thumbnails do.
               (Width     => Mul (Line_Height, 7),
-               Height    => Mul (Line_Height, 6),
-               Icon_Size => Mul (Line_Height, 3),
+               Height    => Mul (Line_Height, 15) / 2,
+               Icon_Size => Mul (Line_Height, 9) / 2,
                Large     => True);
          when Details =>
             return

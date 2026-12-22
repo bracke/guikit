@@ -182,8 +182,8 @@ package body Guikit_Suite.Item_Grid is
               "a small-icon cell's height and icon double at line height 40");
       Assert (IG.Small_Cell_Width (Positive'Last) = Natural'Last,
               "the small-icon width saturates instead of overflowing");
-      Assert (Large.Width = 140 and then Large.Icon_Size = 60 and then Large.Large,
-              "large-icon cells are 7x wide with a 3x icon and centre the label");
+      Assert (Large.Width = 140 and then Large.Icon_Size = 90 and then Large.Large,
+              "large-icon cells are 7x wide with a 4.5x icon and centre the label");
       Assert (Details.Width = 800 and then not Details.Large, "details rows span the full main width");
    end Test_Cell_Metrics;
 
