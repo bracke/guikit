@@ -17,33 +17,56 @@ package body Guikit.Item_Grid is
    function Cell_Metrics_For
      (View        : View_Kind;
       Main_Width  : Natural;
-      Line_Height : Positive)
+      Line_Height : Positive;
+      Icon_Zoom   : Positive := 100)
       return Cell_Metrics
    is
+      Zoom : constant Positive := Natural'Max (Min_Icon_Zoom, Natural'Min (Max_Icon_Zoom, Icon_Zoom));
+
+      --  Size at the zoom: Size * Zoom / 100, at least a pixel.
+      function Zoomed (Size : Natural) return Positive is
+        (Natural'Max (1, Mul (Size, Zoom) / 100));
    begin
       case View is
          when Icons_Small =>
-            return
-              (Width     => Small_Cell_Width (Line_Height),
-               Height    => Add (Line_Height, Mul (Content_Padding (Line_Height), 2)),
-               Icon_Size => Line_Height,
-               Large     => False);
+            declare
+               Icon : constant Positive := Zoomed (Line_Height);
+            begin
+               --  The label keeps its room: the cell widens by what the icon
+               --  grows, and is as tall as the taller of icon and text.
+               return
+                 (Width     => Natural'Max (Line_Height, Sub (Add (Small_Cell_Width (Line_Height), Icon), Line_Height)),
+                  Height    => Add (Natural'Max (Line_Height, Icon), Mul (Content_Padding (Line_Height), 2)),
+                  Icon_Size => Icon,
+                  Large     => False);
+            end;
          when Icons_Large =>
-            return
-              --  Room for the icon and two lines of name. The icon is 4.5
-              --  lines high: a 4:3 picture as high as it then fills the
-              --  cell's width (less a line of padding), as a file manager's
-              --  thumbnails do.
-              (Width     => Mul (Line_Height, 7),
-               Height    => Mul (Line_Height, 15) / 2,
-               Icon_Size => Mul (Line_Height, 9) / 2,
-               Large     => True);
+            declare
+               --  4.5 lines high at 100: a 4:3 picture as high as it then
+               --  fills the cell's width (less a line of padding), as a file
+               --  manager's thumbnails do.
+               Icon : constant Positive := Zoomed (Mul (Line_Height, 9) / 2);
+            begin
+               --  Room for the icon and two lines of name: 2.5 lines more
+               --  across than the icon (at least 4.5 lines, for the name), 3
+               --  lines more down.
+               return
+                 (Width     => Natural'Max (Mul (Line_Height, 9) / 2, Add (Icon, Mul (Line_Height, 5) / 2)),
+                  Height    => Add (Icon, Mul (Line_Height, 3)),
+                  Icon_Size => Icon,
+                  Large     => True);
+            end;
          when Details =>
-            return
-              (Width     => Main_Width,
-               Height    => Add (Add (Line_Height, Mul (Row_Padding (Line_Height), 2)), Details_Row_Gap),
-               Icon_Size => Line_Height,
-               Large     => False);
+            declare
+               Icon : constant Positive := Zoomed (Line_Height);
+            begin
+               return
+                 (Width     => Main_Width,
+                  Height    =>
+                    Add (Add (Natural'Max (Line_Height, Icon), Mul (Row_Padding (Line_Height), 2)), Details_Row_Gap),
+                  Icon_Size => Icon,
+                  Large     => False);
+            end;
       end case;
    end Cell_Metrics_For;
 
@@ -52,6 +75,7 @@ package body Guikit.Item_Grid is
       X, Y, Width, Height : Natural := 0;
       Scroll_Pixels       : Natural := 0;
       Line_Height         : Positive := 20;
+      Icon_Zoom           : Positive := 100;
    end record;
 
    function Grid_Columns (Main_Width : Natural; Cell_Width : Positive; Line_Height : Positive) return Positive is
@@ -130,8 +154,13 @@ package body Guikit.Item_Grid is
       Text_X       : constant Natural :=
         (if Large then Add (Inner_X, (if Inner_W > Large_Text_W then (Inner_W - Large_Text_W) / 2 else 0))
          else Add (Inner_X, Used_X));
+      --  Beside the icon, the shorter of icon and name is centred on the other.
       Text_Y       : constant Natural :=
-        (if Large then Add (Add (Inner_Y, Padded_Icon), Content_Padding (Line_Height)) else Inner_Y);
+        (if Large then Add (Add (Inner_Y, Padded_Icon), Content_Padding (Line_Height))
+         else Add (Inner_Y, Sub (Padded_Icon, Line_Height) / 2));
+      Icon_Y       : constant Natural :=
+        (if Large then Inner_Y
+         else Add (Inner_Y, Natural'Min (Sub (Line_Height, Padded_Icon) / 2, Sub (Inner_H, Padded_Icon))));
       Text_W       : constant Natural := (if Large then Large_Text_W else Sub (Inner_W, Used_X));
    begin
       return
@@ -141,7 +170,7 @@ package body Guikit.Item_Grid is
          Width         => Cell_Width,
          Height        => Cell_Height,
          Icon_X        => Icon_X,
-         Icon_Y        => Inner_Y,
+         Icon_Y        => Icon_Y,
          Icon_Size     => Padded_Icon,
          Text_X        => Text_X,
          Text_Y        => Text_Y,
@@ -185,6 +214,11 @@ package body Guikit.Item_Grid is
       Name_W      : constant Natural := Columns (Name_Column).Width;
       Header_Name_W : constant Natural :=
         (if Add (Port.X, Port.Width) > Name_X then Add (Port.X, Port.Width) - Name_X else 0);
+      Icon        : constant Natural := Natural'Min (Metrics.Icon_Size, Inner_H);
+      --  The row is as tall as the taller of icon and text: the other is
+      --  centred on it.
+      Text_Y      : constant Natural := Add (Add (Row_Y, Row_Pad), Sub (Inner_H, Line_Height) / 2);
+      Icon_Y      : constant Natural := Add (Add (Row_Y, Row_Pad), Sub (Inner_H, Icon) / 2);
    begin
       if Header then
          return
@@ -207,10 +241,10 @@ package body Guikit.Item_Grid is
          Width             => Port.Width,
          Height            => Row_Draw_H,
          Icon_X            => Row_Inner_X,
-         Icon_Y            => Add (Row_Y, Row_Pad),
-         Icon_Size         => Natural'Min (Line_Height, Inner_H),
+         Icon_Y            => Icon_Y,
+         Icon_Size         => Icon,
          Text_X            => Add (Name_X, Text_Pad),
-         Text_Y            => Add (Row_Y, Row_Pad),
+         Text_Y            => Text_Y,
          Text_Width        => Sub (Name_W, Text_Pad),
          Name_X            => Add (Name_X, Text_Pad),
          Name_Width        => Sub (Name_W, Text_Pad),
@@ -271,25 +305,30 @@ package body Guikit.Item_Grid is
       return Long_Long_Integer (First_Row) * Long_Long_Integer (Cells_Per_Row (View, Metrics, Port)) + 1;
    end First_On_Screen;
 
-   function Port_Of (Content_W, Content_H : Natural; Line_Height : Positive) return Viewport is
-     (X => 0, Y => 0, Width => Content_W, Height => Content_H, Scroll_Pixels => 0, Line_Height => Line_Height);
+   function Port_Of (Content_W, Content_H : Natural; Line_Height, Icon_Zoom : Positive) return Viewport is
+     (X => 0, Y => 0, Width => Content_W, Height => Content_H, Scroll_Pixels => 0, Line_Height => Line_Height,
+      Icon_Zoom => Icon_Zoom);
 
    function Row_Step
      (View        : View_Kind;
       Content_W   : Natural;
-      Line_Height : Positive := 20)
+      Line_Height : Positive := 20;
+      Icon_Zoom   : Positive := 100)
       return Positive is
-     (Row_Stride (View, Cell_Metrics_For (View, Content_W, Line_Height), Port_Of (Content_W, 0, Line_Height)));
+     (Row_Stride
+        (View, Cell_Metrics_For (View, Content_W, Line_Height, Icon_Zoom),
+         Port_Of (Content_W, 0, Line_Height, Icon_Zoom)));
 
    function Rows_In_View
      (View        : View_Kind;
       Content_W   : Natural;
       Content_H   : Natural;
-      Line_Height : Positive := 20)
+      Line_Height : Positive := 20;
+      Icon_Zoom   : Positive := 100)
       return Natural
    is
-      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height);
-      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height);
+      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height, Icon_Zoom);
+      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height, Icon_Zoom);
       --  As On_Screen counts: a row is in view when all of its cell is.
       Rows_H  : constant Natural :=
         (case View is
@@ -305,14 +344,15 @@ package body Guikit.Item_Grid is
       View        : View_Kind;
       Content_W   : Natural;
       Content_H   : Natural;
-      Line_Height : Positive := 20)
+      Line_Height : Positive := 20;
+      Icon_Zoom   : Positive := 100)
       return Natural
    is
-      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height);
-      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height);
+      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height, Icon_Zoom);
+      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height, Icon_Zoom);
       Per_Row : constant Positive := Cells_Per_Row (View, Metrics, Port);
       Rows    : constant Natural := (Count + Per_Row - 1) / Per_Row;
-      Shown   : constant Natural := Natural'Max (1, Rows_In_View (View, Content_W, Content_H, Line_Height));
+      Shown   : constant Natural := Natural'Max (1, Rows_In_View (View, Content_W, Content_H, Line_Height, Icon_Zoom));
    begin
       return (if Rows > Shown then Mul (Rows - Shown, Row_Stride (View, Metrics, Port)) else 0);
    end Max_Scroll;
@@ -323,13 +363,14 @@ package body Guikit.Item_Grid is
       Content_W     : Natural;
       Content_H     : Natural;
       Scroll_Pixels : Natural;
-      Line_Height   : Positive := 20)
+      Line_Height   : Positive := 20;
+      Icon_Zoom     : Positive := 100)
       return Natural
    is
-      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height);
-      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height);
+      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height, Icon_Zoom);
+      Port    : constant Viewport := Port_Of (Content_W, Content_H, Line_Height, Icon_Zoom);
       Stride  : constant Positive := Row_Stride (View, Metrics, Port);
-      Shown   : constant Positive := Natural'Max (1, Rows_In_View (View, Content_W, Content_H, Line_Height));
+      Shown   : constant Positive := Natural'Max (1, Rows_In_View (View, Content_W, Content_H, Line_Height, Icon_Zoom));
       Row     : constant Natural := (Position - 1) / Cells_Per_Row (View, Metrics, Port);
       --  The first row in view: the first not scrolled above the area.
       First   : constant Natural := Scroll_Pixels / Stride + (if Scroll_Pixels mod Stride = 0 then 0 else 1);
@@ -353,18 +394,20 @@ package body Guikit.Item_Grid is
       Content_H        : Natural;
       Columns          : Detail_Column_Bounds;
       Scroll_Pixels    : Natural;
-      Line_Height      : Positive := 20)
+      Line_Height      : Positive := 20;
+      Icon_Zoom        : Positive := 100)
       return Placed_Layout
    is
       Result  : Placed_Layout;
-      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height);
+      Metrics : constant Cell_Metrics := Cell_Metrics_For (View, Content_W, Line_Height, Icon_Zoom);
       Port    : constant Viewport :=
         (X             => Content_X,
          Y             => Content_Y,
          Width         => Content_W,
          Height        => Content_H,
          Scroll_Pixels => Scroll_Pixels,
-         Line_Height   => Line_Height);
+         Line_Height   => Line_Height,
+         Icon_Zoom     => Icon_Zoom);
       First   : constant Long_Long_Integer := First_On_Screen (View, Metrics, Port);
       Index   : Positive := 1;
    begin
@@ -400,13 +443,14 @@ package body Guikit.Item_Grid is
       Content_H        : Natural;
       Columns          : Detail_Column_Bounds;
       Scroll_Pixels    : Natural;
-      Line_Height      : Positive := 20)
+      Line_Height      : Positive := 20;
+      Icon_Zoom        : Positive := 100)
       return Item_Layout_Vectors.Vector
    is
       Placed : constant Placed_Layout :=
         Place_Layout
           (Count, Visible_Index_At, Is_Header_At, Label_At, View, Content_X, Content_Y, Content_W, Content_H,
-           Columns, Scroll_Pixels, Line_Height);
+           Columns, Scroll_Pixels, Line_Height, Icon_Zoom);
       Result : Item_Layout_Vectors.Vector;
    begin
       Result.Set_Length (Ada.Containers.Count_Type (Count));
@@ -425,7 +469,8 @@ package body Guikit.Item_Grid is
       Content_H     : Natural;
       Columns       : Detail_Column_Bounds;
       Scroll_Pixels : Natural;
-      Line_Height   : Positive := 20)
+      Line_Height   : Positive := 20;
+      Icon_Zoom     : Positive := 100)
       return Item_Layout_Vectors.Vector
    is
       function Visible_Index_At (Position : Positive) return Natural is
@@ -437,7 +482,7 @@ package body Guikit.Item_Grid is
    begin
       return Calculate_Layout
         (Natural (Items.Length), Visible_Index_At'Access, Is_Header_At'Access, Label_At'Access,
-         View, Content_X, Content_Y, Content_W, Content_H, Columns, Scroll_Pixels, Line_Height);
+         View, Content_X, Content_Y, Content_W, Content_H, Columns, Scroll_Pixels, Line_Height, Icon_Zoom);
    end Calculate_Layout;
 
    --  Append one rectangle clamped to the drawable clip rectangle.

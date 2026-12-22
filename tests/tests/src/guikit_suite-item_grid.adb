@@ -173,6 +173,11 @@ package body Guikit_Suite.Item_Grid is
       Large   : constant IG.Cell_Metrics := IG.Cell_Metrics_For (IG.Icons_Large, 800, 20);
       Details : constant IG.Cell_Metrics := IG.Cell_Metrics_For (IG.Details, 800, 20);
       Small_2 : constant IG.Cell_Metrics := IG.Cell_Metrics_For (IG.Icons_Small, 800, 40);
+      --  Zoomed icons: twice as big, and a zoom below the range held to it.
+      Large_Z   : constant IG.Cell_Metrics := IG.Cell_Metrics_For (IG.Icons_Large, 800, 20, Icon_Zoom => 200);
+      Large_Low : constant IG.Cell_Metrics := IG.Cell_Metrics_For (IG.Icons_Large, 800, 20, Icon_Zoom => 10);
+      Small_Z   : constant IG.Cell_Metrics := IG.Cell_Metrics_For (IG.Icons_Small, 800, 20, Icon_Zoom => 200);
+      Details_Z : constant IG.Cell_Metrics := IG.Cell_Metrics_For (IG.Details, 800, 20, Icon_Zoom => 200);
    begin
       Assert (Small.Width = IG.Small_Icon_Cell_Width and then not Small.Large,
               "small-icon cells are Small_Icon_Cell_Width single-line rows at the reference line height");
@@ -185,6 +190,15 @@ package body Guikit_Suite.Item_Grid is
       Assert (Large.Width = 140 and then Large.Icon_Size = 90 and then Large.Large,
               "large-icon cells are 7x wide with a 4.5x icon and centre the label");
       Assert (Details.Width = 800 and then not Details.Large, "details rows span the full main width");
+      Assert (Large_Z.Icon_Size = 180 and then Large_Z.Width = 230 and then Large_Z.Height = 240,
+              "a large icon zoomed to 200% doubles, its cell growing around it");
+      Assert (Large_Low.Icon_Size = 45 and then Large_Low.Width = 95,
+              "a zoom below the range is held to Min_Icon_Zoom, the cell wide enough for a name");
+      Assert (Small_Z.Icon_Size = 40 and then Small_Z.Width = Small.Width + 20
+              and then Small_Z.Height = Small.Height + 20,
+              "a zoomed small icon widens and heightens its row by what it grows");
+      Assert (Details_Z.Icon_Size = 40 and then Details_Z.Height = Details.Height + 20,
+              "a zoomed details row is as tall as its icon");
    end Test_Cell_Metrics;
 
    procedure Test_Calculate_Layout (T : in out AUnit.Test_Cases.Test_Case'Class) is

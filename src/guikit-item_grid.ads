@@ -64,6 +64,9 @@ package Guikit.Item_Grid is
    function Small_Cell_Width (Line_Height : Positive) return Natural is
      (Guikit.Layout.Scaled (Small_Icon_Cell_Width, Line_Height));
 
+   --  The range an icon zoom (Cell_Metrics_For) is held to, in percent.
+   Min_Icon_Zoom : constant := 50;
+   Max_Icon_Zoom : constant := 300;
    --  The size of one item cell in a given view: the cell box, the icon box
    --  inside it, and whether this is a "large" (icon-above-label) cell.
    type Cell_Metrics is record
@@ -75,16 +78,21 @@ package Guikit.Item_Grid is
 
    --  The cell metrics for one view. In Details the cell spans the full main
    --  width; the icon views scale with the line height (Small_Cell_Width,
-   --  multiples of the line height for Icons_Large).
+   --  multiples of the line height for Icons_Large). Icon_Zoom sizes the
+   --  icon in percent of the view's own (a file manager's Ctrl + wheel):
+   --  the cell grows or shrinks around it, its text the same size.
    --
    --  @param View The grid view.
    --  @param Main_Width Available content width in pixels (used by Details).
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icon's size in percent of the view's own; at least
+   --    Min_Icon_Zoom and at most Max_Icon_Zoom count.
    --  @return The cell metrics.
    function Cell_Metrics_For
      (View        : View_Kind;
       Main_Width  : Natural;
-      Line_Height : Positive)
+      Line_Height : Positive;
+      Icon_Zoom   : Positive := 100)
       return Cell_Metrics;
 
    --  How many cells Cell_Width wide, with the grid gap between them, fit
@@ -178,6 +186,7 @@ package Guikit.Item_Grid is
    --  @param Columns Details column bounds (ignored for the icon views).
    --  @param Scroll_Pixels Vertical scroll offset in pixels.
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
    --  @return The per-item layout table.
    function Calculate_Layout
      (Items         : Layout_Item_Vectors.Vector;
@@ -188,7 +197,8 @@ package Guikit.Item_Grid is
       Content_H     : Natural;
       Columns       : Detail_Column_Bounds;
       Scroll_Pixels : Natural;
-      Line_Height   : Positive := 20)
+      Line_Height   : Positive := 20;
+      Icon_Zoom     : Positive := 100)
       return Item_Layout_Vectors.Vector;
 
    --  Calculate_Layout over items read through accessors, so a caller with
@@ -207,6 +217,7 @@ package Guikit.Item_Grid is
    --  @param Columns Details column bounds (ignored for the icon views).
    --  @param Scroll_Pixels Vertical scroll offset in pixels.
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
    --  @return The per-item layout table, one cell per item in order.
    function Calculate_Layout
      (Count            : Natural;
@@ -220,7 +231,8 @@ package Guikit.Item_Grid is
       Content_H        : Natural;
       Columns          : Detail_Column_Bounds;
       Scroll_Pixels    : Natural;
-      Line_Height      : Positive := 20)
+      Line_Height      : Positive := 20;
+      Icon_Zoom        : Positive := 100)
       return Item_Layout_Vectors.Vector;
 
    --  How far apart the rows of a view are, in pixels. Only whole rows are
@@ -228,11 +240,13 @@ package Guikit.Item_Grid is
    --  @param View The grid view.
    --  @param Content_W Content area width in pixels.
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
    --  @return The row step in pixels.
    function Row_Step
      (View        : View_Kind;
       Content_W   : Natural;
-      Line_Height : Positive := 20)
+      Line_Height : Positive := 20;
+      Icon_Zoom   : Positive := 100)
       return Positive;
 
    --  How many whole rows of a view the content area shows at once.
@@ -240,12 +254,14 @@ package Guikit.Item_Grid is
    --  @param Content_W Content area width in pixels.
    --  @param Content_H Content area height in pixels.
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
    --  @return Rows in view; 0 when not even one fits.
    function Rows_In_View
      (View        : View_Kind;
       Content_W   : Natural;
       Content_H   : Natural;
-      Line_Height : Positive := 20)
+      Line_Height : Positive := 20;
+      Icon_Zoom   : Positive := 100)
       return Natural;
 
    --  The greatest scroll offset of Count items: the one that puts the last
@@ -255,13 +271,15 @@ package Guikit.Item_Grid is
    --  @param Content_W Content area width in pixels.
    --  @param Content_H Content area height in pixels.
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
    --  @return The offset in pixels; 0 when everything fits.
    function Max_Scroll
      (Count       : Natural;
       View        : View_Kind;
       Content_W   : Natural;
       Content_H   : Natural;
-      Line_Height : Positive := 20)
+      Line_Height : Positive := 20;
+      Icon_Zoom   : Positive := 100)
       return Natural;
 
    --  The scroll offset that shows the item at Position whole: Scroll_Pixels
@@ -273,6 +291,7 @@ package Guikit.Item_Grid is
    --  @param Content_H Content area height in pixels.
    --  @param Scroll_Pixels The current scroll offset in pixels.
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
    --  @return The offset in pixels, a multiple of Row_Step.
    function Scroll_Revealing
      (Position      : Positive;
@@ -280,7 +299,8 @@ package Guikit.Item_Grid is
       Content_W     : Natural;
       Content_H     : Natural;
       Scroll_Pixels : Natural;
-      Line_Height   : Positive := 20)
+      Line_Height   : Positive := 20;
+      Icon_Zoom     : Positive := 100)
       return Natural;
 
    --  The cells on screen only, in position order: Cells (I) is the cell of
@@ -328,6 +348,7 @@ package Guikit.Item_Grid is
    --  @param Columns Details column bounds (ignored for the icon views).
    --  @param Scroll_Pixels Vertical scroll offset in pixels.
    --  @param Line_Height Text line height in pixels.
+   --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
    --  @return The cells on screen and the position of the first.
    function Place_Layout
      (Count            : Natural;
@@ -341,7 +362,8 @@ package Guikit.Item_Grid is
       Content_H        : Natural;
       Columns          : Detail_Column_Bounds;
       Scroll_Pixels    : Natural;
-      Line_Height      : Positive := 20)
+      Line_Height      : Positive := 20;
+      Icon_Zoom        : Positive := 100)
       return Placed_Layout;
 
    --  One-based visible indices, used to carry hit-test results (e.g. the items
