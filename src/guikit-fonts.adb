@@ -35,19 +35,25 @@ package body Guikit.Fonts is
       Where         : Location_Kind;
       Primary       : Boolean;
       Text_Fallback : Natural;
+      --  The letter a face for one script must draw to be listed; 0 asks for
+      --  the ASCII sample Is_Loadable_Font asks for.
+      Sample        : Natural := 0;
    end record;
 
-   function At_Path (Path : String; Primary : Boolean; Text_Fallback : Natural := 0) return Known_Font is
+   function At_Path (Path : String; Primary : Boolean; Text_Fallback : Natural := 0; Sample : Natural := 0)
+                     return Known_Font is
      ((Path          => To_Unbounded_String (Path),
        Where         => Absolute,
        Primary       => Primary,
-       Text_Fallback => Text_Fallback));
+       Text_Fallback => Text_Fallback,
+       Sample        => Sample));
 
    function Named (Name : String; Primary : Boolean; Text_Fallback : Natural := 0) return Known_Font is
      ((Path          => To_Unbounded_String (Name),
        Where         => In_Font_Folders,
        Primary       => Primary,
-       Text_Fallback => Text_Fallback));
+       Text_Fallback => Text_Fallback,
+       Sample        => 0));
 
    --  Every known font, once. In primary order: the first that loads is the
    --  primary, so the monospace faces lead and the broad proportional ones
@@ -59,8 +65,9 @@ package body Guikit.Fonts is
    --  international Latin, the Windows/macOS system faces for hosts without
    --  those, and last Noto Sans Hebrew and Arabic UI for a host whose other
    --  faces lack those scripts (Guikit.Bidi still shapes Arabic through the
-   --  presentation forms when a face before them has those). A missing font is
-   --  simply skipped.
+   --  presentation forms when a face before them has those), then the Noto
+   --  Sans faces of the Indic scripts from Devanagari to Malayalam, and
+   --  Windows' Nirmala UI for those. A missing font is simply skipped.
    Known_Fonts : constant array (Positive range <>) of Known_Font :=
      [At_Path ("/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf", Primary => True),
       At_Path ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", Primary => True, Text_Fallback => 1),
@@ -78,14 +85,34 @@ package body Guikit.Fonts is
       At_Path ("/System/Library/Fonts/Supplemental/Arial.ttf", Primary => False, Text_Fallback => 10),
       At_Path ("/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf", Primary => False, Text_Fallback => 11),
       At_Path ("/usr/share/fonts/truetype/noto/NotoSansArabicUI-Regular.ttf", Primary => False, Text_Fallback => 12),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf", False, 13, 16#915#),
+      At_Path ("/usr/share/fonts/noto/NotoSansDevanagari-Regular.ttf", False, 13, 16#915#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf", False, 13, 16#995#),
+      At_Path ("/usr/share/fonts/noto/NotoSansBengali-Regular.ttf", False, 13, 16#995#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansGurmukhi-Regular.ttf", False, 13, 16#A15#),
+      At_Path ("/usr/share/fonts/noto/NotoSansGurmukhi-Regular.ttf", False, 13, 16#A15#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansGujarati-Regular.ttf", False, 13, 16#A95#),
+      At_Path ("/usr/share/fonts/noto/NotoSansGujarati-Regular.ttf", False, 13, 16#A95#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansOriya-Regular.ttf", False, 13, 16#B15#),
+      At_Path ("/usr/share/fonts/noto/NotoSansOriya-Regular.ttf", False, 13, 16#B15#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf", False, 13, 16#B95#),
+      At_Path ("/usr/share/fonts/noto/NotoSansTamil-Regular.ttf", False, 13, 16#B95#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf", False, 13, 16#C15#),
+      At_Path ("/usr/share/fonts/noto/NotoSansTelugu-Regular.ttf", False, 13, 16#C15#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansKannada-Regular.ttf", False, 13, 16#C95#),
+      At_Path ("/usr/share/fonts/noto/NotoSansKannada-Regular.ttf", False, 13, 16#C95#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf", False, 13, 16#D15#),
+      At_Path ("/usr/share/fonts/noto/NotoSansMalayalam-Regular.ttf", False, 13, 16#D15#),
       Named ("consola.ttf", Primary => True),
       Named ("Monaco.ttf", Primary => True),
       Named ("malgun.ttf", Primary => True),
       Named ("seguiemj.ttf", Primary => True),
       Named ("segoeui.ttf", Primary => True, Text_Fallback => 8),
-      Named ("arial.ttf", Primary => True, Text_Fallback => 9)];
+      Named ("arial.ttf", Primary => True, Text_Fallback => 9),
+      Named ("Nirmala.ttf", Primary => False, Text_Fallback => 14),
+      Named ("Nirmala.ttc", Primary => False, Text_Fallback => 14)];
 
-   Last_Text_Fallback : constant Natural := 12;
+   Last_Text_Fallback : constant Natural := 14;
 
    --  The last Default_Font_Path answer and what it depended on (the override
    --  and the folders), shared by every task that asks. Only a found font is
@@ -387,7 +414,13 @@ package body Guikit.Fonts is
       return Paths;
    end Candidate_Fonts;
 
-   function Is_Loadable_Font (Path : String) return Boolean is
+   --  Is_Loadable_Font, but for a face of one script when Sample is not 0:
+   --  one that draws Sample rather than the ASCII sample.
+   function Loads (Path : String; Sample : Natural) return Boolean;
+
+   function Is_Loadable_Font (Path : String) return Boolean is (Loads (Path, 0));
+
+   function Loads (Path : String; Sample : Natural) return Boolean is
       Font : Textrender.Fonts.Font;
 
       function Has_Drawable_Glyph
@@ -443,8 +476,9 @@ package body Guikit.Fonts is
          end;
       end if;
 
-      if not Has_Drawable_ASCII_Sample
-        or else not Has_Drawable_Glyph (Textrender.Fonts.Codepoint (Character'Pos ('?')))
+      if (if Sample /= 0 then not Has_Drawable_Glyph (Textrender.Fonts.Codepoint (Sample))
+          else not Has_Drawable_ASCII_Sample
+            or else not Has_Drawable_Glyph (Textrender.Fonts.Codepoint (Character'Pos ('?'))))
       then
          Textrender.Fonts.Reset (Font);
          return False;
@@ -456,7 +490,7 @@ package body Guikit.Fonts is
          Guikit.Errors.Note (Swallowed, Unit_Name);
          Textrender.Fonts.Reset (Font);
          return False;
-   end Is_Loadable_Font;
+   end Loads;
 
    --  How many of a sample of scripts' letters (Latin accents, Cyrillic,
    --  Greek, Hebrew, Arabic, Devanagari, kana, Hangul, Han) the font draws;
@@ -587,7 +621,7 @@ package body Guikit.Fonts is
    is
       Result : Path_List;
 
-      procedure Consider (Path : String) is
+      procedure Consider (Path : String; Sample : Natural := 0) is
       begin
          if Path = "" or else Path = Primary then
             return;
@@ -597,7 +631,7 @@ package body Guikit.Fonts is
                return;
             end if;
          end loop;
-         if Is_Loadable_Font (Path) then
+         if Loads (Path, Sample) then
             Result.Append (Path);
          end if;
       end Consider;
@@ -615,7 +649,7 @@ package body Guikit.Fonts is
          for Font of Known_Fonts loop
             if Font.Text_Fallback = Rank then
                for Path of Locations (Font, Font_Directories) loop
-                  Consider (Path);
+                  Consider (Path, Font.Sample);
                end loop;
             end if;
          end loop;

@@ -556,6 +556,11 @@ package body Guikit_Suite.Text is
          --  them can be the primary, so wherever they are the chain is never
          --  empty and holds each that is not the primary. (No second family is
          --  guaranteed elsewhere, so elsewhere only the properties above hold.)
+         --  An installed Indic face joins the chain, for the scripts no face before it maps.
+         if Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf") then
+            Assert (Fallbacks.Contains ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
+                    "the chain holds Noto Sans Devanagari");
+         end if;
          for Face of Dejavu_Faces loop
             if Ada.Directories.Exists (Face.all) and then Face.all /= Primary then
                Assert (Fallbacks.Contains (Face.all), "the chain holds " & Face.all);
