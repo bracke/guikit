@@ -1,8 +1,8 @@
 with Guikit.Text_Fields;
 
 separate (Guikit.Settings_Panel.Build_Frame)
---  The value control of one field row -- toggle, segmented choice, number
---  stepper, text or shortcut box, or button row -- and its hit rects. I is
+--  The value control of one field row -- toggle, segmented choice, dropdown,
+--  number stepper, text or shortcut box, or button row -- and its hit rects. I is
 --  the field's index, F the field, Row_Y the top of its row.
 procedure Draw_Control (I : Positive; F : Field; Row_Y : Natural) is
 begin
@@ -77,6 +77,31 @@ begin
                   end loop;
                end;
             end if;
+         end;
+
+      when Dropdown =>
+         declare
+            BY    : constant Natural := Row_Y + (Row_H - Ctrl_H) / 2;
+            Open  : constant Boolean := I = P.Listed;
+            Shown : constant UString := Shown_Option (F);
+         begin
+            Guikit.Dropdown.Draw_Box
+              (Rectangles, Text, Clip_Width, Clip_Height, G.Ctrl_X, BY, G.Ctrl_W, Ctrl_H, LH, Shown, Open, F.Enabled);
+            Add_Hit (Hit_Dropdown, I, 0, G.Ctrl_X, BY, G.Ctrl_W, Ctrl_H);
+            if Open then
+               P.Box_X := G.Ctrl_X;
+               P.Box_Y := BY;
+               P.Box_W := G.Ctrl_W;
+               P.Box_H := Ctrl_H;
+               List_Shown := True;
+            end if;
+            --  The box alone: a screen reader's press lands on it and opens
+            --  the list, where the keyboard then is.
+            Accessibility.Append
+              (Guikit.Draw.Accessibility_Node'
+                 (Role => Guikit.Draw.Role_Combo_Box, X => G.Ctrl_X, Y => BY, Width => G.Ctrl_W, Height => Ctrl_H,
+                  Name => F.Label, Description => Shown, Enabled => F.Enabled,
+                  Focused => Focused and then I = P.Focused and then not Open, Selected => Open));
          end;
 
       when Number =>

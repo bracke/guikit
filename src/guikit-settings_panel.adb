@@ -110,6 +110,7 @@ package body Guikit.Settings_Panel is
       P.Offset    := 0;
       P.Focused   := 0;
       P.Capturing := 0;
+      Close_List (P);
       for I in P.Fields.First_Index .. P.Fields.Last_Index loop
          if Field_Is_Visible (P, I) and then Field_Section (P, I) = P.Active then
             P.Focused := I;
@@ -137,6 +138,13 @@ package body Guikit.Settings_Panel is
         or else (P.Capturing > 0 and then P.Fields.Element (P.Capturing).Kind /= Shortcut)
       then
          P.Capturing := 0;
+      end if;
+      --  An open list stays open across a re-supply as well, while its field
+      --  is still a Dropdown.
+      if P.Listed > Natural (P.Fields.Length)
+        or else (P.Listed > 0 and then P.Fields.Element (P.Listed).Kind /= Dropdown)
+      then
+         Close_List (P);
       end if;
       Count := Section_Count (P);
       P.Active := (if Count = 0 then 1 else Natural'Max (1, Natural'Min (P.Active, Count)));
@@ -173,6 +181,7 @@ package body Guikit.Settings_Panel is
       P.Active    := 1;
       P.Offset    := 0;
       P.Followed  := 0;
+      Close_List (P);
       P.Hits.Clear;
       P.Pending := (Kind => No_Change, others => <>);
    end Reset;
@@ -244,7 +253,9 @@ package body Guikit.Settings_Panel is
       Alt_Or_Meta : constant Boolean := Modifiers (Guikit.Input.Alt_Key) or else Modifiers (Guikit.Input.Meta_Key);
       use type Guikit.Input.Key_Code;
    begin
-      if Alt_Or_Meta then
+      if Handle_List_Key (P, Key, Modifiers) then
+         return True;
+      elsif Alt_Or_Meta then
          return False;
       end if;
       case Key is
@@ -300,6 +311,7 @@ package body Guikit.Settings_Panel is
          P.Focused   := I;
          P.Caret_Field := 0;  --  the newly focused field's caret starts at its end
          P.Capturing := 0;   --  moving focus cancels any in-progress capture
+         Close_List (P);
       end if;
    end Move_Focus;
 
@@ -315,7 +327,7 @@ package body Guikit.Settings_Panel is
             F.Value := To_Unbounded_String (if Is_True (F.Value) then "false" else "true");
             P.Fields.Replace_Element (P.Focused, F);
             Emit_Value (P, F.Key, F.Value);
-         when Choice =>
+         when Choice | Dropdown =>
             declare
                Count : constant Natural := Natural (F.Option_Values.Length);
                Cur   : constant Natural := Option_Index (F);
@@ -445,6 +457,84 @@ package body Guikit.Settings_Panel is
       P.Capturing := 0;
    end Cancel_Capture;
 
+   function List_Is_Open (P : Panel) return Boolean is (Guikit.Dropdown.Is_Open (P.List));
+
+   procedure Close_List (P : in out Panel) is
+   begin
+      Guikit.Dropdown.Close (P.List);
+      P.Listed := 0;
+   end Close_List;
+
+   --  Open the focused field's list, when it is an enabled Dropdown.
+   procedure Open_List (P : in out Panel) is
+      Ok : Boolean;
+      F  : constant Field := Focused_Field (P, Ok);
+   begin
+      if Ok and then F.Enabled and then F.Kind = Dropdown then
+         Guikit.Dropdown.Open (P.List, Natural (F.Option_Labels.Length), Option_Index (F));
+         P.Listed := (if List_Is_Open (P) then P.Focused else 0);
+         P.Followed := 0;
+      end if;
+   end Open_List;
+
+   --  Carry out what an input did to the open list: a chosen option becomes
+   --  its field's value, reported when it is another than before.
+   procedure Follow_List (P : in out Panel; Result : Guikit.Dropdown.Outcome) is
+      Option : constant Natural := Guikit.Dropdown.Highlighted (P.List);
+      Index  : constant Natural := P.Listed;
+   begin
+      case Result is
+         when Guikit.Dropdown.Ignored | Guikit.Dropdown.Updated =>
+            null;
+         when Guikit.Dropdown.Dismissed =>
+            Close_List (P);
+         when Guikit.Dropdown.Chosen =>
+            Close_List (P);
+            if Index in 1 .. Natural (P.Fields.Length) then
+               declare
+                  F : Field := P.Fields.Element (Index);
+               begin
+                  if Option in 1 .. Natural (F.Option_Values.Length)
+                    and then F.Option_Values.Element (Option) /= F.Value
+                  then
+                     F.Value := F.Option_Values.Element (Option);
+                     P.Fields.Replace_Element (Index, F);
+                     Emit_Value (P, F.Key, F.Value);
+                  end if;
+               end;
+            end if;
+      end case;
+   end Follow_List;
+
+   function Handle_List_Key
+     (P         : in out Panel;
+      Key       : Guikit.Input.Key_Code;
+      Modifiers : Guikit.Input.Modifier_Set) return Boolean
+   is
+      use type Guikit.Dropdown.Outcome;
+   begin
+      if List_Is_Open (P) then
+         declare
+            Result : constant Guikit.Dropdown.Outcome := Guikit.Dropdown.Handle_Key (P.List, Key, Modifiers);
+         begin
+            Follow_List (P, Result);
+            return Result /= Guikit.Dropdown.Ignored;
+         end;
+      elsif Guikit.Dropdown.Opens (Key, Modifiers) then
+         Open_List (P);
+         return List_Is_Open (P);
+      else
+         return False;
+      end if;
+   end Handle_List_Key;
+
+   procedure Type_Text (P : in out Panel; Text : String) is
+   begin
+      if P.Listed in 1 .. Natural (P.Fields.Length) then
+         Guikit.Dropdown.Type_Text (P.List, P.Fields.Element (P.Listed).Option_Labels, Text);
+      end if;
+   end Type_Text;
+
    --  How many fields are rendered as rows now (Field_Is_Visible, counted in
    --  one pass): the preamble plus the active section, never a header.
    function Visible_Field_Count (P : Panel) return Natural is
@@ -470,13 +560,23 @@ package body Guikit.Settings_Panel is
         (if Rows > P.Visible_Rows then Rows - P.Visible_Rows else 0);
       Next : constant Integer := Integer (P.Offset) + Lines;
    begin
+      if List_Is_Open (P) then
+         Guikit.Dropdown.Scroll (P.List, Lines);
+         return;
+      end if;
       P.Offset := Natural (Integer'Max (0, Integer'Min (Next, Max_Scroll)));
    end Scroll;
 
-   function Scroll_Offset (P : Panel) return Natural is (P.Offset);
+   function Scroll_Offset (P : Panel) return Natural is
+     (if List_Is_Open (P) then Guikit.Dropdown.Scroll_Offset (P.List) else P.Offset);
 
    function Click (P : in out Panel; X : Integer; Y : Integer) return Boolean is
    begin
+      --  The open list has every click: one outside it only closes it.
+      if List_Is_Open (P) then
+         Follow_List (P, Guikit.Dropdown.Click (P.List, X, Y));
+         return True;
+      end if;
       --  Latest first: a control's box (toggle, choice cell, stepper) is
       --  registered after the row it sits in and must win over that row's
       --  focus hit, or a click on the control only focuses the row.
@@ -512,6 +612,8 @@ package body Guikit.Settings_Panel is
                            P.Fields.Replace_Element (H.Field_Index, F);
                            Emit_Value (P, F.Key, F.Value);
                         end if;
+                     when Hit_Dropdown =>
+                        Open_List (P);
                      when Hit_Step_Down =>
                         Step_Number (P, Up => False);
                      when Hit_Step_Up =>

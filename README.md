@@ -63,6 +63,10 @@ applications; the `launcher` app is its second consumer.
   - *controls* — labelled button, toggle switch, number stepper, segmented selector;
   - *composites* — palette result row (background + selection accent + label,
     shortcut and description).
+- **`Guikit.Dropdown`** — a dropdown for a choice among many options: a box with the
+  chosen one (`Draw_Box`) and a scrolling list over everything else (`Draw_List`) that
+  opens where there is room, driven by keys, typed letters, wheel and pointer through a
+  `List_State`. `Guikit.Settings_Panel` offers it as the field kind `Dropdown`.
 - **`Guikit.Layout`** — pure geometry helpers: caret advance, scrollbar, toolbar,
   bottom-bar, filter, settings and palette layouts + result-row/hit-testing,
   label measuring, and overflow-safe arithmetic.

@@ -54,19 +54,22 @@ begin
 
                Draw_Control (I, F, Row_Y);
 
-               Accessibility.Append
-                 (Guikit.Draw.Accessibility_Node'
-                    (Role => (if F.Kind = Buttons then Guikit.Draw.Role_Button else Guikit.Draw.Role_Text_Input),
-                     X => Region_X, Y => Row_Y, Width => Region_Width, Height => Row_H,
-                     Name => F.Label,
-                     Description =>
-                       (if Length (F.Help) > 0 then F.Help
-                        elsif Length (F.Display) > 0 then F.Display
-                        else F.Value),
-                     Enabled => F.Enabled, Selected => I = P.Focused,
-                     --  The keyboard is on this field while the panel has it,
-                     --  which a screen reader follows and announces.
-                     Focused => Focused and then I = P.Focused));
+               --  (A Dropdown's node is its box: Draw_Control.)
+               if F.Kind /= Dropdown then
+                  Accessibility.Append
+                    (Guikit.Draw.Accessibility_Node'
+                       (Role => (if F.Kind = Buttons then Guikit.Draw.Role_Button else Guikit.Draw.Role_Text_Input),
+                        X => Region_X, Y => Row_Y, Width => Region_Width, Height => Row_H,
+                        Name => F.Label,
+                        Description =>
+                          (if Length (F.Help) > 0 then F.Help
+                           elsif Length (F.Display) > 0 then F.Display
+                           else F.Value),
+                        Enabled => F.Enabled, Selected => I = P.Focused,
+                        --  The keyboard is on this field while the panel has it,
+                        --  which a screen reader follows and announces.
+                        Focused => Focused and then I = P.Focused));
+               end if;
             end if;
          end if;
       end;

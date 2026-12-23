@@ -18,6 +18,9 @@ begin
             end loop;
             return Guikit.Segmented.Natural_Width (Segs, LH);
          end;
+      when Dropdown =>
+         --  A long name ends in an ellipsis in the box; the list shows it whole.
+         return Natural'Min (Guikit.Dropdown.Natural_Width (F.Option_Labels, LH), 32 * Cell_W);
       when Buttons =>
          declare
             Count : constant Natural := Natural (F.Option_Labels.Length);

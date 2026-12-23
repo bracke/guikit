@@ -343,13 +343,15 @@ package Guikit.Draw is
       Role_Tab,
       Role_Static_Text,
       Role_Text_Area,
-      Role_Progress_Bar);
+      Role_Progress_Bar,
+      Role_Combo_Box);
 
    --  A region a frame shows, for the screen reader: its role, its rectangle
    --  in framebuffer pixels, its name and description, and its state.
    --  Selected is the chosen item of a list, table or tab list, a pressed
-   --  button, or a ticked check box; Focused marks the node holding the
-   --  keyboard focus (the first such node is the tree's focus).
+   --  button, a ticked check box, or a combo box whose list is open; Focused
+   --  marks the node holding the keyboard focus (the first such node is the
+   --  tree's focus).
    type Accessibility_Node is record
       Role        : Accessibility_Role := Role_Pane;
       X           : Natural := 0;

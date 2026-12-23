@@ -95,6 +95,14 @@ is
    --  which precede all of the active section's rows.
    Preamble_Rows : Natural := 0;
 
+   --  Whether the row of the Dropdown whose list is open is in view.
+   List_Shown : Boolean := False;
+
+   --  A Dropdown's value as its list shows it.
+   function Shown_Option (F : Field) return UString is
+     (if Option_Index (F) in 1 .. Natural (F.Option_Labels.Length)
+      then F.Option_Labels.Element (Option_Index (F)) else F.Value);
+
    procedure Add_Rect (X, Y, W, H : Natural; Color : Guikit.Draw.Render_Color) is
    begin
       if W > 0 and then H > 0 then
@@ -126,7 +134,8 @@ is
 
    --  The frame's parts, each its own subunit, drawn in this order (later parts
    --  sit above earlier ones): the panel chrome, the section tabs, the field
-   --  rows, the footer, the scrollbar, the close button and the tab tooltip.
+   --  rows, the footer, the scrollbar, the close button, the tab tooltip and a
+   --  Dropdown's open list.
    procedure Draw_Chrome is separate;
    procedure Draw_Tabs is separate;
    procedure Draw_Control (I : Positive; F : Field; Row_Y : Natural) is separate;
@@ -135,6 +144,7 @@ is
    procedure Draw_Scrollbar is separate;
    procedure Draw_Close_Button is separate;
    procedure Draw_Switch_Tooltip is separate;
+   procedure Draw_Open_List is separate;
 
    procedure Update_Rows is separate;
 begin
@@ -152,4 +162,5 @@ begin
    Draw_Scrollbar;
    Draw_Close_Button;
    Draw_Switch_Tooltip;
+   Draw_Open_List;
 end Build_Frame;

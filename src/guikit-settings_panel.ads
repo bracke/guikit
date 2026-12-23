@@ -2,13 +2,14 @@ with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 
 with Guikit.Draw;
+with Guikit.Dropdown;
 with Guikit.Input;
 
 --  A stateful, scrollable settings/preferences form built on top of the pure
 --  guikit widget tier. The caller supplies a list of typed field descriptors
 --  (each: a label, a kind, a current value, and -- where it makes sense -- the
 --  set of allowed values); the component renders the matching widget per field
---  (toggle, segmented choice, number stepper, text field, button row), owns the
+--  (toggle, segmented choice, dropdown, number stepper, text field, button row), owns the
 --  focus/scroll/hit-testing, and reports a single change back to the caller when
 --  the user edits a field or presses a button. The caller decides what a change
 --  means (validate it, apply it to its own model, persist it) and re-supplies
@@ -21,10 +22,7 @@ package Guikit.Settings_Panel is
 
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
-   package UString_Vectors is new Ada.Containers.Vectors
-     (Index_Type   => Positive,
-      Element_Type => UString,
-      "="          => Ada.Strings.Unbounded."=");
+   package UString_Vectors renames Guikit.Dropdown.Label_Vectors;
 
    --  The kind of a form row, which selects the widget and interaction.
    type Field_Kind is
@@ -34,10 +32,11 @@ package Guikit.Settings_Panel is
       Number,    --  an integer clamped to [Min .. Max]; Value is the number text
       Text,      --  a free-text value; the caller edits the whole string
       Shortcut,  --  a keyboard chord captured press-to-capture; Value is the chord text
-      Buttons);  --  a row of buttons; Option_Values are ids, Option_Labels labels
+      Buttons,   --  a row of buttons; Option_Values are ids, Option_Labels labels
+      Dropdown); --  a Choice among many: a box that opens a list of the options
 
    --  One row of the form. Key is opaque to the panel and echoed back on a
-   --  change so the caller can map it to its own setting. For Choice and Buttons,
+   --  change so the caller can map it to its own setting. For Choice, Dropdown and Buttons,
    --  Option_Values holds the tokens/ids and Option_Labels their display labels
    --  (parallel vectors). Number uses Min/Max. Help is shown under the row while
    --  it is focused.
@@ -127,7 +126,7 @@ package Guikit.Settings_Panel is
    --  @param Delta_Rows Number of focusable fields to move by (negative moves up).
    procedure Move_Focus (P : in out Panel; Delta_Rows : Integer);
 
-   --  Advance/retreat the focused Toggle or Choice to the next/previous value,
+   --  Advance/retreat the focused Toggle, Choice or Dropdown to the next/previous value,
    --  or step a focused Number. Emits Value_Changed.
    --
    --  @param P Panel to update.
@@ -205,13 +204,52 @@ package Guikit.Settings_Panel is
    --  @param P Panel to update.
    procedure Cancel_Capture (P : in out Panel);
 
-   --  Scroll the content by whole rows (positive scrolls down).
+   --  The focused Dropdown's list. While it is open the panel's wheel, clicks
+   --  and typed text (Type_Text) are the list's, a click outside it only
+   --  closing it; anything that moves the focus closes it. The value changes
+   --  when an option is chosen, not as the highlight moves.
+
+   --  Whether a Dropdown's list is open.
+   --
+   --  @param P Panel to query.
+   --  @return True while one is.
+   function List_Is_Open (P : Panel) return Boolean;
+
+   --  Close the open list without a choice, if one is open.
+   --
+   --  @param P Panel to update.
+   procedure Close_List (P : in out Panel);
+
+   --  Offer a key to the focused Dropdown: Enter, Space and Alt+Down open its
+   --  list, and the open list takes the keys Guikit.Dropdown.Handle_Key names,
+   --  Escape among them. Handle_Key asks this first; a caller that acts on
+   --  Escape, or handles keys itself, asks it before.
+   --
+   --  @param P Panel the key is for.
+   --  @param Key The key pressed.
+   --  @param Modifiers The modifiers held.
+   --  @return True when the Dropdown took the key; a choice leaves its change
+   --    for Take_Change.
+   function Handle_List_Key
+     (P         : in out Panel;
+      Key       : Guikit.Input.Key_Code;
+      Modifiers : Guikit.Input.Modifier_Set) return Boolean;
+
+   --  Typed text: with a list open, highlight the next option that begins
+   --  with it. Otherwise nothing changes.
+   --
+   --  @param P Panel to update.
+   --  @param Text What was typed, UTF-8.
+   procedure Type_Text (P : in out Panel; Text : String);
+
+   --  Scroll the content by whole rows (positive scrolls down), or the open
+   --  list when there is one.
    --
    --  @param P Panel to update.
    --  @param Lines Number of rows to scroll (positive scrolls down).
    procedure Scroll (P : in out Panel; Lines : Integer);
 
-   --  How far the content is scrolled.
+   --  How far the content is scrolled, or the open list when there is one.
    --
    --  @param P Panel to inspect.
    --  @return The scroll offset in rows; 0 at the top.
@@ -230,7 +268,8 @@ package Guikit.Settings_Panel is
    --  The keys every settings form takes alike: Up and Down, and Tab and
    --  Shift+Tab, move between fields; Ctrl+Tab and Ctrl+Shift+Tab move
    --  between sections; Left, Right and Space step the focused toggle or
-   --  choice. A step leaves its change for Take_Change.
+   --  choice. A Dropdown's list has its keys first (Handle_List_Key). A step
+   --  leaves its change for Take_Change.
    --
    --  @param P Panel the key is for.
    --  @param Key The key pressed.
@@ -279,7 +318,7 @@ package Guikit.Settings_Panel is
    --  Render the panel within a region and remember the row layout for Click.
    --
    --  Emits the panel (drop shadow, background, border, title, close button), a
-   --  widget per field (toggle / segmented choice / number stepper / text field /
+   --  widget per field (toggle / segmented choice / dropdown / number stepper / text field /
    --  button row), section headers, the focused field's help and the status line,
    --  and the scrollbar, plus one accessibility node per element. The caller
    --  submits Rectangles/Text and owns the accessibility nodes.
@@ -331,6 +370,7 @@ private
       Hit_Step_Down,    --  decrement a Number (Field_Index)
       Hit_Step_Up,      --  increment a Number (Field_Index)
       Hit_Button,       --  press button Option of a Buttons row (Field_Index)
+      Hit_Dropdown,     --  open the list of a Dropdown (Field_Index)
       Hit_Tab);         --  switch to section Option (the section-switcher cells)
 
    type Hit_Rect is record
@@ -364,6 +404,12 @@ private
       Visible_Rows  : Natural := 0;   --  visible rows from the last render
       Hits          : Hit_Rect_Vectors.Vector;   --  from the last Build_Frame
       Pending       : Change;
+      --  The open list, that of the Dropdown Listed (a 1-based index into
+      --  Fields), and where the last frame drew that field's box.
+      List          : Guikit.Dropdown.List_State;
+      Listed        : Natural := 0;
+      Box_X, Box_Y  : Natural := 0;
+      Box_W, Box_H  : Natural := 0;
    end record;
 
 end Guikit.Settings_Panel;

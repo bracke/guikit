@@ -49,6 +49,7 @@ package body Guikit_Suite.Settings_Panel is
    procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Font_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Settings_File (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Dropdown_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function U (S : String) return Unbounded_String renames To_Unbounded_String;
 
@@ -100,6 +101,9 @@ package body Guikit_Suite.Settings_Panel is
         (T, Test_Handle_Key'Access, "Handle_Key moves between fields and steps a choice, and leaves other keys");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Font_Field'Access, "the font field offers Automatic, the families, and a chosen font gone");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Dropdown_Field'Access,
+         "a dropdown field opens a list over the panel, reports a choice alone, and Escape closes just the list");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Settings_File'Access, "a settings file is read, written and keeps the other values");
       AUnit.Test_Cases.Registration.Register_Routine
@@ -1264,8 +1268,8 @@ package body Guikit_Suite.Settings_Panel is
       Auto     : constant SP.Field := Guikit.Font_Setting.Field ("", "Font", "Automatic");
       Gone     : constant SP.Field := Guikit.Font_Setting.Field ("/gone/Old Mono.ttf", "Font", "Automatic");
    begin
-      Assert (To_String (Auto.Key) = Guikit.Font_Setting.Key and then Auto.Kind = SP.Choice
-              and then To_String (Auto.Value) = "", "the font field is a choice, automatic by default");
+      Assert (To_String (Auto.Key) = Guikit.Font_Setting.Key and then Auto.Kind = SP.Dropdown
+              and then To_String (Auto.Value) = "", "the font field is a dropdown, automatic by default");
       Assert (Natural (Auto.Option_Values.Length) = Natural (Families.Length) + 1
               and then To_String (Auto.Option_Labels.First_Element) = "Automatic",
               "it offers Automatic, then each family");
@@ -1276,6 +1280,94 @@ package body Guikit_Suite.Settings_Panel is
               "a font that does not load is drawn with the default");
       Assert (Guikit.Font_Setting.Font_For ("", "/default.ttf") = "/default.ttf", "automatic is the default");
    end Test_Font_Field;
+
+   procedure Test_Dropdown_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use type Guikit.Draw.Accessibility_Role;
+      P      : SP.Panel;
+      Fields : SP.Field_Vectors.Vector;
+      Rects  : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text   : Guikit.Draw.Text_Command_Vectors.Vector;
+      Nodes  : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Change : SP.Change;
+
+      procedure Draw is
+      begin
+         SP.Build_Frame (P, 0, 0, 600, 300, 600, 300, True, -1, -1, Rects, Text, Nodes);
+      end Draw;
+
+      function Node_Of (Role : Guikit.Draw.Accessibility_Role; Name : String) return Guikit.Draw.Accessibility_Node is
+      begin
+         for Node of Nodes loop
+            if Node.Role = Role and then To_String (Node.Name) = Name then
+               return Node;
+            end if;
+         end loop;
+         return (others => <>);
+      end Node_Of;
+
+      function Click_On (Node : Guikit.Draw.Accessibility_Node) return Boolean is
+        (SP.Click (P, Node.X + Node.Width / 2, Node.Y + Node.Height / 2));
+
+      function Press (Key : Guikit.Input.Key_Code) return Boolean is
+        (SP.Handle_Key (P, Key, Guikit.Input.No_Modifiers));
+
+      function Pending return Boolean is
+      begin
+         Change := SP.Take_Change (P);
+         return Change.Kind = SP.Value_Changed;
+      end Pending;
+   begin
+      Fields.Append
+        (SP.Field'(Key => U ("font"), Label => U ("Font"), Kind => SP.Dropdown, Value => U ("a"),
+                   Option_Values => Options ("a", "b", "c"),
+                   Option_Labels => Options ("Alpha", "Beta", "Gamma"), others => <>));
+      for Index in 1 .. 4 loop
+         Fields.Append
+           (SP.Field'(Key => U ("t" & Index'Image), Label => U ("Toggle"), Kind => SP.Toggle, Value => U ("false"),
+                      others => <>));
+      end loop;
+      SP.Set_Fields (P, Fields);
+      Draw;
+      declare
+         Box : constant Guikit.Draw.Accessibility_Node := Node_Of (Guikit.Draw.Role_Combo_Box, "Font");
+      begin
+         Assert (To_String (Box.Description) = "Alpha" and then Box.Focused and then not Box.Selected,
+                 "the box says the option as shown, and that it is closed");
+         Assert (Click_On (Box) and then SP.List_Is_Open (P) and then not Pending, "a click on the box opens the list");
+         Draw;
+         Assert (Node_Of (Guikit.Draw.Role_Combo_Box, "Font").Selected
+                 and then not Node_Of (Guikit.Draw.Role_Combo_Box, "Font").Focused
+                 and then Node_Of (Guikit.Draw.Role_List_Item, "Alpha").Focused,
+                 "open, the box says so and the keyboard is on the option");
+         Assert (Click_On (Node_Of (Guikit.Draw.Role_List_Item, "Gamma")) and then Pending
+                 and then To_String (Change.Key) = "font" and then To_String (Change.Value) = "c"
+                 and then not SP.List_Is_Open (P), "a click on an option over the rows beneath chooses it");
+         Assert (Click_On (Box) and then SP.List_Is_Open (P), "it opens again");
+      end;
+      Draw;
+      Assert (SP.Click (P, 5, 290) and then not SP.List_Is_Open (P) and then not Pending,
+              "a click elsewhere closes it and does nothing else");
+      Assert (Press (Guikit.Input.Key_Space) and then SP.List_Is_Open (P), "Space opens it");
+      Assert (Press (Guikit.Input.Key_Up) and then not Pending and then SP.Focused_Key (P) = "font",
+              "moving through the list changes neither the value nor the focused field");
+      Assert (Press (Guikit.Input.Key_Escape) and then not SP.List_Is_Open (P) and then not Pending
+              and then SP.Focused_Value (P) = "c", "Escape closes the list and keeps the value");
+      Assert (not Press (Guikit.Input.Key_Escape), "the next Escape is the caller's");
+      Assert (Press (Guikit.Input.Key_Return), "Enter opens it");
+      SP.Type_Text (P, "b");
+      SP.Set_Fields (P, Fields);
+      Assert (SP.List_Is_Open (P), "the fields supplied again keep it open");
+      Assert (Press (Guikit.Input.Key_Return) and then Pending and then To_String (Change.Value) = "b",
+              "a typed letter and Enter choose the option");
+      Assert (Press (Guikit.Input.Key_Right) and then Pending and then To_String (Change.Value) = "c",
+              "Right steps the closed box");
+      Assert (Press (Guikit.Input.Key_Return) and then Press (Guikit.Input.Key_Return) and then not Pending,
+              "choosing the option already chosen changes nothing");
+      Assert (Press (Guikit.Input.Key_Return), "Enter opens it once more");
+      SP.Move_Focus (P, 1);
+      Assert (not SP.List_Is_Open (P), "moving the focus closes it");
+   end Test_Dropdown_Field;
 
    procedure Test_Settings_File (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

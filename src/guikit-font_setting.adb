@@ -88,7 +88,7 @@ package body Guikit.Font_Setting is
       return
         (Key           => To_Unbounded_String (Key),
          Label         => To_Unbounded_String (Label),
-         Kind          => Guikit.Settings_Panel.Choice,
+         Kind          => Guikit.Settings_Panel.Dropdown,
          Value         => To_Unbounded_String (Chosen),
          Option_Values => Values,
          Option_Labels => Labels,

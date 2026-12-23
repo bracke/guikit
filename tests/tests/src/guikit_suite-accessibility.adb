@@ -124,6 +124,11 @@ package body Guikit_Suite.Accessibility is
       end;
       Assert (States (Node (Guikit.Draw.Role_Check_Box, 0, 0, 1, 1, Selected => True)) (A11y.States.Checked),
               "a selected check box is checked");
+      Assert (GA.Role_Of (Guikit.Draw.Role_Combo_Box) = A11y.Roles.Combo_Box
+              and then States (Node (Guikit.Draw.Role_Combo_Box, 0, 0, 1, 1, Selected => True)) (A11y.States.Expanded)
+              and then States (Node (Guikit.Draw.Role_Combo_Box, 0, 0, 1, 1)) (A11y.States.Expandable)
+              and then not States (Node (Guikit.Draw.Role_Combo_Box, 0, 0, 1, 1)) (A11y.States.Expanded),
+              "a combo box says whether its list is open");
       Assert (States (Node (Guikit.Draw.Role_Text_Area, 0, 0, 1, 1)) (A11y.States.Multi_Line),
               "a text area is multi-line");
       Assert (not States (Node (Guikit.Draw.Role_Button, 0, 0, 1, 1, Enabled => False)) (A11y.States.Enabled),

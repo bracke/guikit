@@ -26,7 +26,8 @@ package body Guikit.Accessibility is
          when Guikit.Draw.Role_Tab           => A11y.Roles.Tab,
          when Guikit.Draw.Role_Static_Text   => A11y.Roles.Static_Text,
          when Guikit.Draw.Role_Text_Area     => A11y.Roles.Text_Field,
-         when Guikit.Draw.Role_Progress_Bar  => A11y.Roles.Progress_Bar);
+         when Guikit.Draw.Role_Progress_Bar  => A11y.Roles.Progress_Bar,
+         when Guikit.Draw.Role_Combo_Box     => A11y.Roles.Combo_Box);
 
    function States_Of (Node : Guikit.Draw.Accessibility_Node) return A11y.States.State_Set is
       Role   : constant A11y.Roles.Role := Role_Of (Node.Role);
@@ -42,6 +43,8 @@ package body Guikit.Accessibility is
       Result (A11y.States.Focusable) :=
         A11y.Roles.Focus_Behavior (Role) in A11y.Roles.Focusable_When_Interactive
                                           | A11y.Roles.Focusable_When_Text_Entry;
+      Result (A11y.States.Expandable) := Role = A11y.Roles.Combo_Box;
+      Result (A11y.States.Expanded) := Role = A11y.Roles.Combo_Box and then Node.Selected;
       Result (A11y.States.Selectable) := A11y.Roles.Is_Selectable_Item (Role);
       if A11y.Roles.Is_Text_Entry (Role) then
          Result (A11y.States.Editable) := Node.Enabled;
@@ -69,7 +72,8 @@ package body Guikit.Accessibility is
    --  over an editor's text area) is not its child.
    function Holds_No_Nodes (Role : Guikit.Draw.Accessibility_Role) return Boolean is
      (Role in Guikit.Draw.Role_Text_Input | Guikit.Draw.Role_Text_Area | Guikit.Draw.Role_Static_Text
-            | Guikit.Draw.Role_Status | Guikit.Draw.Role_Heading | Guikit.Draw.Role_Progress_Bar);
+            | Guikit.Draw.Role_Status | Guikit.Draw.Role_Heading | Guikit.Draw.Role_Progress_Bar
+            | Guikit.Draw.Role_Combo_Box);
 
    function Tree_Of (Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector) return A11y.Hosts.Tree is
       Flat   : A11y.Hosts.Node_Vectors.Vector;

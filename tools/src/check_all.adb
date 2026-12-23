@@ -1372,8 +1372,17 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Utf8.Editing"),
           To_Unbounded_String ("Guikit.Widgets")]);
       Require_Layer
+        ("guikit-dropdown",
+         [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Input"),
+          To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Sort_Keys"),
+          To_Unbounded_String ("Guikit.Utf8"),
+          To_Unbounded_String ("Guikit.Widgets")]);
+      Require_Layer
         ("guikit-settings_panel",
          [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Dropdown"),
           To_Unbounded_String ("Guikit.Input"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Segmented"),
