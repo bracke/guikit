@@ -561,6 +561,10 @@ package body Guikit_Suite.Text is
             Assert (Fallbacks.Contains ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
                     "the chain holds Noto Sans Devanagari");
          end if;
+         if Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf") then
+            Assert (Fallbacks.Contains ("/usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf"),
+                    "the chain holds Noto Sans Khmer");
+         end if;
          for Face of Dejavu_Faces loop
             if Ada.Directories.Exists (Face.all) and then Face.all /= Primary then
                Assert (Fallbacks.Contains (Face.all), "the chain holds " & Face.all);

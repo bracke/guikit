@@ -66,8 +66,12 @@ package body Guikit.Fonts is
    --  those, and last Noto Sans Hebrew and Arabic UI for a host whose other
    --  faces lack those scripts (Guikit.Bidi still shapes Arabic through the
    --  presentation forms when a face before them has those), then the Noto
-   --  Sans faces of the Indic scripts from Devanagari to Malayalam, and
-   --  Windows' Nirmala UI for those. A missing font is simply skipped.
+   --  Sans faces of the Indic scripts from Devanagari to Malayalam and of
+   --  Sinhala, Thai, Lao, Tibetan (Noto Serif), Myanmar, Khmer, Mongolian,
+   --  the scripts of Indonesia and the Philippines, Syriac and N'Ko, and
+   --  Windows' Nirmala UI, Leelawadee UI, Myanmar Text, Microsoft Himalaya,
+   --  Mongolian Baiti, Javanese Text and Estrangelo Edessa for those. A
+   --  missing font is simply skipped.
    Known_Fonts : constant array (Positive range <>) of Known_Font :=
      [At_Path ("/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf", Primary => True),
       At_Path ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", Primary => True, Text_Fallback => 1),
@@ -103,6 +107,42 @@ package body Guikit.Fonts is
       At_Path ("/usr/share/fonts/noto/NotoSansKannada-Regular.ttf", False, 13, 16#C95#),
       At_Path ("/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf", False, 13, 16#D15#),
       At_Path ("/usr/share/fonts/noto/NotoSansMalayalam-Regular.ttf", False, 13, 16#D15#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf", False, 13, 16#D9A#),
+      At_Path ("/usr/share/fonts/noto/NotoSansSinhala-Regular.ttf", False, 13, 16#D9A#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf", False, 13, 16#E01#),
+      At_Path ("/usr/share/fonts/noto/NotoSansThai-Regular.ttf", False, 13, 16#E01#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansLao-Regular.ttf", False, 13, 16#E81#),
+      At_Path ("/usr/share/fonts/noto/NotoSansLao-Regular.ttf", False, 13, 16#E81#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSerifTibetan-Regular.ttf", False, 13, 16#F40#),
+      At_Path ("/usr/share/fonts/noto/NotoSerifTibetan-Regular.ttf", False, 13, 16#F40#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansMyanmar-Regular.ttf", False, 13, 16#1000#),
+      At_Path ("/usr/share/fonts/noto/NotoSansMyanmar-Regular.ttf", False, 13, 16#1000#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf", False, 13, 16#1780#),
+      At_Path ("/usr/share/fonts/noto/NotoSansKhmer-Regular.ttf", False, 13, 16#1780#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansMongolian-Regular.ttf", False, 13, 16#1820#),
+      At_Path ("/usr/share/fonts/noto/NotoSansMongolian-Regular.ttf", False, 13, 16#1820#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansLimbu-Regular.ttf", False, 13, 16#1900#),
+      At_Path ("/usr/share/fonts/noto/NotoSansLimbu-Regular.ttf", False, 13, 16#1900#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansBuginese-Regular.ttf", False, 13, 16#1A00#),
+      At_Path ("/usr/share/fonts/noto/NotoSansBuginese-Regular.ttf", False, 13, 16#1A00#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansTaiTham-Regular.ttf", False, 13, 16#1A20#),
+      At_Path ("/usr/share/fonts/noto/NotoSansTaiTham-Regular.ttf", False, 13, 16#1A20#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansBalinese-Regular.ttf", False, 13, 16#1B13#),
+      At_Path ("/usr/share/fonts/noto/NotoSansBalinese-Regular.ttf", False, 13, 16#1B13#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansSundanese-Regular.ttf", False, 13, 16#1B8A#),
+      At_Path ("/usr/share/fonts/noto/NotoSansSundanese-Regular.ttf", False, 13, 16#1B8A#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansBatak-Regular.ttf", False, 13, 16#1BC0#),
+      At_Path ("/usr/share/fonts/noto/NotoSansBatak-Regular.ttf", False, 13, 16#1BC0#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansLepcha-Regular.ttf", False, 13, 16#1C00#),
+      At_Path ("/usr/share/fonts/noto/NotoSansLepcha-Regular.ttf", False, 13, 16#1C00#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansJavanese-Regular.ttf", False, 13, 16#A98F#),
+      At_Path ("/usr/share/fonts/noto/NotoSansJavanese-Regular.ttf", False, 13, 16#A98F#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansCham-Regular.ttf", False, 13, 16#AA00#),
+      At_Path ("/usr/share/fonts/noto/NotoSansCham-Regular.ttf", False, 13, 16#AA00#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansSyriac-Regular.ttf", False, 13, 16#712#),
+      At_Path ("/usr/share/fonts/noto/NotoSansSyriac-Regular.ttf", False, 13, 16#712#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansNKo-Regular.ttf", False, 13, 16#7CA#),
+      At_Path ("/usr/share/fonts/noto/NotoSansNKo-Regular.ttf", False, 13, 16#7CA#),
       Named ("consola.ttf", Primary => True),
       Named ("Monaco.ttf", Primary => True),
       Named ("malgun.ttf", Primary => True),
@@ -110,7 +150,13 @@ package body Guikit.Fonts is
       Named ("segoeui.ttf", Primary => True, Text_Fallback => 8),
       Named ("arial.ttf", Primary => True, Text_Fallback => 9),
       Named ("Nirmala.ttf", Primary => False, Text_Fallback => 14),
-      Named ("Nirmala.ttc", Primary => False, Text_Fallback => 14)];
+      Named ("Nirmala.ttc", Primary => False, Text_Fallback => 14),
+      Named ("LeelawUI.ttf", Primary => False, Text_Fallback => 14),
+      Named ("mmrtext.ttf", Primary => False, Text_Fallback => 14),
+      Named ("himalaya.ttf", Primary => False, Text_Fallback => 14),
+      Named ("monbaiti.ttf", Primary => False, Text_Fallback => 14),
+      Named ("javatext.ttf", Primary => False, Text_Fallback => 14),
+      Named ("estre.ttf", Primary => False, Text_Fallback => 14)];
 
    Last_Text_Fallback : constant Natural := 14;
 
