@@ -2,6 +2,7 @@ with AUnit;
 with AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Ada.Strings.Unbounded;
 with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 with Glfw.Open_Requests;
@@ -35,10 +36,15 @@ package body Guikit_Suite.Open_Requests is
         (T, Test_Host'Access, "macOS delivers file URLs through GLFW's delegate; other hosts have no handler");
    end Register_Tests;
 
-   --  The first path and whether more follow, for a failure message.
+   --  The paths, each in brackets, for a failure message.
    function Paths (Items : Requests.Path_Vectors.Vector) return String is
-     (if Items.Is_Empty then "none"
-      else Items.First_Element & (if Natural (Items.Length) > 1 then " ..." else ""));
+      Result : Ada.Strings.Unbounded.Unbounded_String;
+   begin
+      for Item of Items loop
+         Ada.Strings.Unbounded.Append (Result, "[" & Item & "]");
+      end loop;
+      return (if Items.Is_Empty then "none" else Ada.Strings.Unbounded.To_String (Result));
+   end Paths;
 
    procedure Test_Queue (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -80,10 +86,17 @@ package body Guikit_Suite.Open_Requests is
          Assert (Requests.Install, "the handler is added to GLFWApplicationDelegate");
          Assert (Requests.Install, "installing again is harmless");
          Assert (Requests.Send_Through_Host (Sent), "the open-URLs message is sent");
-         Assert (Requests.Take = Sent, "the file URLs arrive as their paths, in order: " & Paths (Requests.Take));
+         declare
+            --  Taken once: the message would otherwise empty the queue
+            --  before the comparison, in whichever order they are evaluated.
+            Arrived : constant Requests.Path_Vectors.Vector := Requests.Take;
+         begin
+            Assert (Arrived = Sent, "the file URLs arrive as their paths, in order: " & Paths (Arrived));
+         end;
       else
          Assert (not Requests.Install, "this host passes files to open on the command line");
-         Assert (not Requests.Send_Through_Host (Sent) and then Requests.Take.Is_Empty, "nothing arrives");
+         Assert (not Requests.Send_Through_Host (Sent), "nothing to send to");
+         Assert (Requests.Take.Is_Empty, "nothing arrives");
       end if;
       pragma Warnings (On, "condition is always*");
    end Test_Host;
