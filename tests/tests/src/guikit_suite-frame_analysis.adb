@@ -36,6 +36,7 @@ package body Guikit_Suite.Frame_Analysis is
 
    procedure Test_Uniform_Frame_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Identical_Icons_Share_A_Tile (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Page_Sized_Images_Keep_Their_Size (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shared_Tile_Id_Shares_Pictures (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Banded_Frame_Passes (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Band_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -159,6 +160,9 @@ package body Guikit_Suite.Frame_Analysis is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Identical_Icons_Share_A_Tile'Access,
          "icons that would rasterize alike share one atlas tile, unlike ones do not");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Page_Sized_Images_Keep_Their_Size'Access,
+         "a page-sized image keeps its size in the icon atlas, and images shrink to fit its budget");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Shared_Tile_Id_Shares_Pictures'Access,
          "icons carrying pixels share a tile when they name the same identity");
@@ -417,6 +421,56 @@ package body Guikit_Suite.Frame_Analysis is
               "twelve unnamed pictures still read twelve, got"
               & Natural'Image (Distinct_Tiles (Anonymous)));
    end Test_Shared_Tile_Id_Shares_Pictures;
+
+   procedure Test_Page_Sized_Images_Keep_Their_Size (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      --  A W x H image, opaque.
+      function Image (W, H : Positive) return Guikit.Draw.Icon_Command is
+         Pixels : Guikit.Shared_Bytes.Byte_Vectors.Vector;
+      begin
+         Pixels.Append (255, Ada.Containers.Count_Type (W * H * 4));
+         return (X => 0, Y => 0, Size => W, Thumbnail_Width => W, Thumbnail_Height => H,
+                 Thumbnail_Pixels => Guikit.Shared_Bytes.To_Shared (Pixels), Draw_Width => W, Draw_Height => H,
+                 others => <>);
+      end Image;
+
+      function Atlas_For (Icons : Guikit.Draw.Icon_Command_Vectors.Vector) return Guikit.Vulkan.Submission_Batch is
+         No_Rectangles : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+         No_Triangles  : Guikit.Draw.Triangle_Command_Vectors.Vector;
+         No_Text       : Guikit.Draw.Text_Render_Result;
+         Layout        : Guikit.Draw.Layout_Metrics;
+      begin
+         return Guikit.Vulkan.Build_Submission
+           (Rectangles => No_Rectangles, Triangles => No_Triangles, Icons => Icons,
+            Overlay_Rectangles => No_Rectangles, Layout => Layout, Theme => Guikit.Draw.Theme_Dark,
+            Text => No_Text);
+      end Atlas_For;
+
+      One, Two : Guikit.Draw.Icon_Command_Vectors.Vector;
+   begin
+      --  A page-sized image keeps its size, past the old 512-pixel tile.
+      One.Append (Image (1_600, 1_200));
+      declare
+         Batch : constant Guikit.Vulkan.Submission_Batch := Atlas_For (One);
+      begin
+         Assert (Batch.Icon_Atlas_Width >= 1_600 and then Batch.Icon_Atlas_Height >= 1_200
+                 and then Batch.Icon_Atlas_Bytes <= 33_554_432,
+                 "a 1600 x 1200 image gets a tile of its size, got" & Batch.Icon_Atlas_Width'Image
+                 & Batch.Icon_Atlas_Height'Image);
+      end;
+      --  Images that do not fit together at their size shrink to fit the
+      --  icon atlas's budget.
+      for I in 1 .. 4 loop
+         Two.Append (Image (2_048, 2_048));
+      end loop;
+      declare
+         Batch : constant Guikit.Vulkan.Submission_Batch := Atlas_For (Two);
+      begin
+         Assert (Batch.Icon_Atlas_Bytes in 1 .. 33_554_432,
+                 "four 2048-pixel images fit the budget, got" & Batch.Icon_Atlas_Bytes'Image);
+      end;
+   end Test_Page_Sized_Images_Keep_Their_Size;
 
    procedure Test_Identical_Icons_Share_A_Tile (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

@@ -33,7 +33,7 @@ begin
      or else Batch.Icon_Atlas_Width = 0
      or else Batch.Icon_Atlas_Height = 0
      or else Bytes = 0
-     or else Bytes > Max_Atlas_Bytes
+     or else Bytes > Max_Icon_Atlas_Bytes
      or else Guikit.Shared_Bytes.Length (Batch.Icon_Atlas_Pixels) /= Bytes
    then
       return False;

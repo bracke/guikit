@@ -57,7 +57,7 @@ procedure Build_Icon_Atlas is
    --  Compute the tile layout for a given overlay cap. When no tile exceeds
    --  the icon size the tiles form the historical single-row strip (byte
    --  identical to before); otherwise they are shelf-packed into a 512-wide
-   --  region so a large image fits alongside the icons within Max_Atlas_Bytes.
+   --  region so a large image fits alongside the icons within Max_Icon_Atlas_Bytes.
    procedure Layout_Tiles
      (Cap      : Positive;
       Atlas_W  : out Natural;
@@ -135,7 +135,7 @@ procedure Build_Icon_Atlas is
       --  shelf's, fixed above.
       Fits :=
         Atlas_H <= Max_Atlas_Dimension
-        and then Atlas_W * Atlas_H * Icon_Atlas_Channels <= Max_Atlas_Bytes;
+        and then Atlas_W * Atlas_H * Icon_Atlas_Channels <= Max_Icon_Atlas_Bytes;
    end Layout_Tiles;
 
    --  The atlas being built, shared once it is complete.

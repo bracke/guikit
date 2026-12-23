@@ -33,15 +33,19 @@ package body Guikit.Vulkan is
    Max_Surface_Formats : constant Positive := 32;
    Max_Batch_Vertices : constant Positive := 65_536;
    Max_Atlas_Bytes : constant Positive := Guikit.Draw.Max_Atlas_Bytes;
+   --  The icon atlas, which also carries images at up to Max_Overlay_Tile a
+   --  side, may be larger than the glyph atlas.
+   Max_Icon_Atlas_Bytes : constant Positive := 33_554_432;
    Max_Readback_Bytes : constant Positive := 33_554_432;
    Icon_Atlas_Tile_Size : constant Positive := 64;
    Icon_Atlas_Channels : constant Positive := 4;
    Max_Icon_Atlas_Tiles : constant Positive :=
      Max_Atlas_Bytes / (Icon_Atlas_Tile_Size * Icon_Atlas_Tile_Size * Icon_Atlas_Channels);
    --  A large (e.g. Quick Look) image icon gets a tile up to this many pixels per
-   --  side instead of the 64-pixel icon tile, so it renders crisply. Bounded so
-   --  the icon atlas stays within Max_Atlas_Bytes.
-   Max_Overlay_Tile : constant Positive := 512;
+   --  side instead of the 64-pixel icon tile, so it renders crisply, a page-sized
+   --  image too. Bounded so the icon atlas stays within Max_Icon_Atlas_Bytes:
+   --  tiles shrink together when the frame's images do not fit at their size.
+   Max_Overlay_Tile : constant Positive := 2_048;
    Max_Atlas_Dimension : constant Positive := 16_384;
 
    --  Placement of one icon's tile within the icon atlas. When every tile is the
@@ -188,7 +192,7 @@ package body Guikit.Vulkan is
 
    package Gpu_Vertex_Buffer_Conversions is new System.Address_To_Access_Conversions (Gpu_Vertex_Buffer_Array);
 
-   type Byte_Array is array (Positive range 1 .. Max_Atlas_Bytes) of aliased Interfaces.Unsigned_8
+   type Byte_Array is array (Positive range 1 .. Max_Icon_Atlas_Bytes) of aliased Interfaces.Unsigned_8
      with Convention => C;
 
    package Byte_Array_Conversions is new System.Address_To_Access_Conversions (Byte_Array);
@@ -500,7 +504,7 @@ package body Guikit.Vulkan is
          Bytes    : Positive;
          Fill     : not null access procedure (Target : Byte_Array_Conversions.Object_Pointer))
          return Boolean
-        with Pre => Bytes <= Max_Atlas_Bytes;
+        with Pre => Bytes <= Max_Icon_Atlas_Bytes;
 
    end Atlas_Uploads;
 
