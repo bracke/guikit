@@ -1297,6 +1297,8 @@ procedure Check_All is
       Require_Layer ("glfw-windows-focusing", No_Deps);
       Require_Layer ("glfw-windows-full_screen", No_Deps);
       Require_Layer ("glfw-windows-drop-paths", No_Deps);
+      Require_Layer ("glfw-open_requests", No_Deps, [1 => To_Unbounded_String ("Glfw.Open_Requests.Host")]);
+      Require_Layer ("glfw-open_requests-host", No_Deps);
       Require_Layer ("glfw-windows-icon", No_Deps);
       Require_Layer ("glfw-windows-cursor_shape", No_Deps);
       Require_Layer

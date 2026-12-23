@@ -18,6 +18,7 @@ with Guikit_Suite.Unicode_Folding;
 with Guikit_Suite.Error_Log;
 with Guikit_Suite.Localization;
 with Guikit_Suite.Display_Text;
+with Guikit_Suite.Open_Requests;
 with Guikit_Suite.Sort_Keys;
 with Guikit_Suite.Accessibility;
 
@@ -46,6 +47,7 @@ package body Guikit_Suite is
       Result.Add_Test (Guikit_Suite.Error_Log.Suite);
       Result.Add_Test (Guikit_Suite.Localization.Suite);
       Result.Add_Test (Guikit_Suite.Display_Text.Suite);
+      Result.Add_Test (Guikit_Suite.Open_Requests.Suite);
       Result.Add_Test (Guikit_Suite.Sort_Keys.Suite);
       Result.Add_Test (Guikit_Suite.Accessibility.Suite);
       return Result;

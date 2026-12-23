@@ -32,4 +32,14 @@ project Guikit is
       for Switches ("Ada") use ("-Es"); --  Symbolic traceback
    end Binder;
 
+   --  The Objective-C runtime, which Glfw.Open_Requests calls on macOS.
+   package Linker is
+      case Guikit_Config.Alire_Host_OS is
+         when "macos" =>
+            for Linker_Options use ("-lobjc");
+         when others =>
+            null;
+      end case;
+   end Linker;
+
 end Guikit;
