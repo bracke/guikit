@@ -186,10 +186,13 @@ is
    --  vertices they add.
    procedure Emit_Rectangles
      (List    : Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Counter : in out Natural) is
+      Counter : in out Natural;
+      From    : Positive := 1;
+      To      : Natural := Natural'Last) is
    begin
-      for Rectangle of List loop
+      for Index in From .. Natural'Min (To, List.Last_Index) loop
          declare
+            Rectangle : Guikit.Draw.Rectangle_Command renames List (Index);
             Before : constant Natural := Natural (Result.Vertices.Length);
          begin
             Append_Quad
@@ -299,19 +302,24 @@ is
    --  Overlay-layer icons (e.g. the Quick Look image preview): emitted
    --  after the overlay rectangles so they sit on top of the opaque panel,
    --  using the same atlas index sequence as the main icon pass.
-   procedure Emit_Overlay_Icons is
+   --  From and To count the overlay's icons, the first 1.
+   procedure Emit_Overlay_Icons (From : Positive := 1; To : Natural := Natural'Last) is
       Source_Icon_Index : Natural := 0;
+      Overlay_Index     : Natural := 0;
    begin
       for Icon of All_Icons loop
          if Is_Atlas_Icon (Icon) then
             if Icon.Overlay then
-               declare
-                  Before : constant Natural := Natural (Result.Vertices.Length);
-               begin
-                  Emit_Atlas_Icon (Icon, Source_Icon_Index + 1);
-                  Result.Overlay_Vertex_Count :=
-                    Result.Overlay_Vertex_Count + Natural (Result.Vertices.Length) - Before;
-               end;
+               Overlay_Index := Overlay_Index + 1;
+               if Overlay_Index in From .. To then
+                  declare
+                     Before : constant Natural := Natural (Result.Vertices.Length);
+                  begin
+                     Emit_Atlas_Icon (Icon, Source_Icon_Index + 1);
+                     Result.Overlay_Vertex_Count :=
+                       Result.Overlay_Vertex_Count + Natural (Result.Vertices.Length) - Before;
+                  end;
+               end if;
             end if;
             Source_Icon_Index := Source_Icon_Index + 1;
          end if;
@@ -322,10 +330,13 @@ is
    --  grows by the vertices they add.
    procedure Emit_Glyphs
      (List    : Guikit.Draw.Glyph_Command_Vectors.Vector;
-      Counter : in out Natural) is
+      Counter : in out Natural;
+      From    : Positive := 1;
+      To      : Natural := Natural'Last) is
    begin
-      for Glyph of List loop
+      for Index in From .. Natural'Min (To, List.Last_Index) loop
          declare
+            Glyph : Guikit.Draw.Glyph_Command renames List (Index);
             Before : constant Natural := Natural (Result.Vertices.Length);
          begin
             Append_Quad
@@ -360,14 +371,29 @@ begin
       Emit_Glyphs (Text.Glyphs, Result.Glyph_Vertex_Count);
    end if;
 
-   --  The overlay layer on top of it, in the same order.
-   Emit_Rectangles (Overlay_Rectangles, Result.Overlay_Vertex_Count);
-   if Result.Icon_Atlas_Dirty then
-      Emit_Overlay_Icons;
-   end if;
-   if Text.Status = Guikit.Draw.Text_Render_Success then
-      Emit_Glyphs (Text.Overlay_Glyphs, Result.Overlay_Vertex_Count);
-   end if;
+   --  The overlay layer on top of it, in the same order, a stacking level
+   --  at a time: each level's ends, then the rest.
+   declare
+      Done : Guikit.Draw.Overlay_Level;
+
+      procedure Level (Ends : Guikit.Draw.Overlay_Level) is
+      begin
+         Emit_Rectangles (Overlay_Rectangles, Result.Overlay_Vertex_Count, Done.Rectangles + 1, Ends.Rectangles);
+         if Result.Icon_Atlas_Dirty then
+            Emit_Overlay_Icons (Done.Icons + 1, Ends.Icons);
+         end if;
+         if Text.Status = Guikit.Draw.Text_Render_Success then
+            Emit_Glyphs (Text.Overlay_Glyphs, Result.Overlay_Vertex_Count, Done.Glyphs + 1, Ends.Glyphs);
+         end if;
+         Done := (Natural'Max (Done.Rectangles, Ends.Rectangles), Natural'Max (Done.Icons, Ends.Icons),
+                  Natural'Max (Done.Glyphs, Ends.Glyphs));
+      end Level;
+   begin
+      for Ends of Text.Overlay_Levels loop
+         Level (Ends);
+      end loop;
+      Level ((Natural'Last, Natural'Last, Natural'Last));
+   end;
 
    return Result;
 end Build_Submission;

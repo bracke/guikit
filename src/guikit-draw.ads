@@ -434,10 +434,23 @@ package Guikit.Draw is
    --  columns by 4096 rows, one byte each).
    Max_Atlas_Bytes : constant := 4_194_304;
 
+   --  Where a stacking level of the overlay ends: how many of the overlay's
+   --  rectangles, icons (those with Overlay set, in order) and glyphs come
+   --  before the next level's.
+   type Overlay_Level is record
+      Rectangles, Icons, Glyphs : Natural := 0;
+   end record;
+   package Overlay_Level_Vectors is new Ada.Containers.Vectors (Positive, Overlay_Level);
+
    type Text_Render_Result is record
       Status       : Text_Render_Status := Text_Render_Font_Not_Loaded;
       Glyphs       : Glyph_Command_Vectors.Vector;
       Overlay_Glyphs : Glyph_Command_Vectors.Vector;
+      --  The overlay's stacking levels, back to front, each drawn whole
+      --  (rectangles, icons, glyphs) before the next: so a higher level's
+      --  rectangle covers a lower level's text. What comes after the last
+      --  level's ends is one more level. Empty: the overlay is one level.
+      Overlay_Levels : Overlay_Level_Vectors.Vector;
       --  Codepoints the font draws as pictures rather than outlines: emoji. They
       --  cannot be glyph quads, because those read the alpha atlas, where a
       --  coverage value has no colour to carry. They leave as icons instead and

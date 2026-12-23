@@ -46,6 +46,7 @@ package body Guikit_Suite.Frame_Analysis is
    procedure Test_Region_Clamping (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Icon_Definitions_Come_From_The_Host (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Overlay_Drawn_Without_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Overlay_Levels (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  Write one RGBA pixel into Buffer at column X, row Y.
    procedure Set_Pixel
@@ -172,6 +173,8 @@ package body Guikit_Suite.Frame_Analysis is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Overlay_Drawn_Without_Text'Access,
          "an overlay panel is drawn even when the frame's text could not be built");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Overlay_Levels'Access, "each overlay level is drawn whole before the next");
    end Register_Tests;
 
    --  A host's icon source holding one icon, "probe", in a producer-tagged
@@ -224,6 +227,58 @@ package body Guikit_Suite.Frame_Analysis is
             "the overlay panel's quad is emitted:" & Batch.Overlay_Vertex_Count'Image);
       end;
    end Test_Overlay_Drawn_Without_Text;
+
+   --  Two stacking levels in the overlay: the higher level's rectangle comes
+   --  after the lower level's glyph, so it covers it; without levels, all
+   --  rectangles come first.
+   procedure Test_Overlay_Levels (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      None    : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Panels  : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      No_Tri  : Guikit.Draw.Triangle_Command_Vectors.Vector;
+      No_Icon : Guikit.Draw.Icon_Command_Vectors.Vector;
+      Text    : Guikit.Draw.Text_Render_Result := (Status => Guikit.Draw.Text_Render_Success, others => <>);
+      Layout  : Guikit.Draw.Layout_Metrics;
+      Low     : constant Guikit.Draw.Render_Color := Guikit.Draw.Accent_Gold_Color;
+      High    : constant Guikit.Draw.Render_Color := Guikit.Draw.Accent_Blue_Color;
+      Ink     : constant Guikit.Draw.Render_Color := Guikit.Draw.Text_Color;
+      use type Guikit.Draw.Render_Color;
+
+      function Order return String is
+         Batch : constant Guikit.Vulkan.Submission_Batch :=
+           Guikit.Vulkan.Build_Submission
+             (Rectangles => None, Triangles => No_Tri, Icons => No_Icon, Overlay_Rectangles => Panels,
+              Layout => Layout, Theme => Guikit.Draw.Theme_Dark, Text => Text);
+         Result : String (1 .. Natural (Batch.Vertices.Length) / 6);
+      begin
+         for Q in Result'Range loop
+            declare
+               V : constant Guikit.Vulkan.Vertex := Batch.Vertices ((Q - 1) * 6 + 1);
+            begin
+               Result (Q) := (if V.Textured then 'g' elsif V.Color = High then 'H' elsif V.Color = Low then 'L'
+                              else '?');
+            end;
+         end loop;
+         return Result;
+      end Order;
+   begin
+      Layout.Width := 100;
+      Layout.Height := 100;
+      Panels.Append (Guikit.Draw.Rectangle_Command'(X => 10, Y => 10, Width => 50, Height => 50, Color => Low));
+      Panels.Append (Guikit.Draw.Rectangle_Command'(X => 20, Y => 20, Width => 50, Height => 50, Color => High));
+      Text.Overlay_Glyphs.Append
+        (Guikit.Draw.Glyph_Command'(X => 15.0, Y => 15.0, Width => 5.0, Height => 5.0, Color => Ink, others => <>));
+      Text.Overlay_Glyphs.Append
+        (Guikit.Draw.Glyph_Command'(X => 25.0, Y => 25.0, Width => 5.0, Height => 5.0, Color => Ink, others => <>));
+      Assert (Order = "LHgg", "one level: rectangles first, got " & Order);
+      Text.Overlay_Levels.Append (Guikit.Draw.Overlay_Level'(Rectangles => 1, Icons => 0, Glyphs => 1));
+      Assert (Order = "LgHg", "two levels, the rest the second, got " & Order);
+      Text.Overlay_Levels.Append (Guikit.Draw.Overlay_Level'(Rectangles => 2, Icons => 0, Glyphs => 1));
+      Assert (Order = "LgHg", "two levels, both given, got " & Order);
+      Text.Overlay_Levels.Clear;
+      Text.Overlay_Levels.Append (Guikit.Draw.Overlay_Level'(Rectangles => 0, Icons => 0, Glyphs => 2));
+      Assert (Order = "ggLH", "the glyphs below, got " & Order);
+   end Test_Overlay_Levels;
 
    procedure Test_Icon_Definitions_Come_From_The_Host (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

@@ -140,7 +140,9 @@ the domain data, computes geometry, resolves state colours, brings its catalogue
 of words and fits label text, and registers its own hit regions and accessibility nodes; the
 widgets only emit rectangles and text into the command vectors it passes in
 (`in out`). That boundary keeps the toolkit reusable and lets the host layer it
-however it likes (e.g. overlay vs. base layer).
+however it likes (e.g. overlay vs. base layer). The overlay can hold stacking
+levels (`Text_Render_Result.Overlay_Levels`), each drawn whole -- rectangles,
+icons, glyphs -- over the ones below it.
 
 ## Build
 
