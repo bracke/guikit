@@ -69,6 +69,19 @@ package body Guikit_Suite.Open_Requests is
               "the first Max_Pending kept, the rest dropped");
    end Test_Queue;
 
+   --  Text's bytes in hexadecimal, to tell spellings that print alike apart.
+   function Bytes (Text : String) return String;
+   function Bytes (Text : String) return String is
+      Digits_Of : constant String := "0123456789ABCDEF";
+      Result : Ada.Strings.Unbounded.Unbounded_String;
+   begin
+      for C of Text loop
+         Ada.Strings.Unbounded.Append
+           (Result, " " & Digits_Of (Character'Pos (C) / 16 + 1) & Digits_Of (Character'Pos (C) mod 16 + 1));
+      end loop;
+      return Ada.Strings.Unbounded.To_String (Result);
+   end Bytes;
+
    procedure Test_Host (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Accented : constant String :=
@@ -90,8 +103,17 @@ package body Guikit_Suite.Open_Requests is
             --  Taken once: the message would otherwise empty the queue
             --  before the comparison, in whichever order they are evaluated.
             Arrived : constant Requests.Path_Vectors.Vector := Requests.Take;
+            --  A file URL's path comes back decomposed, as macOS spells file
+            --  names; APFS takes either spelling for the same file.
+            Decomposed : constant String :=
+              "/tmp/" & Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode
+                ("cafe" & Wide_Wide_Character'Val (16#301#)) & " book.epub";
          begin
-            Assert (Arrived = Sent, "the file URLs arrive as their paths, in order: " & Paths (Arrived));
+            Assert (Natural (Arrived.Length) = 2
+                    and then (Arrived (1) = Accented or else Arrived (1) = Decomposed)
+                    and then Arrived (2) = "/tmp/second.epub",
+                    "the file URLs arrive as their paths, in order: " & Paths (Arrived)
+                    & (if Arrived.Is_Empty then "" else " (first:" & Bytes (Arrived (1)) & ")"));
          end;
       else
          Assert (not Requests.Install, "this host passes files to open on the command line");
