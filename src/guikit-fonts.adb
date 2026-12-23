@@ -48,12 +48,13 @@ package body Guikit.Fonts is
        Text_Fallback => Text_Fallback,
        Sample        => Sample));
 
-   function Named (Name : String; Primary : Boolean; Text_Fallback : Natural := 0) return Known_Font is
+   function Named (Name : String; Primary : Boolean; Text_Fallback : Natural := 0; Sample : Natural := 0)
+                   return Known_Font is
      ((Path          => To_Unbounded_String (Name),
        Where         => In_Font_Folders,
        Primary       => Primary,
        Text_Fallback => Text_Fallback,
-       Sample        => 0));
+       Sample        => Sample));
 
    --  Every known font, once. In primary order: the first that loads is the
    --  primary, so the monospace faces lead and the broad proportional ones
@@ -68,9 +69,12 @@ package body Guikit.Fonts is
    --  presentation forms when a face before them has those), then the Noto
    --  Sans faces of the Indic scripts from Devanagari to Malayalam and of
    --  Sinhala, Thai, Lao, Tibetan (Noto Serif), Myanmar, Khmer, Mongolian,
-   --  the scripts of Indonesia and the Philippines, Syriac and N'Ko, and
-   --  Windows' Nirmala UI, Leelawadee UI, Myanmar Text, Microsoft Himalaya,
-   --  Mongolian Baiti, Javanese Text and Estrangelo Edessa for those. A
+   --  the scripts of Indonesia and the Philippines, Syriac and N'Ko, the
+   --  Korean faces (Nanum Gothic, Un Dotum, Droid Sans Fallback, Apple SD
+   --  Gothic Neo, Malgun Gothic) after the CJK ones, so they answer for
+   --  Hangul and leave ideographs and kana to VL Gothic, and Windows'
+   --  Nirmala UI, Leelawadee UI, Myanmar Text, Microsoft Himalaya, Mongolian
+   --  Baiti, Javanese Text and Estrangelo Edessa for those. A
    --  missing font is simply skipped.
    Known_Fonts : constant array (Positive range <>) of Known_Font :=
      [At_Path ("/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf", Primary => True),
@@ -143,9 +147,13 @@ package body Guikit.Fonts is
       At_Path ("/usr/share/fonts/noto/NotoSansSyriac-Regular.ttf", False, 13, 16#712#),
       At_Path ("/usr/share/fonts/truetype/noto/NotoSansNKo-Regular.ttf", False, 13, 16#7CA#),
       At_Path ("/usr/share/fonts/noto/NotoSansNKo-Regular.ttf", False, 13, 16#7CA#),
+      At_Path ("/usr/share/fonts/truetype/nanum/NanumGothic.ttf", False, 13, 16#AC00#),
+      At_Path ("/usr/share/fonts/truetype/unfonts-core/UnDotum.ttf", False, 13, 16#AC00#),
+      At_Path ("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf", False, 13, 16#AC00#),
+      At_Path ("/System/Library/Fonts/AppleSDGothicNeo.ttc", False, 13, 16#AC00#),
       Named ("consola.ttf", Primary => True),
       Named ("Monaco.ttf", Primary => True),
-      Named ("malgun.ttf", Primary => True),
+      Named ("malgun.ttf", Primary => True, Text_Fallback => 13, Sample => 16#AC00#),
       Named ("seguiemj.ttf", Primary => True),
       Named ("segoeui.ttf", Primary => True, Text_Fallback => 8),
       Named ("arial.ttf", Primary => True, Text_Fallback => 9),
@@ -284,8 +292,9 @@ package body Guikit.Fonts is
       --  only thing keeping emoji off the screen.
       --  Liberation was refused too, without a reason given; it draws as
       --  FreeType draws it now, so it is not.
-      return Ada.Strings.Fixed.Index (Lower, "droidsansfallbackfull.ttf") > 0
-        or else Ada.Strings.Fixed.Index (Lower, "unifont.ttf") > 0;
+      --  Droid Sans Fallback was refused too; it draws (its Hangul is the
+      --  Korean face of a Linux host that has no other), so it is not.
+      return Ada.Strings.Fixed.Index (Lower, "unifont.ttf") > 0;
    end Is_Known_Unsupported_Renderer_Font;
 
    procedure Append_Unique
