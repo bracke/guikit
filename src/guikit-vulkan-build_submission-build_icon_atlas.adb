@@ -335,6 +335,10 @@ procedure Build_Icon_Atlas is
    begin
       loop
          Layout_Tiles (Cap, Atlas_W, Atlas_H, Fits);
+         --  Never shrink a frame carrying exact image tiles.
+         if not Fits and then not Visible.Is_Empty then
+            return;
+         end if;
          exit when Fits or else Cap <= Tile_Size;
          Cap := Natural'Max (Tile_Size, (Cap * 3) / 4);
       end loop;
@@ -440,6 +444,9 @@ begin
    end if;
 
    Size_Atlas;
+   if not Result.Icon_Atlas_Dirty then
+      return;
+   end if;
 
    --  The same atlas as the last one built is not rebuilt (no parsing, no
    --  copying pictures in), and a renderer that has it uploads nothing.

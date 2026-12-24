@@ -45,6 +45,9 @@ begin
       return False;
    end if;
 
+   if Renderer.Atlas_Transfers < Natural'Last then
+      Renderer.Atlas_Transfers := Renderer.Atlas_Transfers + 1;
+   end if;
    Renderer.Uploaded_Icon_Signature := Batch.Icon_Atlas_Signature;
    return True;
 exception

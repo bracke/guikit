@@ -1,3 +1,4 @@
+with Ada.Unchecked_Conversion;
 with Guikit.Errors;
 with Ada.Containers.Hashed_Maps;
 with Ada.Numerics.Elementary_Functions;
@@ -1010,9 +1011,61 @@ package body Guikit.Vulkan is
    end Offers_Extension;
 
    function Initialize
-     (Renderer : in out Vulkan_Renderer)
+     (Renderer : in out Vulkan_Renderer; Headless : Boolean)
       return Vulkan_Status
    is separate;
+
+   function Initialize (Renderer : in out Vulkan_Renderer) return Vulkan_Status is
+     (Initialize (Renderer, Headless => False));
+
+   function Atlas_Transfer_Count (Renderer : Vulkan_Renderer) return Natural is (Renderer.Atlas_Transfers);
+
+   function Initialize_Headless
+     (Renderer : in out Vulkan_Renderer; Width, Height : Positive) return Vulkan_Status
+   is
+      --  An optional extension entry point belongs to its enabled instance.
+      type Create_Function is access function
+        (Instance, Info, Allocator, Surface : System.Address) return Vk.Result_T with Convention => C;
+      function Resolve is new Ada.Unchecked_Conversion (System.Address, Create_Function);
+      Name : aliased Interfaces.C.char_array := Interfaces.C.To_C ("vkCreateHeadlessSurfaceEXT");
+      Create : Create_Function;
+      Info : aliased Vk.Headless_Surface_Create_Info_EXT_T :=
+        (s_Type => 1_000_256_000, p_Next => System.Null_Address, flags => 0);
+      Surface : aliased Vk.Surface_KHR_T := System.Null_Address;
+      Status : Vulkan_Status;
+   begin
+      Shutdown (Renderer);
+      if not Offers_Extension (System.Null_Address, "VK_EXT_headless_surface") then
+         Renderer.Last_Status := Vulkan_Surface_Unsupported;
+         return Renderer.Last_Status;
+      end if;
+      Status := Initialize (Renderer, Headless => True);
+      if Status /= Vulkan_Ready then
+         return Status;
+      end if;
+      Create := Resolve (Vk.Get_Instance_Proc_Addr (Renderer.Instance, Name (0)'Address));
+      if Create = null
+        or else Create (Renderer.Instance, Info'Address, System.Null_Address, Surface'Address) /= Vk.SUCCESS
+        or else Surface = System.Null_Address
+      then
+         Status := Vulkan_Surface_Create_Failed;
+      else
+         Renderer.Surface := Surface;
+         Renderer.Surface_Live := True;
+         Renderer.Init_Attempted := True;
+         Renderer.Surface_Attempted := True;
+         Status := Configure_Swapchain (Renderer, Width, Height);
+      end if;
+      if Status /= Vulkan_Swapchain_Ready then
+         Shutdown (Renderer);
+         Renderer.Last_Status := Status;
+      end if;
+      return Status;
+   exception
+      when others =>
+         Shutdown (Renderer);
+         raise;
+   end Initialize_Headless;
 
    procedure Shutdown
      (Renderer : in out Vulkan_Renderer) is separate;
@@ -1185,7 +1238,8 @@ package body Guikit.Vulkan is
       Overlay_Rectangles : Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Layout             : Guikit.Draw.Layout_Metrics;
       Theme              : Guikit.Draw.Theme_Kind;
-      Text               : Guikit.Draw.Text_Render_Result)
+      Text               : Guikit.Draw.Text_Render_Result;
+      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
       return Submission_Batch is separate;
 
    --  A frame was abandoned after its image was acquired: the acquire left

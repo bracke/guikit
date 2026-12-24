@@ -22,6 +22,7 @@ begin
    Renderer.Pending_Width_Value := 0;
    Renderer.Pending_Height_Value := 0;
    Renderer.Presented_Frames := 0;
+   Renderer.Atlas_Transfers := 0;
    Renderer.Skipped_Frames := 0;
    Renderer.Failed_Frames := 0;
    Renderer.Last_Vertex_Count := 0;

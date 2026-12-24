@@ -281,6 +281,26 @@ package Guikit.Draw is
       Theme : Theme_Kind := Theme_Dark)
       return Icon_Rgb;
 
+   --  A half-open rectangle in framebuffer pixels. An image may extend
+   --  outside the framebuffer on any side. An empty clip draws nothing.
+   type Image_Rectangle is record
+      X, Y          : Integer := 0;
+      Width, Height : Natural := 0;
+   end record;
+
+   --  Immutable, tightly packed top-down RGBA8 with straight alpha. The
+   --  full image maps to Destination. Clip and framebuffer bounds trim
+   --  that mapping without changing its scale. Reuse Pixels when moving
+   --  an image to retain its upload identity.
+   type Image_Quad is record
+      Pixels        : Guikit.Shared_Bytes.Bytes;
+      Width, Height : Positive;
+      Destination   : Image_Rectangle;
+      Clip          : Image_Rectangle;
+   end record;
+
+   package Image_Quad_Vectors is new Ada.Containers.Vectors (Positive, Image_Quad);
+
    type Icon_Command is record
       X          : Natural := 0;
       Y          : Natural := 0;
@@ -344,7 +364,10 @@ package Guikit.Draw is
       Role_Static_Text,
       Role_Text_Area,
       Role_Progress_Bar,
-      Role_Combo_Box);
+      Role_Combo_Box,
+      Role_Document,
+      Role_Link,
+      Role_Image);
 
    --  A region a frame shows, for the screen reader: its role, its rectangle
    --  in framebuffer pixels, its name and description, and its state.

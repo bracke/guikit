@@ -172,3 +172,34 @@ Vulkan/GLFW crates resolve from the Alire index.
 ## License
 
 MIT OR Apache-2.0 WITH LLVM-exception.
+
+### Clipped image quads
+
+Pass `Guikit.Draw.Image_Quad_Vectors.Vector` as Images to Vulkan.Build_Submission.
+Each source is shared immutable top-down straight RGBA8, up to 2048 by 2048.
+Destination and Clip are half-open framebuffer rectangles. Signed origins allow
+offscreen panning. A zero clip draws nothing. Images draw above body rectangles
+and triangles, behind controls, glyphs and overlays. Keep the same Shared_Bytes
+object when only placement changes. The atlas signature excludes the destination
+and clip, so panning with the same set of images reuses the upload.
+
+The exact-image path uses the bounded icon texture, nearest sampling and the
+existing in-flight fence before texture replacement. The 32 MiB atlas limit
+includes shelf padding and ordinary icons. Staging is bounded separately to
+32 MiB. Check the returned Images field. No_Images includes wholly clipped
+frames. Image_Ready means that all visible quads fit at full source resolution.
+Invalid_Image and Image_Budget_Exceeded return an empty submission. Reduce the
+visible working set after exhaustion. An upload failure on a frame requiring
+images fails presentation. Ordinary icon-only frames retain their fallback.
+
+Accessibility nodes can identify document containers, links and images with
+Role_Document, Role_Link and Role_Image. Use ordered Role_Static_Text children
+for reading content and a meaningful alternative for an image.
+
+For display-independent tests on drivers offering VK_EXT_headless_surface,
+Initialize_Headless creates a device, surface and swapchain without GLFW. Use
+Set_Readback_Enabled, Present_Frame, Settle_Readback and Readback_Pixel to
+check the rendered pixels. Atlas_Transfer_Count counts staging operations
+for the image and icon texture during the device lifetime. Shutdown releases
+the surface and resets the count. Window creation and input still require
+separate testing.

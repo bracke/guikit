@@ -1,11 +1,15 @@
 separate (Guikit.Vulkan)
 function Initialize
-  (Renderer : in out Vulkan_Renderer)
+  (Renderer : in out Vulkan_Renderer; Headless : Boolean)
    return Vulkan_Status
 is
-   Extension_Count : Interfaces.Unsigned_32 := 0;
+   Surface_Name : aliased Interfaces.C.char_array := Interfaces.C.To_C ("VK_KHR_surface");
+   Headless_Name : aliased Interfaces.C.char_array := Interfaces.C.To_C ("VK_EXT_headless_surface");
+   Offscreen : aliased Address_Array (1 .. 2) :=
+     [Surface_Name (0)'Address, Headless_Name (0)'Address];
+   Extension_Count : Interfaces.Unsigned_32 := (if Headless then 2 else 0);
    Extension_Names : constant System.Address :=
-     Glfw.Windows.Vulkan.Required_Instance_Extensions (Extension_Count);
+     (if Headless then Offscreen'Address else Glfw.Windows.Vulkan.Required_Instance_Extensions (Extension_Count));
 
    Instance_Handle : aliased Vk.Instance_T := System.Null_Address;
    Instance_Result : Vk.Result_T;

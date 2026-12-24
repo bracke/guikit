@@ -6,7 +6,8 @@ function Build_Submission
    Overlay_Rectangles : Guikit.Draw.Rectangle_Command_Vectors.Vector;
    Layout             : Guikit.Draw.Layout_Metrics;
    Theme              : Guikit.Draw.Theme_Kind;
-   Text               : Guikit.Draw.Text_Render_Result)
+   Text               : Guikit.Draw.Text_Render_Result;
+   Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
    return Submission_Batch
 is
    --  A glyph's texture coordinates from its pixel rectangle and the atlas
@@ -133,11 +134,58 @@ is
             Texture  => Texture_None));
    end Append_Triangle;
 
-   --  The icons to draw, plus the colour glyphs the text layer could not draw
-   --  as glyphs. An emoji is a picture, so it arrives here rather than in the
-   --  glyph quads, and from this point on it is an icon like any other.
-   All_Icons : constant Guikit.Draw.Icon_Command_Vectors.Vector :=
-     (if Text.Colour_Icons.Is_Empty then Icons else Icons & Text.Colour_Icons);
+   --  The visible image tiles precede ordinary icons. Texture placement
+   --  depends on pixel identity and extent alone, independent of clipping.
+   All_Icons : Guikit.Draw.Icon_Command_Vectors.Vector;
+   subtype Wide is Long_Long_Integer;
+   type Mapping is record
+      Left, Top, Right, Bottom : Wide;
+      Target : Guikit.Draw.Image_Rectangle;
+   end record;
+   package Mappings is new Ada.Containers.Vectors (Positive, Mapping);
+   Visible : Mappings.Vector;
+
+   procedure Prepare_Images is
+      Bytes : Natural := 0;
+   begin
+      for Image of Images loop
+         declare
+            D : Guikit.Draw.Image_Rectangle renames Image.Destination;
+            C : Guikit.Draw.Image_Rectangle renames Image.Clip;
+            L : constant Wide := Wide'Max (0, Wide'Max (Wide (D.X), Wide (C.X)));
+            T : constant Wide := Wide'Max (0, Wide'Max (Wide (D.Y), Wide (C.Y)));
+            R : constant Wide := Wide'Min (Wide (Layout.Width), Wide'Min
+              (Wide (D.X) + Wide (D.Width), Wide (C.X) + Wide (C.Width)));
+            B : constant Wide := Wide'Min (Wide (Layout.Height), Wide'Min
+              (Wide (D.Y) + Wide (D.Height), Wide (C.Y) + Wide (C.Height)));
+         begin
+            if Image.Width > Max_Overlay_Tile or else Image.Height > Max_Overlay_Tile
+              or else Image.Pixels.Length /= Image.Width * Image.Height * 4
+            then
+               Result.Images := Invalid_Image;
+               return;
+            elsif L < R and then T < B then
+               if Visible.Last_Index >= Max_Icon_Atlas_Tiles
+                 or else Image.Pixels.Length > Max_Icon_Atlas_Bytes - Bytes
+               then
+                  Result.Images := Image_Budget_Exceeded;
+                  return;
+               end if;
+               Bytes := Bytes + Image.Pixels.Length;
+               Visible.Append (Mapping'(L, T, R, B, D));
+               All_Icons.Append
+                 (Guikit.Draw.Icon_Command'
+                    (Size => Image.Width, Thumbnail_Width => Image.Width, Thumbnail_Height => Image.Height,
+                     Thumbnail_Pixels => Image.Pixels, others => <>));
+            end if;
+         end;
+      end loop;
+      if not Visible.Is_Empty then
+         Result.Images := Image_Ready;
+      end if;
+      All_Icons.Append (Icons);
+      All_Icons.Append (Text.Colour_Icons);
+   end Prepare_Images;
 
    --  Atlas tile placement, filled by Build_Icon_Atlas and read by the main
    --  and overlay icon vertex passes. Indexed by tile, not by icon: icons
@@ -233,6 +281,25 @@ is
       end loop;
    end Emit_Triangles;
 
+   procedure Emit_Image (Index : Positive; Tile : Icon_Tile_Rect) is
+      M : constant Mapping := Visible.Element (Index);
+      D : Guikit.Draw.Image_Rectangle renames M.Target;
+      function U (X : Wide) return Float is
+        (Float ((Long_Float (Tile.X) + Long_Float (X - Wide (D.X)) * Long_Float (Tile.W) / Long_Float (D.Width))
+                / Long_Float (Result.Icon_Atlas_Width)));
+      function V (Y : Wide) return Float is
+        (Float ((Long_Float (Tile.Y) + Long_Float (Y - Wide (D.Y)) * Long_Float (Tile.H) / Long_Float (D.Height))
+                / Long_Float (Result.Icon_Atlas_Height)));
+   begin
+      if Natural (Result.Vertices.Length) > Max_Batch_Vertices - 6 then
+         Result.Images := Image_Budget_Exceeded;
+         return;
+      end if;
+      Append_Quad
+        (Float (M.Left), Float (M.Top), Float (M.Right - M.Left), Float (M.Bottom - M.Top),
+         U (M.Left), V (M.Top), U (M.Right), V (M.Bottom), Guikit.Draw.Icon_Document_Color, True, Texture_Icon_Atlas);
+   end Emit_Image;
+
    --  One atlas icon as a quad textured with its tile; Atlas_Icon is its
    --  1-based place among the atlas icons, which picks the tile.
    procedure Emit_Atlas_Icon
@@ -255,7 +322,10 @@ is
          else Icon.Clip_Bottom - Icon.Y);
       Kept    : constant Float := (if Full_H = 0 then 0.0 else Float (Draw_H) / Float (Full_H));
    begin
-      if Draw_H = 0 then
+      if Atlas_Icon <= Visible.Last_Index then
+         Emit_Image (Atlas_Icon, Tile);
+         return;
+      elsif Draw_H = 0 then
          return;
       end if;
       Append_Quad
@@ -356,13 +426,23 @@ is
       end loop;
    end Emit_Glyphs;
 begin
+   Prepare_Images;
+   if Result.Images in Invalid_Image | Image_Budget_Exceeded then
+      return (Images => Result.Images, others => <>);
+   end if;
    Describe_Textures;
+   if not Visible.Is_Empty and then not Result.Icon_Atlas_Dirty then
+      return (Images => Image_Budget_Exceeded, others => <>);
+   end if;
 
    --  The main layer, back to front: rectangles, triangles, icons, glyphs.
    Emit_Rectangles (Rectangles, Result.Rectangle_Vertex_Count);
    Emit_Triangles;
    if Result.Icon_Atlas_Dirty then
       Emit_Main_Icons;
+      if Result.Images = Image_Budget_Exceeded then
+         return (Images => Image_Budget_Exceeded, others => <>);
+      end if;
    end if;
 
    --  Glyphs only when the text was built: a failed build's glyphs index

@@ -66,7 +66,13 @@ package Guikit.Vulkan is
      (Index_Type   => Positive,
       Element_Type => Vertex);
 
+   --  An image frame is all or nothing. Image_Ready means all visible
+   --  images fit without resampling the source texture. On either failure
+   --  no partial batch is returned and Present refuses the frame.
+   type Image_Status is (No_Images, Image_Ready, Invalid_Image, Image_Budget_Exceeded);
+
    type Submission_Batch is record
+      Images                 : Image_Status := No_Images;
       Vertices               : Vertex_Vectors.Vector;
       Palette_Theme          : Guikit.Draw.Theme_Kind := Guikit.Draw.Theme_Dark;
       Rectangle_Vertex_Count : Natural := 0;
@@ -235,6 +241,23 @@ package Guikit.Vulkan is
      (Renderer : Vulkan_Renderer)
       return Interfaces.Unsigned_32;
 
+   --  Successful icon and image atlas transfers staged since initialization.
+   --  Reusing a resident texture does not increase this count.
+   --  @param Renderer Renderer to inspect.
+   --  @return Number of transfers, saturating at Natural'Last.
+   function Atlas_Transfer_Count (Renderer : Vulkan_Renderer) return Natural;
+
+   --  Initialize a device and a VK_EXT_headless_surface swapchain without GLFW.
+   --  Use Present_Frame and Shutdown as for a window. An unavailable extension
+   --  returns Vulkan_Surface_Unsupported. Creation and presentation failures
+   --  remain distinct from that result.
+   --  @param Renderer Renderer to initialize or replace.
+   --  @param Width Surface width in pixels.
+   --  @param Height Surface height in pixels.
+   --  @return Vulkan_Swapchain_Ready or a failure status.
+   function Initialize_Headless
+     (Renderer : in out Vulkan_Renderer; Width, Height : Positive) return Vulkan_Status;
+
    --  Create a Vulkan window surface for Renderer.
    --
    --  @param Renderer Renderer with a live Vulkan instance.
@@ -340,6 +363,10 @@ package Guikit.Vulkan is
    --  @param Layout Frame layout geometry used to normalize coordinates.
    --  @param Theme Palette theme recorded on the batch for downstream color.
    --  @param Text Text render result containing glyph commands.
+   --  @param Images Quads behind chrome icons and text, above body rectangles.
+   --    Each source is at most 2048 pixels per side. Visible sources share
+   --    a 32 MiB RGBA atlas and equally bounded staging with icons. Inspect
+   --    the returned Images status before accepting an image frame.
    --  @return Submission batch containing quad vertices.
    function Build_Submission
      (Rectangles         : Guikit.Draw.Rectangle_Command_Vectors.Vector;
@@ -348,7 +375,8 @@ package Guikit.Vulkan is
       Overlay_Rectangles : Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Layout             : Guikit.Draw.Layout_Metrics;
       Theme              : Guikit.Draw.Theme_Kind;
-      Text               : Guikit.Draw.Text_Render_Result)
+      Text               : Guikit.Draw.Text_Render_Result;
+      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
       return Submission_Batch;
 
    --  Enable or disable framebuffer readback diagnostics.
@@ -565,6 +593,7 @@ private
       Uploaded_Vertices_Valid : Boolean := False;
       --  The last frame's icon atlas upload failed, so its icons were not
       --  drawn (Renderer_Diagnostics.Icon_Atlas_Upload_Failed).
+      Atlas_Transfers : Natural := 0;
       Icon_Atlas_Failed       : Boolean := False;
       --  The text atlas version and icon atlas signature this renderer's
       --  textures hold, cleared when a present fails.

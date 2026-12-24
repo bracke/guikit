@@ -49,7 +49,9 @@ is
    --  (skipped, or the swapchain is to be made again at the batch's size).
    function Ready_To_Draw return Boolean is
    begin
-      if not Renderer.Device_Live or else not Renderer.Surface_Live then
+      if Batch.Images in Invalid_Image | Image_Budget_Exceeded then
+         Renderer.Last_Status := Vulkan_Atlas_Texture_Create_Failed;
+      elsif not Renderer.Device_Live or else not Renderer.Surface_Live then
          Renderer.Last_Status := Vulkan_Present_Skipped;
       elsif not Renderer.Swapchain_Configured
         or else not Renderer.Swapchain_Live
@@ -109,6 +111,10 @@ is
       --  changed, not only when text shares the frame.
       Renderer.Icon_Atlas_Failed :=
         Batch.Icon_Atlas_Dirty and then not Upload_Icon_Atlas (Renderer, Batch);
+      if Renderer.Icon_Atlas_Failed and then Batch.Images = Image_Ready then
+         Renderer.Last_Status := Vulkan_Atlas_Texture_Create_Failed;
+         return False;
+      end if;
 
       --  Icons are drawn only from the atlas this frame uploaded or kept:
       --  not after a failed upload (a texture left from an earlier frame

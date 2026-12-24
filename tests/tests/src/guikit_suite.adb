@@ -1,3 +1,4 @@
+with Guikit_Suite.Images;
 with Guikit_Suite.Widgets;
 with Guikit_Suite.Layout;
 with Guikit_Suite.Utf8;
@@ -29,6 +30,7 @@ package body Guikit_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test (Guikit_Suite.Widgets.Suite);
+      Result.Add_Test (Guikit_Suite.Images.Suite);
       Result.Add_Test (Guikit_Suite.Layout.Suite);
       Result.Add_Test (Guikit_Suite.Utf8.Suite);
       Result.Add_Test (Guikit_Suite.Input.Suite);
