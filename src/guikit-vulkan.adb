@@ -232,20 +232,67 @@ package body Guikit.Vulkan is
       end if;
    end Free_Memory;
 
-   --  Allocate Info's memory on Device, counted in Guikit.Device_Memory:
+   --  What VK_EXT_memory_budget reports, read through
+   --  vkGetPhysicalDeviceMemoryProperties2: the memory properties as words
+   --  of eight bytes (the heap count in the high half of word 32, each heap
+   --  two words from word 33) and, chained to them, each heap's budget and
+   --  what the process uses of it.
+   Properties_2_Type : constant := 1_000_059_006;
+   Budget_Type       : constant := 1_000_237_000;
+   type Heap_Amounts is array (0 .. 15) of Interfaces.Unsigned_64 with Convention => C;
+   type Property_Words is array (0 .. 64) of Interfaces.Unsigned_64 with Convention => C;
+   type Budget_Properties is record
+      S_Type : Interfaces.Unsigned_32 := Budget_Type;
+      P_Next : System.Address := System.Null_Address;
+      Budget : Heap_Amounts := [others => 0];
+      Usage  : Heap_Amounts := [others => 0];
+   end record with Convention => C;
+   type Memory_Properties_2 is record
+      S_Type     : Interfaces.Unsigned_32 := Properties_2_Type;
+      P_Next     : System.Address := System.Null_Address;
+      Properties : Property_Words := [others => 0];
+   end record with Convention => C;
+
+   --  Tell Guikit.Device_Memory what the driver says the process uses of
+   --  Renderer's device, when it says.
+   procedure Note_Driver_Usage (Renderer : Vulkan_Renderer) is
+      Budget     : aliased Budget_Properties;
+      Properties : aliased Memory_Properties_2;
+      Heaps      : Natural;
+      Total      : Interfaces.Unsigned_64 := 0;
+   begin
+      if not Renderer.Memory_Budget or else Renderer.Physical_Device = System.Null_Address then
+         return;
+      end if;
+      Properties.P_Next := Budget'Address;
+      Vk.Get_Physical_Device_Memory_Properties2 (Renderer.Physical_Device, Properties'Address);
+      Heaps := Natural'Min (Natural (Interfaces.Shift_Right (Properties.Properties (32), 32)), Heap_Amounts'Length);
+      for Heap in 0 .. Heaps - 1 loop
+         Total := (if Budget.Usage (Heap) <= Interfaces.Unsigned_64'Last - Total
+                   then Total + Budget.Usage (Heap) else Interfaces.Unsigned_64'Last);
+      end loop;
+      if Heaps > 0 then
+         Guikit.Device_Memory.Note_Usage (Total);
+      end if;
+   end Note_Driver_Usage;
+
+   --  Allocate Info's memory on Renderer's device, counted in
+   --  Guikit.Device_Memory with what the driver reports the process using:
    --  ERROR_OUT_OF_DEVICE_MEMORY, allocating nothing, when its limit leaves
    --  no room for the block. Memory is null unless the result is SUCCESS.
    function Allocate_Counted
-     (Device : Vk.Device_T;
-      Info   : Vk.Memory_Allocate_Info_T;
-      Memory : out System.Address)
+     (Renderer : Vulkan_Renderer;
+      Info     : Vk.Memory_Allocate_Info_T;
+      Memory   : out System.Address)
       return Vk.Result_T
    is
+      Device  : constant Vk.Device_T := Renderer.Device;
       Request : aliased constant Vk.Memory_Allocate_Info_T := Info;
       Handle  : aliased System.Address := System.Null_Address;
       Result  : Vk.Result_T;
    begin
       Memory := System.Null_Address;
+      Note_Driver_Usage (Renderer);
       if not Guikit.Device_Memory.Reserve (Request.allocation_Size) then
          return Vk.ERROR_OUT_OF_DEVICE_MEMORY;
       end if;
@@ -1008,6 +1055,7 @@ package body Guikit.Vulkan is
    --  subset extension must have it enabled.
    Portability_Enumeration : constant String := "VK_KHR_portability_enumeration";
    Portability_Subset      : constant String := "VK_KHR_portability_subset";
+   Memory_Budget_Extension : constant String := "VK_EXT_memory_budget";
    Create_Enumerate_Portability : constant Vk.Instance_Create_Flags_T := 16#0000_0001#;
 
    type Extension_Property_Array is array (Positive range <>) of aliased Vk.Extension_Properties_T

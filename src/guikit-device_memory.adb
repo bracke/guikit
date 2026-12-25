@@ -14,7 +14,10 @@ package body Guikit.Device_Memory is
       procedure Set_Limit (Bytes : Amount);
       function Limit return Amount;
       function Used return Amount;
+      function Driver_Extra return Amount;
+      procedure Note_Usage (Bytes : Amount);
       function Blocks return Natural;
+      procedure Hold (Handle : System.Address; Bytes : Amount);
       procedure Reserve (Bytes : Amount; Done : out Boolean);
       procedure Cancel (Bytes : Amount);
       procedure Record_Block (Handle : System.Address; Bytes : Amount);
@@ -22,6 +25,7 @@ package body Guikit.Device_Memory is
    private
       Ceiling  : Amount := Unbounded;
       Held     : Amount := 0;
+      Extra    : Amount := 0;
       Count    : Natural := 0;
       Recorded : Block_Array;
    end Counter;
@@ -37,11 +41,19 @@ package body Guikit.Device_Memory is
 
       function Used return Amount is (Held);
 
+      function Driver_Extra return Amount is (Extra);
+
+      procedure Note_Usage (Bytes : Amount) is
+      begin
+         Extra := (if Bytes > Held then Bytes - Held else 0);
+      end Note_Usage;
+
       function Blocks return Natural is (Count);
 
       procedure Reserve (Bytes : Amount; Done : out Boolean) is
       begin
-         Done := Count < Max_Blocks and then Held <= Ceiling and then Bytes <= Ceiling - Held;
+         Done := Count < Max_Blocks and then Held <= Ceiling and then Extra <= Ceiling - Held
+           and then Bytes <= Ceiling - Held - Extra;
          if Done then
             Held := Held + Bytes;
             Count := Count + 1;
@@ -67,6 +79,17 @@ package body Guikit.Device_Memory is
             end if;
          end loop;
       end Record_Block;
+
+      procedure Hold (Handle : System.Address; Bytes : Amount) is
+      begin
+         if Count = Max_Blocks then
+            return;
+         end if;
+         --  A null handle is given straight back by Record_Block.
+         Held := (if Bytes <= Amount'Last - Held then Held + Bytes else Amount'Last);
+         Count := Count + 1;
+         Record_Block (Handle, Bytes);
+      end Hold;
 
       procedure Release (Handle : System.Address) is
       begin
@@ -94,6 +117,18 @@ package body Guikit.Device_Memory is
    function Used return Amount is (Counter.Used);
 
    function Blocks return Natural is (Counter.Blocks);
+
+   function Driver_Extra return Amount is (Counter.Driver_Extra);
+
+   procedure Note_Usage (Bytes : Amount) is
+   begin
+      Counter.Note_Usage (Bytes);
+   end Note_Usage;
+
+   procedure Hold (Handle : System.Address; Bytes : Amount) is
+   begin
+      Counter.Hold (Handle, Bytes);
+   end Hold;
 
    function Reserve (Bytes : Amount) return Boolean is
       Done : Boolean;

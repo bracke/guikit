@@ -21,6 +21,7 @@ package body Guikit_Suite.Device_Memory is
 
    procedure Test_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Blocks (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Driver (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding function Name (T : Device_Memory_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -34,6 +35,8 @@ package body Guikit_Suite.Device_Memory is
         (T, Test_Limit'Access, "blocks are reserved within the limit, recorded and given back");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Blocks'Access, "no more than Max_Blocks are held at once");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Driver'Access, "what the driver holds and reports counts against the limit");
    end Register_Tests;
 
    --  A handle no driver gave out, for block N.
@@ -101,6 +104,9 @@ package body Guikit_Suite.Device_Memory is
          Memory.Record_Block (Handle (Taken), 1);
       end loop;
       Assert (not Memory.Reserve (1), "a block past Max_Blocks is refused");
+      Memory.Hold (Handle (Taken + 1), 5);
+      Assert (Memory.Blocks = Memory.Max_Blocks and then Memory.Used = Start + Memory.Amount (Taken),
+              "nor is one the driver gave counted past them");
       Memory.Release (Handle (Taken));
       Assert (Memory.Reserve (1), "releasing one makes room for another");
       Memory.Record_Block (Handle (Taken), 1);
@@ -109,6 +115,37 @@ package body Guikit_Suite.Device_Memory is
       end loop;
       Assert (Memory.Used = Start and then Memory.Blocks = Memory.Max_Blocks - Taken, "every block is given back");
    end Test_Blocks;
+
+   procedure Test_Driver (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Start : constant Memory.Amount := Memory.Used;
+      Count : constant Natural := Memory.Blocks;
+   begin
+      Memory.Set_Limit (Start + 1_000);
+      Memory.Hold (Handle (1), 1_500);
+      Assert (Memory.Used = Start + 1_500 and then Memory.Blocks = Count + 1,
+              "what the driver gave is held past the limit");
+      Assert (not Memory.Reserve (1), "and leaves the next reservation no room");
+      Memory.Hold (System.Null_Address, 10);
+      Assert (Memory.Used = Start + 1_500, "a null handle holds nothing");
+      Memory.Release (Handle (1));
+      Assert (Memory.Used = Start and then Memory.Blocks = Count, "released, it is given back");
+
+      Assert (Memory.Driver_Extra = 0, "nothing extra until the driver reports");
+      Memory.Note_Usage (Start + 700);
+      Assert (Memory.Driver_Extra = 700, "what the driver reports past the count is extra");
+      Assert (not Memory.Reserve (301) and then Memory.Reserve (300), "the extra counts against the limit");
+      Memory.Cancel (300);
+      Assert (Memory.Driver_Extra = 700, "a cancelled block leaves the report as it was");
+      Memory.Note_Usage (Start + 1_200);
+      Assert (not Memory.Reserve (1), "a report past the limit leaves no room");
+      Memory.Note_Usage (Start);
+      Assert (Memory.Driver_Extra = 0, "a report of no more than the count is no extra");
+      Assert (Memory.Reserve (1_000), "and the whole limit is there again");
+      Memory.Cancel (1_000);
+      Memory.Note_Usage (0);
+      Memory.Set_Limit (Memory.Unbounded);
+   end Test_Driver;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;

@@ -72,6 +72,15 @@ is
    --  handles.
    procedure Forget_Handles is
    begin
+      --  Gone with the device: no longer counted either.
+      Guikit.Device_Memory.Release (Renderer.Swapchain);
+      Guikit.Device_Memory.Release (Renderer.Vertex_Memory);
+      Guikit.Device_Memory.Release (Renderer.Readback_Memory);
+      Guikit.Device_Memory.Release (Renderer.Color_MSAA_Memory);
+      for Texture of Renderer.Atlases loop
+         Guikit.Device_Memory.Release (Texture.Memory);
+         Guikit.Device_Memory.Release (Texture.Staging_Memory);
+      end loop;
       Renderer.Image_Available := System.Null_Address;
       Renderer.Render_Finished := [others => System.Null_Address];
       Renderer.In_Flight := System.Null_Address;
@@ -134,6 +143,7 @@ begin
       Destroy_Sync_Objects (Renderer);
 
       if Renderer.Swapchain_Live and then not Keep_Swapchain then
+         Guikit.Device_Memory.Release (Renderer.Swapchain);
          Vk.Destroy_Swapchain_KHR
            (device      => Renderer.Device,
             swapchain   => Renderer.Swapchain,

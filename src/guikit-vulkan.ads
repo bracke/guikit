@@ -566,6 +566,9 @@ private
    type Vulkan_Renderer is record
       Instance              : Vk.Instance_T := System.Null_Address;
       Physical_Device       : Vk.Physical_Device_T := System.Null_Address;
+      --  Whether the device reports what the process uses of its memory
+      --  (VK_EXT_memory_budget), checked before each allocation.
+      Memory_Budget         : Boolean := False;
       Device                : Vk.Device_T := System.Null_Address;
       Graphics_Queue        : Vk.Queue_T := System.Null_Address;
       Surface               : Vk.Surface_KHR_T := System.Null_Address;

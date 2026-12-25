@@ -165,9 +165,13 @@ begin
         Interfaces.C.To_C ("VK_KHR_swapchain");
       Subset_Extension    : aliased Interfaces.C.char_array := Interfaces.C.To_C (Portability_Subset);
       Subset              : constant Boolean := Offers_Extension (Physical, Portability_Subset);
-      Extension_Names     : aliased Address_Array (1 .. 2) :=
+      Budget_Extension    : aliased Interfaces.C.char_array := Interfaces.C.To_C (Memory_Budget_Extension);
+      Budget              : constant Boolean := Offers_Extension (Physical, Memory_Budget_Extension);
+      Extension_Names     : aliased Address_Array (1 .. 3) :=
         [Swapchain_Extension (Swapchain_Extension'First)'Address,
-         Subset_Extension (Subset_Extension'First)'Address];
+         (if Subset then Subset_Extension (Subset_Extension'First)'Address
+          else Budget_Extension (Budget_Extension'First)'Address),
+         Budget_Extension (Budget_Extension'First)'Address];
       Queue_Family        : constant Interfaces.Unsigned_32 :=
         Choose_Graphics_Queue_Family (Physical);
       Priority          : aliased Interfaces.C.C_float := 1.0;
@@ -186,7 +190,7 @@ begin
          p_Queue_Create_Infos     => Queue_Create_Info'Address,
          enabled_Layer_Count      => 0,
          pp_Enabled_Layer_Names   => System.Null_Address,
-         enabled_Extension_Count  => (if Subset then 2 else 1),
+         enabled_Extension_Count  => 1 + Boolean'Pos (Subset) + Boolean'Pos (Budget),
          pp_Enabled_Extension_Names => Extension_Names'Address,
          p_Enabled_Features       => System.Null_Address);
       Device_Handle     : aliased Vk.Device_T := System.Null_Address;
@@ -209,6 +213,7 @@ begin
       end if;
 
       Renderer.Physical_Device := Physical;
+      Renderer.Memory_Budget := Budget;
       Renderer.Device := Device_Handle;
       Renderer.Queue_Family_Index := Queue_Family;
       Vk.Get_Device_Queue

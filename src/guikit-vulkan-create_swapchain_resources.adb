@@ -17,6 +17,7 @@ is
    procedure Retire_Old_Swapchain is
    begin
       if Old_Swapchain /= System.Null_Address then
+         Guikit.Device_Memory.Release (Old_Swapchain);
          Vk.Destroy_Swapchain_KHR
            (device      => Renderer.Device,
             swapchain   => Old_Swapchain,
@@ -201,6 +202,12 @@ is
       for Index in 1 .. Natural (Renderer.Swapchain_Image_Count) loop
          Renderer.Swapchain_Images (Index) := Images (Index);
       end loop;
+      --  The driver made the images: held at four bytes a pixel each,
+      --  never refused, so they leave the next allocation less room.
+      Guikit.Device_Memory.Hold
+        (Renderer.Swapchain,
+         Interfaces.Unsigned_64 (Renderer.Swapchain_Image_Count) * Interfaces.Unsigned_64 (Renderer.Frame_Width_Value)
+         * Interfaces.Unsigned_64 (Renderer.Frame_Height_Value) * 4);
       return Vulkan_Swapchain_Ready;
    end Fetch_Images;
 

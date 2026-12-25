@@ -38,6 +38,7 @@ begin
       Vk.Destroy_Instance (instance => Renderer.Instance, p_Allocator => System.Null_Address);
       Renderer.Instance := System.Null_Address;
       Renderer.Physical_Device := System.Null_Address;
+      Renderer.Memory_Budget := False;
       Renderer.Instance_Live := False;
    end if;
    Renderer.Chosen_Device_Name := Ada.Strings.Unbounded.Null_Unbounded_String;

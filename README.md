@@ -82,7 +82,9 @@ applications; the `launcher` app is its second consumer.
   (atlases, vertex, readback and multisample buffers), counted across every
   renderer in the process and kept within a limit the application sets
   (`Set_Limit`): past it an allocation fails as `ERROR_OUT_OF_DEVICE_MEMORY`.
-  Unbounded until set. Memory the driver takes for itself is not seen.
+  Unbounded until set. Swapchain images are held at four bytes a pixel, and
+  where the driver reports what the process uses (`VK_EXT_memory_budget`)
+  what it took for itself counts too.
 - **`Guikit.Error_Log`** — an application's own error log: timestamped lines
   and exceptions appended to `Folder/App/App.log` (the folder is the app's
   choice, e.g. `Hostkit.Fs.Log_Directory`), made on the first write, moved

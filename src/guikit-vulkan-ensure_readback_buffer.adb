@@ -71,7 +71,7 @@ begin
       allocation_Size   => Requirements.size,
       memory_Type_Index => Memory_Type);
    Result :=
-     Allocate_Counted (Renderer.Device, Allocate_Info, Memory_Handle);
+     Allocate_Counted (Renderer, Allocate_Info, Memory_Handle);
 
    if Result /= Vk.SUCCESS or else Memory_Handle = System.Null_Address then
       Vk.Destroy_Buffer (Renderer.Device, Buffer_Handle, System.Null_Address);
