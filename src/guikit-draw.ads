@@ -423,6 +423,19 @@ package Guikit.Draw is
    --  none) and a selected run [Selection_First, Selection_Last) (empty:
    --  none); a heading's level (1 outermost, 0 none); and the value a
    --  setting shows.
+   --  A line a node's text is laid out in: the character it starts at, and
+   --  where it is drawn, as a node's X, Y, Width and Height are.
+   type Accessibility_Line is record
+      First  : Natural := 0;
+      X, Y   : Integer := 0;
+      Width  : Natural := 0;
+      Height : Natural := 0;
+   end record;
+
+   package Accessibility_Line_Vectors is new Ada.Containers.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Accessibility_Line);
+
    type Accessibility_Detail is record
       Has_Content     : Boolean := False;
       Content         : UString;
@@ -431,6 +444,9 @@ package Guikit.Draw is
       Selection_Last  : Natural := 0;
       Level           : Natural := 0;
       Value           : UString;
+      --  The lines Content is laid out in, in order; none: one line, drawn
+      --  where the node is.
+      Lines           : Accessibility_Line_Vectors.Vector;
    end record;
 
    package Accessibility_Detail_Vectors is new Ada.Containers.Vectors

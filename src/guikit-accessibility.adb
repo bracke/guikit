@@ -1,3 +1,5 @@
+with A11y.Text_Lines;
+
 package body Guikit.Accessibility is
 
    use type A11y.Roles.Role;
@@ -78,6 +80,22 @@ package body Guikit.Accessibility is
             | Guikit.Draw.Role_Status | Guikit.Draw.Role_Heading | Guikit.Draw.Role_Progress_Bar
             | Guikit.Draw.Role_Combo_Box | Guikit.Draw.Role_Link | Guikit.Draw.Role_Image);
 
+   function Lines_Of (Lines : Guikit.Draw.Accessibility_Line_Vectors.Vector)
+     return A11y.Text_Lines.Line_Vectors.Vector
+   is
+      Result : A11y.Text_Lines.Line_Vectors.Vector;
+   begin
+      for L of Lines loop
+         Result.Append
+           (A11y.Text_Lines.Line'
+              (First  => L.First,
+               Bounds => (Origin => (X => A11y.Geometry.Coordinate (L.X), Y => A11y.Geometry.Coordinate (L.Y)),
+                          Extent => (Width => A11y.Geometry.Length (L.Width),
+                                     Height => A11y.Geometry.Length (L.Height)))));
+      end loop;
+      return Result;
+   end Lines_Of;
+
    function Tree_Of (Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector) return A11y.Hosts.Tree is
      (Tree_Of (Nodes, Guikit.Draw.Accessibility_Detail_Vectors.Empty_Vector));
 
@@ -110,7 +128,8 @@ package body Guikit.Accessibility is
                   Selection_First => More.Selection_First,
                   Selection_Last  => More.Selection_Last,
                   Level       => More.Level,
-                  Value       => More.Value));
+                  Value       => More.Value,
+                  Lines       => Lines_Of (More.Lines)));
          end;
       end loop;
       Result := A11y.Hosts.Nested (Flat);

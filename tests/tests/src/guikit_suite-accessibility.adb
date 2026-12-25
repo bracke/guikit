@@ -188,14 +188,17 @@ package body Guikit_Suite.Accessibility is
       pragma Unreferenced (T);
       Nodes   : constant Guikit.Draw.Accessibility_Node_Vectors.Vector := Window_Nodes;
       Details : Guikit.Draw.Accessibility_Detail_Vectors.Vector;
+      Lines   : Guikit.Draw.Accessibility_Line_Vectors.Vector;
    begin
+      Lines.Append (Guikit.Draw.Accessibility_Line'(First => 0, X => 1, Y => 2, Width => 30, Height => 8));
+      Lines.Append (Guikit.Draw.Accessibility_Line'(First => 3, X => -4, Y => 10, Width => 20, Height => 8));
       Details.Append (Guikit.Draw.Accessibility_Detail'(others => <>));
       Details.Append (Guikit.Draw.Accessibility_Detail'(Value => To_Unbounded_String ("on"), others => <>));
       Details.Append (Guikit.Draw.Accessibility_Detail'(Level => 2, others => <>));
       Details.Append
         (Guikit.Draw.Accessibility_Detail'
            (Has_Content => True, Content => To_Unbounded_String ("needle"), Caret => 3,
-            Selection_First => 1, Selection_Last => 4, others => <>));
+            Selection_First => 1, Selection_Last => 4, Lines => Lines, others => <>));
       declare
          Tree : constant A11y.Hosts.Tree := GA.Tree_Of (Nodes, Details);
          Plain : constant A11y.Hosts.Tree := GA.Tree_Of (Nodes);
@@ -207,6 +210,13 @@ package body Guikit_Suite.Accessibility is
                    and then Tree.Nodes (4).Caret = 3 and then Tree.Nodes (4).Selection_First = 1
                    and then Tree.Nodes (4).Selection_Last = 4,
                  "a node's text, caret and selection are carried");
+         Assert (Natural (Tree.Nodes (4).Lines.Length) = 2 and then Tree.Nodes (4).Lines (2).First = 3
+                   and then Integer (Tree.Nodes (4).Lines (2).Bounds.Origin.X) = -4
+                   and then Integer (Tree.Nodes (4).Lines (2).Bounds.Origin.Y) = 10
+                   and then Natural (Tree.Nodes (4).Lines (2).Bounds.Extent.Width) = 20
+                   and then Natural (Tree.Nodes (4).Lines (1).Bounds.Extent.Height) = 8,
+                 "and its lines, each where it is drawn");
+         Assert (Tree.Nodes (3).Lines.Is_Empty, "a node without lines has none");
          Assert (not Tree.Nodes (5).Has_Content and then Tree.Nodes (5).Caret = -1 and then Tree.Nodes (5).Level = 0,
                  "a node past the details has none");
          for Index in Tree.Nodes.First_Index .. Tree.Nodes.Last_Index loop
