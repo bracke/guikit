@@ -79,19 +79,39 @@ package body Guikit.Accessibility is
             | Guikit.Draw.Role_Combo_Box | Guikit.Draw.Role_Link | Guikit.Draw.Role_Image);
 
    function Tree_Of (Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector) return A11y.Hosts.Tree is
+     (Tree_Of (Nodes, Guikit.Draw.Accessibility_Detail_Vectors.Empty_Vector));
+
+   function Tree_Of
+     (Nodes   : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Details : Guikit.Draw.Accessibility_Detail_Vectors.Vector)
+      return A11y.Hosts.Tree
+   is
       Flat   : A11y.Hosts.Node_Vectors.Vector;
       Result : A11y.Hosts.Tree;
    begin
       Flat.Reserve_Capacity (Nodes.Length);
-      for Node of Nodes loop
-         Flat.Append
-           (A11y.Hosts.Node'
-              (Role        => Role_Of (Node.Role),
-               Bounds      => Bounds_Of (Node),
-               Name        => Node.Name,
-               Description => Node.Description,
-               States      => States_Of (Node),
-               Parent      => 0));
+      for Index in Nodes.First_Index .. Nodes.Last_Index loop
+         declare
+            Node : Guikit.Draw.Accessibility_Node renames Nodes (Index);
+            More : constant Guikit.Draw.Accessibility_Detail :=
+              (if Index <= Details.Last_Index then Details (Index) else (others => <>));
+         begin
+            Flat.Append
+              (A11y.Hosts.Node'
+                 (Role        => Role_Of (Node.Role),
+                  Bounds      => Bounds_Of (Node),
+                  Name        => Node.Name,
+                  Description => Node.Description,
+                  States      => States_Of (Node),
+                  Parent      => 0,
+                  Has_Content => More.Has_Content,
+                  Content     => More.Content,
+                  Caret       => More.Caret,
+                  Selection_First => More.Selection_First,
+                  Selection_Last  => More.Selection_Last,
+                  Level       => More.Level,
+                  Value       => More.Value));
+         end;
       end loop;
       Result := A11y.Hosts.Nested (Flat);
       --  A node nested in one that holds none moves up to that node's own

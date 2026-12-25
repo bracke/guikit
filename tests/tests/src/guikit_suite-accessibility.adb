@@ -40,6 +40,7 @@ package body Guikit_Suite.Accessibility is
    procedure Test_Requests_Act_At_Centre (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Session_Quiet_Publish (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Session_Stop_Is_Final (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Tree_Of_Details (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding function Name (T : Accessibility_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -62,6 +63,8 @@ package body Guikit_Suite.Accessibility is
       Register_Routine
         (T, Test_Session_Quiet_Publish'Access, "unheard changes wait out each window's own quiet interval");
       Register_Routine (T, Test_Session_Stop_Is_Final'Access, "after Stop nothing registers the application again");
+      Register_Routine
+        (T, Test_Tree_Of_Details'Access, "a node's text, caret, selection, level and value reach the host");
    end Register_Tests;
 
    function Node
@@ -180,6 +183,39 @@ package body Guikit_Suite.Accessibility is
          end;
       end;
    end Test_Tree_Of_Frame_Nodes;
+
+   procedure Test_Tree_Of_Details (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Nodes   : constant Guikit.Draw.Accessibility_Node_Vectors.Vector := Window_Nodes;
+      Details : Guikit.Draw.Accessibility_Detail_Vectors.Vector;
+   begin
+      Details.Append (Guikit.Draw.Accessibility_Detail'(others => <>));
+      Details.Append (Guikit.Draw.Accessibility_Detail'(Value => To_Unbounded_String ("on"), others => <>));
+      Details.Append (Guikit.Draw.Accessibility_Detail'(Level => 2, others => <>));
+      Details.Append
+        (Guikit.Draw.Accessibility_Detail'
+           (Has_Content => True, Content => To_Unbounded_String ("needle"), Caret => 3,
+            Selection_First => 1, Selection_Last => 4, others => <>));
+      declare
+         Tree : constant A11y.Hosts.Tree := GA.Tree_Of (Nodes, Details);
+         Plain : constant A11y.Hosts.Tree := GA.Tree_Of (Nodes);
+      begin
+         Assert (Natural (Tree.Nodes.Length) = Natural (Nodes.Length), "details add no nodes");
+         Assert (To_String (Tree.Nodes (2).Value) = "on", "a node's value is carried");
+         Assert (Tree.Nodes (3).Level = 2, "a node's level is carried");
+         Assert (Tree.Nodes (4).Has_Content and then To_String (Tree.Nodes (4).Content) = "needle"
+                   and then Tree.Nodes (4).Caret = 3 and then Tree.Nodes (4).Selection_First = 1
+                   and then Tree.Nodes (4).Selection_Last = 4,
+                 "a node's text, caret and selection are carried");
+         Assert (not Tree.Nodes (5).Has_Content and then Tree.Nodes (5).Caret = -1 and then Tree.Nodes (5).Level = 0,
+                 "a node past the details has none");
+         for Index in Tree.Nodes.First_Index .. Tree.Nodes.Last_Index loop
+            Assert (Tree.Nodes (Index).Parent = Plain.Nodes (Index).Parent
+                      and then Tree.Nodes (Index).Role = Plain.Nodes (Index).Role,
+                    "details change neither nesting nor roles");
+         end loop;
+      end;
+   end Test_Tree_Of_Details;
 
    procedure Test_Command_Palette_Tree (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -344,6 +380,20 @@ package body Guikit_Suite.Accessibility is
       Before := Session.Host_Publishes;
       Session.Publish (Quiet, Window_Nodes (250));
       Assert (Published, "one window's publication does not hold back another's change");
+      declare
+         More : Guikit.Draw.Accessibility_Detail_Vectors.Vector;
+      begin
+         More.Append (Guikit.Draw.Accessibility_Detail'(Value => To_Unbounded_String ("x"), others => <>));
+         Session.Shift_Publish_Times (-(GA.Quiet_Publish_Interval + 0.1));
+         Before := Session.Host_Publishes;
+         Session.Publish (Quiet, Window_Nodes (250), More);
+         Assert (Published, "a change in a node's details alone is published");
+         Before := Session.Host_Publishes;
+         Session.Publish (Quiet, Window_Nodes (250), More);
+         Assert (not Published, "unchanged details are no change");
+         Session.Announce ("a message");
+         Session.Announce ("an urgent one", Assertive => True);
+      end;
       Before := Session.Host_Publishes;
       Session.Set_Active (Quiet);
       Assert (Published and then Session.Active_Window = Quiet, "a newly active window republishes the tree");

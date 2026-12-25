@@ -5,6 +5,16 @@ package body Guikit.Accessibility.Session is
 
    use type Ada.Real_Time.Time;
    use type Guikit.Draw.Accessibility_Node_Vectors.Vector;
+   use type Guikit.Draw.Accessibility_Detail_Vectors.Vector;
+
+   --  What a window's tree is built from: its frame nodes and their details.
+   type Input is record
+      Nodes   : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Details : Guikit.Draw.Accessibility_Detail_Vectors.Vector;
+   end record;
+
+   function Same_Input (Left, Right : Input) return Boolean is
+     (Left.Nodes = Right.Nodes and then Left.Details = Right.Details);
 
    function Same_Tree (Left, Right : A11y.Hosts.Tree) return Boolean is
      (A11y.Hosts.Node_Vectors."=" (Left.Nodes, Right.Nodes) and then Left.Focused = Right.Focused);
@@ -19,8 +29,8 @@ package body Guikit.Accessibility.Session is
    --  in one pass, they spare the nesting that gives the tree its parents.
    package Window_Nodes is new Ada.Containers.Ordered_Maps
      (Key_Type     => Window_Id,
-      Element_Type => Guikit.Draw.Accessibility_Node_Vectors.Vector,
-      "="          => Guikit.Draw.Accessibility_Node_Vectors."=");
+      Element_Type => Input,
+      "="          => Same_Input);
 
    package Publish_Times is new Ada.Containers.Ordered_Maps
      (Key_Type => Window_Id, Element_Type => Ada.Real_Time.Time);
@@ -130,12 +140,13 @@ package body Guikit.Accessibility.Session is
          return False;
    end Quiet_Passed;
 
-   procedure Publish_Nodes (Window : Window_Id; Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector) is
+   procedure Publish_Nodes (Window : Window_Id; Nodes : Input) is
       First : constant Boolean := not Trees.Contains (Window);
    begin
       --  The same nodes make the same tree: nothing is built.
       if Stopped
-        or else (not First and then Inputs.Contains (Window) and then Inputs.Constant_Reference (Window) = Nodes)
+        or else (not First and then Inputs.Contains (Window)
+                 and then Same_Input (Inputs.Constant_Reference (Window), Nodes))
       then
          Waiting.Exclude (Window);
          return;
@@ -152,7 +163,7 @@ package body Guikit.Accessibility.Session is
       Last_Publish.Include (Window, Ada.Real_Time.Clock);
       Inputs.Include (Window, Nodes);
       declare
-         Tree : constant A11y.Hosts.Tree := Tree_Of (Nodes);
+         Tree : constant A11y.Hosts.Tree := Tree_Of (Nodes.Nodes, Nodes.Details);
       begin
          --  An unchanged tree costs no combining, no host diff and no attach.
          if not First and then Same_Tree (Trees.Constant_Reference (Window), Tree) then
@@ -172,8 +183,23 @@ package body Guikit.Accessibility.Session is
 
    procedure Publish (Window : Window_Id; Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector) is
    begin
-      Publish_Nodes (Window, Nodes);
+      Publish_Nodes (Window, (Nodes => Nodes, Details => Guikit.Draw.Accessibility_Detail_Vectors.Empty_Vector));
    end Publish;
+
+   procedure Publish
+     (Window  : Window_Id;
+      Nodes   : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Details : Guikit.Draw.Accessibility_Detail_Vectors.Vector) is
+   begin
+      Publish_Nodes (Window, (Nodes => Nodes, Details => Details));
+   end Publish;
+
+   procedure Announce (Message : String; Assertive : Boolean := False) is
+   begin
+      if not Stopped then
+         A11y.Hosts.Announce (Message, (if Assertive then A11y.Hosts.Assertive else A11y.Hosts.Polite));
+      end if;
+   end Announce;
 
    procedure Service is
    begin
@@ -245,5 +271,19 @@ package body Guikit.Accessibility.Session is
       end loop;
       return False;
    end Next_Request;
+
+   function Next_Text_Request (Window : out Window_Id; Item : out A11y.Hosts.Text_Request) return Boolean is
+      Local : Natural;
+   begin
+      Window := No_Window;
+      while A11y.Hosts.Next_Text_Request (Item) loop
+         Locate (Spans, Item.Node, Window, Local);
+         if Window /= No_Window then
+            Item.Node := Local;
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Next_Text_Request;
 
 end Guikit.Accessibility.Session;

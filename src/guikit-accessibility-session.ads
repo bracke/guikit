@@ -49,6 +49,24 @@ package Guikit.Accessibility.Session is
    --  @param Nodes The frame's accessibility nodes, as shown.
    procedure Publish (Window : Window_Id; Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector);
 
+   --  The same, each node with its detail (node N takes Details (N)).
+   --
+   --  @param Window The window the frame was drawn for.
+   --  @param Nodes The frame's accessibility nodes, as shown.
+   --  @param Details What a screen reader reads of them beyond their names.
+   procedure Publish
+     (Window  : Window_Id;
+      Nodes   : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Details : Guikit.Draw.Accessibility_Detail_Vectors.Vector);
+
+   --  Have the screen reader speak Message (UTF-8): something that changed
+   --  without moving the focus, as a turned page or a finished search.
+   --  Assertive interrupts what it is saying. Nothing happens while stopped.
+   --
+   --  @param Message What to speak.
+   --  @param Assertive Whether it interrupts.
+   procedure Announce (Message : String; Assertive : Boolean := False);
+
    --  Take a closed window out of the tree; the last one closing unregisters
    --  the application until a window publishes again.
    --
@@ -74,6 +92,15 @@ package Guikit.Accessibility.Session is
    --  @param Item The request.
    --  @return False when none is waiting.
    function Next_Request (Window : out Window_Id; Item : out A11y.Hosts.Request) return Boolean;
+
+   --  The oldest request of a screen reader for a node's text (move the
+   --  caret, select a run), with its window and its node's index in that
+   --  window's nodes. A request for a node no window holds is dropped.
+   --
+   --  @param Window The window the request is for.
+   --  @param Item The request.
+   --  @return False when none is waiting.
+   function Next_Text_Request (Window : out Window_Id; Item : out A11y.Hosts.Text_Request) return Boolean;
 
    --  How many windows the application's tree holds.
    --

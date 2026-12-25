@@ -60,6 +60,17 @@ package Guikit.Accessibility is
    --  @return The tree, empty for no nodes.
    function Tree_Of (Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector) return A11y.Hosts.Tree;
 
+   --  The same tree, each node with its detail: node N takes Details (N),
+   --  and a node past the details' end has none.
+   --
+   --  @param Nodes The frame's nodes, in reading order.
+   --  @param Details Their details.
+   --  @return The tree.
+   function Tree_Of
+     (Nodes   : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Details : Guikit.Draw.Accessibility_Detail_Vectors.Vector)
+      return A11y.Hosts.Tree;
+
    --  One window's tree, for Combine.
    type Window_Tree is record
       Window : Window_Id := No_Window;

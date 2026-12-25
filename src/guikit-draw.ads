@@ -416,6 +416,27 @@ package Guikit.Draw is
      (Index_Type   => Positive,
       Element_Type => Accessibility_Node);
 
+   --  What a screen reader reads of a node beyond its name, kept beside the
+   --  nodes (detail N belongs to node N) so a node's aggregate stays as it
+   --  was: the text a paragraph or heading shows, UTF-8, read by character,
+   --  word, sentence or line; the caret's offset in it in characters (-1:
+   --  none) and a selected run [Selection_First, Selection_Last) (empty:
+   --  none); a heading's level (1 outermost, 0 none); and the value a
+   --  setting shows.
+   type Accessibility_Detail is record
+      Has_Content     : Boolean := False;
+      Content         : UString;
+      Caret           : Integer := -1;
+      Selection_First : Natural := 0;
+      Selection_Last  : Natural := 0;
+      Level           : Natural := 0;
+      Value           : UString;
+   end record;
+
+   package Accessibility_Detail_Vectors is new Ada.Containers.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Accessibility_Detail);
+
    type Glyph_Command is record
       X         : Float := 0.0;
       Y         : Float := 0.0;
