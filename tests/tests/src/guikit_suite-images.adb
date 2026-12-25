@@ -1,5 +1,6 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
+with Ada.Containers;
 with Ada.Strings.Unbounded;
 with Guikit.Draw; use Guikit.Draw;
 with Guikit.Shared_Bytes;
@@ -103,12 +104,48 @@ package body Guikit_Suite.Images is
       Assert (Build ([Item]).Images = Invalid_Image, "bounded product");
    end Test_Limits;
 
+   --  Large previews still shrink beside an exact image: the image keeps
+   --  its own tile and only the previews give up resolution.
+   procedure Test_Previews_Shrink (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Side : constant := 2_048;
+      Pixels : constant Byte_Vectors.Vector :=
+        Byte_Vectors.To_Vector (255, Ada.Containers.Count_Type (Side * Side * 4));
+      Preview : constant Byte_Vectors.Vector :=
+        Byte_Vectors.To_Vector (7, Ada.Containers.Count_Type (Side * 1_536 * 4));
+      Image : constant Image_Quad :=
+        (Guikit.Shared_Bytes.To_Shared (Pixels), Side, Side, (0, 0, 128, 128), (0, 0, 128, 128));
+      Icons : Icon_Command_Vectors.Vector;
+   begin
+      for Ignored in 1 .. 2 loop
+         Icons.Append
+           (Icon_Command'
+              (Size => 64, Thumbnail_Width => Side, Thumbnail_Height => 1_536,
+               Thumbnail_Pixels => Guikit.Shared_Bytes.To_Shared (Preview), Overlay => True, others => <>));
+      end loop;
+      declare
+         Batch : constant Submission_Batch :=
+           Build_Submission
+             (Rectangle_Command_Vectors.Empty_Vector, Triangle_Command_Vectors.Empty_Vector, Icons,
+              Rectangle_Command_Vectors.Empty_Vector, (Width => 128, Height => 128, others => <>), Theme_Dark,
+              (others => <>), [Image]);
+         Last : constant Positive := Side * 4 * (Side - 1) + Side * 4;
+      begin
+         Assert (Batch.Images = Image_Ready and then Batch.Icon_Atlas_Dirty, "frame admitted");
+         Assert (Batch.Icon_Atlas_Width = Side and then Batch.Icon_Atlas_Height < Side + 2 * 1_536,
+                 "previews shrunk");
+         Assert (Batch.Icon_Atlas_Pixels.Element (1) = 255
+                 and then Batch.Icon_Atlas_Pixels.Element (Last) = 255, "image tile at its own size");
+      end;
+   end Test_Previews_Shrink;
+
    overriding procedure Register_Tests (T : in out Image_Case) is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Clipping'Access, "A01-01 four-edge clip and RGBA");
       Register_Routine (T, Test_Reuse'Access, "A01-02 adjacent scaled tiles and reuse");
       Register_Routine (T, Test_Limits'Access, "A01-03 invalid and exhausted images");
+      Register_Routine (T, Test_Previews_Shrink'Access, "A01-03 previews shrink beside an exact image");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

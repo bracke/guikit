@@ -79,10 +79,11 @@ is
    --  Wait for the last frame's submit, then upload this frame's atlases,
    --  vertices and read-back buffer. False, with Last_Status set, when a
    --  step the frame cannot be drawn without fails. An icon atlas that
-   --  cannot be uploaded is not one of them: the frame is drawn without its
-   --  icons (Upload_Vertices collapses them), Icon_Atlas_Failed says so, and
-   --  the icon binding keeps naming a live view (the icon atlas's previous
-   --  texture, or the text atlas's as its fallback, Atlas_Uploads).
+   --  cannot be uploaded or bound is not one of them unless the frame has
+   --  images: the frame is drawn without its icons (Upload_Vertices
+   --  collapses them), Icon_Atlas_Failed says so, and the icon binding
+   --  keeps naming a live view (the icon atlas's previous texture, or the
+   --  text atlas's as its fallback, Atlas_Uploads).
    function Upload_Frame return Boolean is
    begin
       Renderer.Last_Vk_Result := -10_010;
@@ -109,9 +110,14 @@ is
 
       --  Upload the icon atlas (binding 1) whenever the batch's icons
       --  changed, not only when text shares the frame.
+      --  A frame with images is all or nothing: refuse it rather than
+      --  draw it with its images hidden.
       Renderer.Icon_Atlas_Failed :=
         Batch.Icon_Atlas_Dirty and then not Upload_Icon_Atlas (Renderer, Batch);
-      if Renderer.Icon_Atlas_Failed and then Batch.Images = Image_Ready then
+      if Batch.Images = Image_Ready
+        and then (Renderer.Icon_Atlas_Failed
+                  or else Renderer.Atlases (Icon_Atlas).Binding /= Binding_Current)
+      then
          Renderer.Last_Status := Vulkan_Atlas_Texture_Create_Failed;
          return False;
       end if;

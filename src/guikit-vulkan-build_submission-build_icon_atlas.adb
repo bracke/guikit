@@ -41,14 +41,20 @@ procedure Build_Icon_Atlas is
       and then Icon.Thumbnail_Width > 0
       and then Icon.Thumbnail_Height > 0);
 
-   function Tile_W_For (Icon : Guikit.Draw.Icon_Command; Cap : Positive) return Positive is
-     (if Icon.Thumbnail_Width > Tile_Size
+   --  An Exact tile, one of the frame's images, ignores Cap: an image is
+   --  never resampled, so only the other large pictures shrink to fit.
+   function Tile_W_For
+     (Icon : Guikit.Draw.Icon_Command; Cap : Positive; Exact : Boolean) return Positive is
+     (if Exact then Icon.Thumbnail_Width
+      elsif Icon.Thumbnail_Width > Tile_Size
       then Natural'Min (Icon.Thumbnail_Width, Natural'Min (Max_Overlay_Tile, Cap))
       elsif Natural_Tile (Icon)
       then Icon.Thumbnail_Width
       else Tile_Size);
-   function Tile_H_For (Icon : Guikit.Draw.Icon_Command; Cap : Positive) return Positive is
-     (if Icon.Thumbnail_Height > Tile_Size
+   function Tile_H_For
+     (Icon : Guikit.Draw.Icon_Command; Cap : Positive; Exact : Boolean) return Positive is
+     (if Exact then Icon.Thumbnail_Height
+      elsif Icon.Thumbnail_Height > Tile_Size
       then Natural'Min (Icon.Thumbnail_Height, Natural'Min (Max_Overlay_Tile, Cap))
       elsif Natural_Tile (Icon)
       then Icon.Thumbnail_Height
@@ -85,10 +91,11 @@ procedure Build_Icon_Atlas is
       --  repeats were both settled when the slots were assigned.
       for Rep of Slot_Rep loop
          declare
-            Icon : Guikit.Draw.Icon_Command renames All_Icons (Rep);
+            Icon  : Guikit.Draw.Icon_Command renames All_Icons (Rep);
+            Exact : constant Boolean := Rep <= Visible.Last_Index;
          begin
-            if Tile_W_For (Icon, Cap) /= Tile_Size
-              or else Tile_H_For (Icon, Cap) /= Tile_Size
+            if Tile_W_For (Icon, Cap, Exact) /= Tile_Size
+              or else Tile_H_For (Icon, Cap, Exact) /= Tile_Size
             then
                Has_Large := True;
             end if;
@@ -113,9 +120,10 @@ procedure Build_Icon_Atlas is
 
       for Rep of Slot_Rep loop
          declare
-            Icon : Guikit.Draw.Icon_Command renames All_Icons (Rep);
-            TW   : constant Positive := Tile_W_For (Icon, Cap);
-            TH   : constant Positive := Tile_H_For (Icon, Cap);
+            Icon  : Guikit.Draw.Icon_Command renames All_Icons (Rep);
+            Exact : constant Boolean := Rep <= Visible.Last_Index;
+            TW    : constant Positive := Tile_W_For (Icon, Cap, Exact);
+            TH    : constant Positive := Tile_H_For (Icon, Cap, Exact);
          begin
             if Cursor_X + TW > Shelf_W then
                Cursor_Y := Cursor_Y + Shelf_H;
@@ -325,8 +333,10 @@ procedure Build_Icon_Atlas is
    end Assign_Tiles;
 
    --  Shrink the large-image cap until the atlas fits the byte budget; at
-   --  the icon size every tile is 64 and the strip layout always fits. The
-   --  atlas's size goes into Result.
+   --  the icon size every tile but the frame's images is 64, and without
+   --  images the strip layout always fits. The atlas's size goes into
+   --  Result. When the exact image tiles leave no room even then, the atlas
+   --  stays clean and the frame is refused (Image_Budget_Exceeded).
    procedure Size_Atlas is
       Atlas_W : Natural := 0;
       Atlas_H : Natural := 0;
@@ -335,13 +345,12 @@ procedure Build_Icon_Atlas is
    begin
       loop
          Layout_Tiles (Cap, Atlas_W, Atlas_H, Fits);
-         --  Never shrink a frame carrying exact image tiles.
-         if not Fits and then not Visible.Is_Empty then
-            return;
-         end if;
          exit when Fits or else Cap <= Tile_Size;
          Cap := Natural'Max (Tile_Size, (Cap * 3) / 4);
       end loop;
+      if not Fits and then not Visible.Is_Empty then
+         return;
+      end if;
 
       Result.Icon_Atlas_Width := Atlas_W;
       Result.Icon_Atlas_Height := Atlas_H;
