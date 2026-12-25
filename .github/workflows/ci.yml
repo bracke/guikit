@@ -66,7 +66,7 @@ jobs:
           clone_at humanize 60c99ebd3d4080e92b8455fba47adc9c50f19fc3
           # The a11y crate keeps the historical a11ykit repository name;
           # A11y.Hosts is what Guikit.Accessibility publishes through.
-          clone_at a11ykit b20fe044844dd5e3f511fe8601cb205cdc78b15e
+          clone_at a11ykit 033c1be50f102b0f4358d3e2e131036372ac8e02
           clone_at project_tools 3ff6b5f9772c7ade41d724cea4346ca6db88a961
           # i18n's pre-build generates the CLDR runtime data guikit's
           # localization tests read (formats, units, normalization); its
