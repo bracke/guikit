@@ -213,7 +213,14 @@ begin
       end if;
 
       Renderer.Physical_Device := Physical;
-      Renderer.Memory_Budget := Budget;
+      --  A CPU device's memory is the process's own, under its ceiling, and
+      --  Mesa's lavapipe reports the whole system's use as the process's.
+      declare
+         Properties : aliased Vk.Physical_Device_Properties_T;
+      begin
+         Vk.Get_Physical_Device_Properties (Physical, Properties'Address);
+         Renderer.Memory_Budget := Budget and then Vk."/=" (Properties.device_Type, Vk.PHYSICAL_DEVICE_TYPE_CPU);
+      end;
       Renderer.Device := Device_Handle;
       Renderer.Queue_Family_Index := Queue_Family;
       Vk.Get_Device_Queue

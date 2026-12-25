@@ -567,7 +567,8 @@ private
       Instance              : Vk.Instance_T := System.Null_Address;
       Physical_Device       : Vk.Physical_Device_T := System.Null_Address;
       --  Whether the device reports what the process uses of its memory
-      --  (VK_EXT_memory_budget), checked before each allocation.
+      --  (VK_EXT_memory_budget), checked before each allocation. Never on a
+      --  CPU device, whose memory is the process's own.
       Memory_Budget         : Boolean := False;
       Device                : Vk.Device_T := System.Null_Address;
       Graphics_Queue        : Vk.Queue_T := System.Null_Address;
