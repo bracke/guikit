@@ -94,4 +94,26 @@ package Guikit.Fonts is
      (Font_Directories : Path_List := Default_Font_Directories)
       return Font_Family_Vectors.Vector;
 
+   --  A font family a user can choose for proportional text: its name and
+   --  the files of its regular, bold, italic and bold italic faces, each ""
+   --  where the family has no such face (Regular is always set).
+   type Text_Family is record
+      Name, Regular, Bold, Italic, Bold_Italic : Ada.Strings.Unbounded.Unbounded_String;
+   end record;
+
+   package Text_Family_Vectors is new Ada.Containers.Vectors (Positive, Text_Family);
+
+   --  The font families installed in Font_Directories that draw text, for a
+   --  reading font setting: each family with a regular face the renderer
+   --  can use (else its first, in name order, stands in for it), and its
+   --  bold, italic and bold italic faces where it has them. Colour emoji
+   --  and bitmap-only fonts are left out; the faces of collections are
+   --  listed as Textrender.Fonts.Face_Path names them.
+   --
+   --  @param Font_Directories The host's font folders, system first.
+   --  @return The families by name, each once.
+   function Text_Families
+     (Font_Directories : Path_List := Default_Font_Directories)
+      return Text_Family_Vectors.Vector;
+
 end Guikit.Fonts;

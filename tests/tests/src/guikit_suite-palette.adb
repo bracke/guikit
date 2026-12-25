@@ -37,6 +37,30 @@ package body Guikit_Suite.Palette is
    procedure Test_High_Contrast_Colors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Modal_Backdrop_Colors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Icon_Rgb_For (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Replaced_Palette (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Replaced_Palette (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Own     : constant Palette_Color := Color_For (Main_Color, Theme_Light);
+      Dark    : constant Palette_Color := Color_For (Main_Color, Theme_Dark);
+      Sepia   : constant Palette_Color := (R => 0.96, G => 0.92, B => 0.82, A => 1.0);
+      Colors  : Guikit.Draw.Palette := [others => (R => 0.1, G => 0.2, B => 0.3, A => 1.0)];
+      Before  : constant Natural := Palette_Version;
+   begin
+      Colors (Main_Color) := Sepia;
+      Replace_Palette (Theme_Light, Colors);
+      Assert (Palette_Version /= Before, "replacing a palette changes the version");
+      Assert (Color_For (Main_Color, Theme_Light) = Sepia, "a replaced theme resolves to its colors");
+      Assert (Color_For (Text_Color, Theme_Light) = Colors (Text_Color), "every role of it");
+      Assert (Color_For (Main_Color, Theme_Dark) = Dark, "the other themes keep theirs");
+      declare
+         Replaced : constant Natural := Palette_Version;
+      begin
+         Restore_Palette (Theme_Light);
+         Assert (Palette_Version /= Replaced, "restoring changes the version too");
+      end;
+      Assert (Color_For (Main_Color, Theme_Light) = Own, "a restored theme resolves to guikit's own again");
+   end Test_Replaced_Palette;
 
    function Item
      (Id          : Natural;
@@ -70,6 +94,8 @@ package body Guikit_Suite.Palette is
 
    overriding procedure Register_Tests (T : in out Palette_Test_Case) is
    begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Replaced_Palette'Access, "a replaced palette is resolved until restored, other themes untouched");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Empty_Query_Keeps_All'Access, "an empty query keeps every item in its input order");
       AUnit.Test_Cases.Registration.Register_Routine

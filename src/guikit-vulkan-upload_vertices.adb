@@ -17,6 +17,7 @@ begin
       return True;
    elsif Renderer.Uploaded_Vertices_Valid
      and then Renderer.Uploaded_Theme = Batch.Palette_Theme
+     and then Renderer.Uploaded_Palette = Guikit.Draw.Palette_Version
      and then Renderer.Uploaded_Icons_Hidden = Hide_Icons
      and then Renderer.Uploaded_Vertices = Batch.Vertices
    then
@@ -70,6 +71,7 @@ begin
       memory => Renderer.Vertex_Memory);
    Renderer.Uploaded_Vertices := Batch.Vertices;
    Renderer.Uploaded_Theme := Batch.Palette_Theme;
+   Renderer.Uploaded_Palette := Guikit.Draw.Palette_Version;
    Renderer.Uploaded_Icons_Hidden := Hide_Icons;
    Renderer.Uploaded_Vertices_Valid := True;
    return True;

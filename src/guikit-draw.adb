@@ -7,6 +7,25 @@ package body Guikit.Draw is
 
    use Ada.Strings.Unbounded;
 
+   Replaced  : array (Theme_Kind) of Boolean := [others => False];
+   Overrides : array (Theme_Kind) of Palette;
+   Version   : Natural := 0 with Atomic;
+
+   procedure Replace_Palette (Theme : Theme_Kind; Colors : Palette) is
+   begin
+      Overrides (Theme) := Colors;
+      Replaced (Theme) := True;
+      Version := (if Version = Natural'Last then 0 else Version + 1);
+   end Replace_Palette;
+
+   procedure Restore_Palette (Theme : Theme_Kind) is
+   begin
+      Replaced (Theme) := False;
+      Version := (if Version = Natural'Last then 0 else Version + 1);
+   end Restore_Palette;
+
+   function Palette_Version return Natural is (Version);
+
    function Color_For
      (Role  : Render_Color;
       Theme : Theme_Kind := Theme_Dark)
@@ -161,6 +180,9 @@ package body Guikit.Draw is
          end case;
       end High_Contrast_Color;
    begin
+      if Replaced (Theme) then
+         return Overrides (Theme) (Role);
+      end if;
       case Theme is
          when Theme_Dark          => return Dark_Color;
          when Theme_High_Contrast => return High_Contrast_Color;

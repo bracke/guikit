@@ -866,4 +866,121 @@ package body Guikit.Fonts is
          return Result;
    end Monospace_Families;
 
+   function Text_Families
+     (Font_Directories : Path_List := Default_Font_Directories)
+      return Text_Family_Vectors.Vector
+   is
+      Max_Listed_Fonts : constant Natural := 4_096;
+
+      --  The four faces a family is chosen by, and Other for the rest.
+      type Slot is (Regular, Bold, Italic, Bold_Italic, Other);
+      type Slot_Paths is array (Slot) of Unbounded_String;
+      type Candidate is record
+         Name  : Unbounded_String;
+         Paths : Slot_Paths;
+      end record;
+      package Candidate_Vectors is new Ada.Containers.Vectors (Positive, Candidate);
+
+      Paths      : Path_List;
+      Scanned    : Natural := 0;
+      Candidates : Candidate_Vectors.Vector;
+      Result     : Text_Family_Vectors.Vector;
+      package Sorting is new Guikit.Text.Font_Path_Vectors.Generic_Sorting;
+
+      function Slot_Of (Style : String) return Slot is
+         Lower : constant String := To_Lower (Style);
+      begin
+         if Lower in "regular" | "book" | "roman" | "normal" | "text" | "" then
+            return Regular;
+         elsif Lower = "bold" then
+            return Bold;
+         elsif Lower in "italic" | "oblique" | "book italic" | "book oblique" then
+            return Italic;
+         elsif Lower in "bold italic" | "bold oblique" then
+            return Bold_Italic;
+         else
+            return Other;
+         end if;
+      end Slot_Of;
+
+      function Is_Text_Font (Path : String) return Boolean is
+         Font   : Textrender.Fonts.Font;
+         Colour : Boolean;
+      begin
+         if Textrender.Fonts.Load (Font, Path) /= Textrender.Fonts.Loaded then
+            Textrender.Fonts.Reset (Font);
+            return False;
+         end if;
+         Colour := Textrender.Fonts.Has_Colour_Bitmaps (Font) or else Textrender.Fonts.Has_Colour_Layers (Font)
+           or else Textrender.Fonts.Is_Bitmap_Only (Font);
+         Textrender.Fonts.Reset (Font);
+         return not Colour and then Is_Loadable_Font (Path);
+      end Is_Text_Font;
+
+      function Before (Left, Right : Text_Family) return Boolean is
+        (To_Lower (To_String (Left.Name)) < To_Lower (To_String (Right.Name)));
+      package Family_Sorting is new Text_Family_Vectors.Generic_Sorting (Before);
+   begin
+      for Root of Font_Directories loop
+         Scan_Font_Directory (Paths, Root, 0, Scanned, Max_Listed_Fonts, Collections => True);
+         exit when Scanned >= Max_Scanned_Font_Entries;
+      end loop;
+      Sorting.Sort (Paths);
+
+      for File of Paths loop
+         for Index in 0 .. Natural'Min (Natural'Max (1, Textrender.Fonts.Face_Count (File)), 64) - 1 loop
+            declare
+               Face : constant Textrender.Font_Faces.Face_Description := Textrender.Font_Faces.Describe (File, Index);
+               Path : constant Unbounded_String := To_Unbounded_String (Textrender.Fonts.Face_Path (File, Index));
+            begin
+               if Face.Valid and then Length (Face.Family) > 0 then
+                  declare
+                     Kind  : constant Slot := Slot_Of (To_String (Face.Style));
+                     Found : Boolean := False;
+                  begin
+                     for Each of Candidates loop
+                        if Each.Name = Face.Family then
+                           Found := True;
+                           if Length (Each.Paths (Kind)) = 0 then
+                              Each.Paths (Kind) := Path;
+                           end if;
+                           exit;
+                        end if;
+                     end loop;
+                     if not Found then
+                        declare
+                           Added : Candidate := (Name => Face.Family, Paths => [others => Null_Unbounded_String]);
+                        begin
+                           Added.Paths (Kind) := Path;
+                           Candidates.Append (Added);
+                        end;
+                     end if;
+                  end;
+               end if;
+            end;
+         end loop;
+      end loop;
+
+      for Each of Candidates loop
+         declare
+            Main : constant Unbounded_String :=
+              (if Length (Each.Paths (Regular)) > 0 then Each.Paths (Regular) else Each.Paths (Other));
+         begin
+            if Length (Main) > 0 and then Is_Text_Font (To_String (Main)) then
+               Result.Append (Text_Family'(Name        => Each.Name,
+                                           Regular     => Main,
+                                           Bold        => Each.Paths (Bold),
+                                           Italic      => Each.Paths (Italic),
+                                           Bold_Italic => Each.Paths (Bold_Italic)));
+            end if;
+         end;
+      end loop;
+      Family_Sorting.Sort (Result);
+      return Result;
+   exception
+      when Failure : others =>
+         Guikit.Errors.Note (Failure, Unit_Name);
+         return Result;
+   end Text_Families;
+
 end Guikit.Fonts;

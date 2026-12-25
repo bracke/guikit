@@ -592,6 +592,8 @@ private
       --  that draws the same vertices in the same theme skips the copy.
       Uploaded_Vertices       : Vertex_Vectors.Vector;
       Uploaded_Theme          : Guikit.Draw.Theme_Kind := Guikit.Draw.Theme_Dark;
+      --  Guikit.Draw.Palette_Version when the vertices were last uploaded.
+      Uploaded_Palette        : Natural := Natural'Last;
       --  The icon vertices in the memory are collapsed (Upload_Vertices).
       Uploaded_Icons_Hidden   : Boolean := False;
       Uploaded_Vertices_Valid : Boolean := False;

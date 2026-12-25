@@ -78,7 +78,31 @@ package Guikit.Draw is
       A : Float := 1.0;
    end record;
 
-   --  Return the sRGB color a role resolves to under a palette theme.
+   --  A whole palette: the color each role resolves to.
+   type Palette is array (Render_Color) of Palette_Color;
+
+   --  Have Theme resolve to Colors from now on, in place of guikit's own
+   --  palette for it, until Restore_Palette: for an application's own
+   --  palette (a reader's sepia page, say) drawn as one of the themes.
+   --  Process-wide; call it between frames, from the task that draws.
+   --
+   --  @param Theme The theme whose colors are replaced.
+   --  @param Colors The colors it resolves to instead.
+   procedure Replace_Palette (Theme : Theme_Kind; Colors : Palette);
+
+   --  Give Theme guikit's own palette again.
+   --
+   --  @param Theme The theme whose colors were replaced.
+   procedure Restore_Palette (Theme : Theme_Kind);
+
+   --  A number that changes each time a palette is replaced or restored,
+   --  so a renderer that keeps colors resolved knows to resolve them again.
+   --
+   --  @return The current palette version.
+   function Palette_Version return Natural;
+
+   --  Return the sRGB color a role resolves to under a palette theme: a
+   --  replaced palette's (Replace_Palette), else guikit's own.
    --
    --  @param Role Semantic color role to resolve.
    --  @param Theme Active palette theme.
