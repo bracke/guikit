@@ -1233,9 +1233,13 @@ procedure Check_All is
          [To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Utf8")]);
+      --  The device memory count is a leaf: the renderers charge it, and an
+      --  application sets its limit without naming Vulkan.
+      Require_Layer ("guikit-device_memory", No_Deps);
       Require_Layer
         ("guikit-vulkan",
-         [To_Unbounded_String ("Guikit.Draw"),
+         [To_Unbounded_String ("Guikit.Device_Memory"),
+          To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Errors"),
           To_Unbounded_String ("Guikit.Frame_Analysis"),
           To_Unbounded_String ("Guikit.Shared_Bytes")]);

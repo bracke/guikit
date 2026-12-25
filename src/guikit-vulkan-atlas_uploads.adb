@@ -157,11 +157,7 @@ package body Atlas_Uploads is
          allocation_Size   => Requirements.size,
          memory_Type_Index => Memory_Type);
       Result :=
-        Vk.Allocate_Memory
-          (device          => Renderer.Device,
-           p_Allocate_Info => Allocate_Info'Address,
-           p_Allocator     => System.Null_Address,
-           p_Memory        => Memory_Handle'Address);
+        Allocate_Counted (Renderer.Device, Allocate_Info, Memory_Handle);
       if Result /= Vk.SUCCESS or else Memory_Handle = System.Null_Address
         or else Vk.Bind_Image_Memory (Renderer.Device, Image_Handle, Memory_Handle, 0) /= Vk.SUCCESS
       then
@@ -351,11 +347,7 @@ package body Atlas_Uploads is
          allocation_Size   => Requirements.size,
          memory_Type_Index => Memory_Type);
       Result :=
-        Vk.Allocate_Memory
-          (device          => Renderer.Device,
-           p_Allocate_Info => Allocate_Info'Address,
-           p_Allocator     => System.Null_Address,
-           p_Memory        => Memory_Handle'Address);
+        Allocate_Counted (Renderer.Device, Allocate_Info, Memory_Handle);
       if Result /= Vk.SUCCESS or else Memory_Handle = System.Null_Address
         or else Vk.Bind_Buffer_Memory (Renderer.Device, Buffer_Handle, Memory_Handle, 0) /= Vk.SUCCESS
       then

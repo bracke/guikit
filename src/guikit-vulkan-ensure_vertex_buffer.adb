@@ -37,10 +37,7 @@ begin
    end if;
 
    if Renderer.Vertex_Memory /= System.Null_Address then
-      Vk.Free_Memory
-        (device      => Renderer.Device,
-         memory      => Renderer.Vertex_Memory,
-         p_Allocator => System.Null_Address);
+      Free_Memory (Renderer.Device, Renderer.Vertex_Memory);
       Renderer.Vertex_Memory := System.Null_Address;
       Renderer.Uploaded_Vertices_Valid := False;
    end if;
@@ -74,11 +71,7 @@ begin
       allocation_Size   => Requirements.size,
       memory_Type_Index => Memory_Type);
    Result :=
-     Vk.Allocate_Memory
-       (device          => Renderer.Device,
-        p_Allocate_Info => Allocate_Info'Address,
-        p_Allocator     => System.Null_Address,
-        p_Memory        => Memory_Handle'Address);
+     Allocate_Counted (Renderer.Device, Allocate_Info, Memory_Handle);
 
    if Result /= Vk.SUCCESS or else Memory_Handle = System.Null_Address then
       Vk.Destroy_Buffer (Renderer.Device, Buffer_Handle, System.Null_Address);
@@ -93,7 +86,7 @@ begin
         memory_Offset => 0);
 
    if Result /= Vk.SUCCESS then
-      Vk.Free_Memory (Renderer.Device, Memory_Handle, System.Null_Address);
+      Free_Memory (Renderer.Device, Memory_Handle);
       Vk.Destroy_Buffer (Renderer.Device, Buffer_Handle, System.Null_Address);
       return False;
    end if;

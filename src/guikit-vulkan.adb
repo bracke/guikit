@@ -1,4 +1,5 @@
 with Ada.Unchecked_Conversion;
+with Guikit.Device_Memory;
 with Guikit.Errors;
 with Ada.Containers.Hashed_Maps;
 with Ada.Numerics.Elementary_Functions;
@@ -220,7 +221,46 @@ package body Guikit.Vulkan is
    end Destroy_Handle;
 
    procedure Destroy_Buffer is new Destroy_Handle (Vk.Destroy_Buffer);
-   procedure Free_Memory is new Destroy_Handle (Vk.Free_Memory);
+   --  Free Handle on Device, unless it is null, giving back what
+   --  Guikit.Device_Memory counted for it, and leave it null.
+   procedure Free_Memory (Device : Vk.Device_T; Handle : in out System.Address) is
+   begin
+      if Handle /= System.Null_Address then
+         Guikit.Device_Memory.Release (Handle);
+         Vk.Free_Memory (Device, Handle, System.Null_Address);
+         Handle := System.Null_Address;
+      end if;
+   end Free_Memory;
+
+   --  Allocate Info's memory on Device, counted in Guikit.Device_Memory:
+   --  ERROR_OUT_OF_DEVICE_MEMORY, allocating nothing, when its limit leaves
+   --  no room for the block. Memory is null unless the result is SUCCESS.
+   function Allocate_Counted
+     (Device : Vk.Device_T;
+      Info   : Vk.Memory_Allocate_Info_T;
+      Memory : out System.Address)
+      return Vk.Result_T
+   is
+      Request : aliased constant Vk.Memory_Allocate_Info_T := Info;
+      Handle  : aliased System.Address := System.Null_Address;
+      Result  : Vk.Result_T;
+   begin
+      Memory := System.Null_Address;
+      if not Guikit.Device_Memory.Reserve (Request.allocation_Size) then
+         return Vk.ERROR_OUT_OF_DEVICE_MEMORY;
+      end if;
+      Result := Vk.Allocate_Memory (Device, Request'Address, System.Null_Address, Handle'Address);
+      if Result = Vk.SUCCESS and then Handle /= System.Null_Address then
+         Guikit.Device_Memory.Record_Block (Handle, Request.allocation_Size);
+         Memory := Handle;
+      else
+         Guikit.Device_Memory.Cancel (Request.allocation_Size);
+         if Result = Vk.SUCCESS then
+            Result := Vk.ERROR_OUT_OF_DEVICE_MEMORY;
+         end if;
+      end if;
+      return Result;
+   end Allocate_Counted;
    procedure Destroy_Image is new Destroy_Handle (Vk.Destroy_Image);
    procedure Destroy_Image_View is new Destroy_Handle (Vk.Destroy_Image_View);
    procedure Destroy_Sampler is new Destroy_Handle (Vk.Destroy_Sampler);

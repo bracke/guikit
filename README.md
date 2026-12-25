@@ -78,6 +78,11 @@ applications; the `launcher` app is its second consumer.
   the main loop to `Take`, keep the pointer's position and a dirty flag, and
   never let an exception unwind into GLFW's C callbacks (it goes to
   `Guikit.Errors.Note`).
+- **`Guikit.Device_Memory`** — the device memory the Vulkan renderers allocate
+  (atlases, vertex, readback and multisample buffers), counted across every
+  renderer in the process and kept within a limit the application sets
+  (`Set_Limit`): past it an allocation fails as `ERROR_OUT_OF_DEVICE_MEMORY`.
+  Unbounded until set. Memory the driver takes for itself is not seen.
 - **`Guikit.Error_Log`** — an application's own error log: timestamped lines
   and exceptions appended to `Folder/App/App.log` (the folder is the app's
   choice, e.g. `Hostkit.Fs.Log_Directory`), made on the first write, moved

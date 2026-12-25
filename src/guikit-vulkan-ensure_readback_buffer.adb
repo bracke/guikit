@@ -35,7 +35,7 @@ begin
       Renderer.Readback_Buffer := System.Null_Address;
    end if;
    if Renderer.Readback_Memory /= System.Null_Address then
-      Vk.Free_Memory (Renderer.Device, Renderer.Readback_Memory, System.Null_Address);
+      Free_Memory (Renderer.Device, Renderer.Readback_Memory);
       Renderer.Readback_Memory := System.Null_Address;
    end if;
 
@@ -71,11 +71,7 @@ begin
       allocation_Size   => Requirements.size,
       memory_Type_Index => Memory_Type);
    Result :=
-     Vk.Allocate_Memory
-       (device          => Renderer.Device,
-        p_Allocate_Info => Allocate_Info'Address,
-        p_Allocator     => System.Null_Address,
-        p_Memory        => Memory_Handle'Address);
+     Allocate_Counted (Renderer.Device, Allocate_Info, Memory_Handle);
 
    if Result /= Vk.SUCCESS or else Memory_Handle = System.Null_Address then
       Vk.Destroy_Buffer (Renderer.Device, Buffer_Handle, System.Null_Address);
@@ -84,7 +80,7 @@ begin
 
    Result := Vk.Bind_Buffer_Memory (Renderer.Device, Buffer_Handle, Memory_Handle, 0);
    if Result /= Vk.SUCCESS then
-      Vk.Free_Memory (Renderer.Device, Memory_Handle, System.Null_Address);
+      Free_Memory (Renderer.Device, Memory_Handle);
       Vk.Destroy_Buffer (Renderer.Device, Buffer_Handle, System.Null_Address);
       return False;
    end if;
