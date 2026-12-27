@@ -92,7 +92,8 @@ package body Guikit.Text_Preview is
       File_Name   : String;
       Scroll      : Natural := 0;
       Note        : String := "";
-      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Show_Mark   : Boolean := True)
    is
       package CH renames Guikit.Code_Highlight;
       use type CH.Language;
@@ -197,7 +198,7 @@ package body Guikit.Text_Preview is
          end;
       end loop;
 
-      if Furthest > 0 and then Shown > 0 then
+      if Show_Mark and then Furthest > 0 and then Shown > 0 then
          declare
             Track_H : constant Natural := Shown * Line_Height;
             Thumb_H : constant Natural :=

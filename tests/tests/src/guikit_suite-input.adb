@@ -712,6 +712,11 @@ package body Guikit_Suite.Input is
       Assert (Drawn ("-- start", Guikit.Draw.Muted_Text_Color), "a comment is muted");
       Assert (Natural (Rects.Length) = 1 and then Rects.First_Element.Y = 50, "more than fits: a thumb, at the top");
 
+      Rects.Clear;
+      TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "main.adb", Line_Height => LH,
+               Show_Mark => False);
+      Assert (Rects.Is_Empty, "no thumb for a caller that draws a bar of its own");
+
       --  Scrolled past the end is the end, with the note as the last row.
       Rects.Clear;
       Text.Clear;

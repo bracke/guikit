@@ -94,6 +94,7 @@ package Guikit.Text_Preview is
    --  @param Note Text for a row after the last, such as that the file goes
    --    on past the preview; "" for none.
    --  @param Line_Height Text line height in pixels.
+   --  @param Show_Mark False when the caller draws a scroll bar of its own.
    procedure Draw
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -108,6 +109,7 @@ package Guikit.Text_Preview is
       File_Name   : String;
       Scroll      : Natural := 0;
       Note        : String := "";
-      Line_Height : Positive := Guikit.Layout.Reference_Line_Height);
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Show_Mark   : Boolean := True);
 
 end Guikit.Text_Preview;
