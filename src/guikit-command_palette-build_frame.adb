@@ -29,7 +29,7 @@ is
    Row_Pad : constant Natural := Guikit.Layout.Scaled (Guikit.Layout.Palette_Result_Row_Padding, LH);
    Cell_W  : constant Natural := Guikit.Layout.Caret_Advance_Width (LH);
    Icon_Slot : constant Natural := Guikit.Layout.Scaled (Icon_Slot_Base, LH);
-   Bar_Width : constant Natural := Guikit.Layout.Scaled (Bar_Width_Base, LH);
+   Bar_Width : constant Natural := Guikit.Layout.Scrollbar_Width (LH);
    --  The icon's margin above and below it within a row, together.
    Icon_Margins : constant Natural := Guikit.Layout.Scaled (8, LH);
    Gutter  : constant Natural := (if P.Config.Show_Icons then Pad + Icon_Slot else 0);

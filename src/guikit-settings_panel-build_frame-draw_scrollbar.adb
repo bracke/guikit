@@ -9,7 +9,7 @@ procedure Draw_Scrollbar is
         Total_Amount    => Vis_N,
         Scroll_Position => P.Offset,
         Max_Scroll      => Max_Scroll,
-        Min_Length      => Row_H);
+        Min_Length      => Guikit.Layout.Scrollbar_Min_Thumb (LH));
 begin
    if Thumb.Length > 0 and then G.Avail_H > 0 then
       Guikit.Widgets.Draw_Scrollbar
@@ -18,12 +18,8 @@ begin
          Clip_Height  => Clip_Height,
          Track_X      => Region_X + Region_Width - Bar_W,
          Track_Y      => G.Rows_Top,
-         Track_Width  => Bar_W,
-         Track_Height => G.Avail_H,
-         Thumb_Y      => G.Rows_Top + Thumb.Offset,
-         Thumb_Height => Thumb.Length,
-         Track_Color  => Guikit.Draw.Pane_Color,
-         Thumb_Color  => Guikit.Draw.Accent_Gray_Color,
-         Grip_Color   => Guikit.Draw.Muted_Text_Color);
+         Track_Length => G.Avail_H,
+         Thumb        => Thumb,
+         Line_Height  => LH);
    end if;
 end Draw_Scrollbar;

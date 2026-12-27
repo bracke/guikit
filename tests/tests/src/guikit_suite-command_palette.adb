@@ -271,7 +271,7 @@ package body Guikit_Suite.Command_Palette is
       end Check;
 
       --  The rest of the chrome: the icon column (36 px at 20 px), the
-      --  scrollbar (12 px), the floating panel's top accent band (3 px) and
+      --  scrollbar (16 px), the floating panel's top accent band (3 px) and
       --  its drop shadow (3 px in from the corner).
       procedure Check_Chrome (LH : Positive; Pad, Icon_Slot, Bar, Accent, Shadow : Natural) is
          use type Guikit.Draw.Render_Color;
@@ -339,8 +339,8 @@ package body Guikit_Suite.Command_Palette is
       Check (20, Pad => 8, Row_Pad => 4, Field_Pad => 8);
       Check (30, Pad => 12, Row_Pad => 6, Field_Pad => 12);
       Check (40, Pad => 16, Row_Pad => 8, Field_Pad => 16);
-      Check_Chrome (20, Pad => 8, Icon_Slot => 36, Bar => 12, Accent => 3, Shadow => 3);
-      Check_Chrome (40, Pad => 16, Icon_Slot => 72, Bar => 24, Accent => 6, Shadow => 6);
+      Check_Chrome (20, Pad => 8, Icon_Slot => 36, Bar => 16, Accent => 3, Shadow => 3);
+      Check_Chrome (40, Pad => 16, Icon_Slot => 72, Bar => 32, Accent => 6, Shadow => 6);
 
       --  Everything the line height drives is exactly doubled at twice the line height.
       Assert (Double.Search_X = 2 * Base.Search_X, "the palette padding doubles at 2x");

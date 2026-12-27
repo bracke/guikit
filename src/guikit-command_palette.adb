@@ -12,9 +12,6 @@ package body Guikit.Command_Palette is
    --  The width of a row's icon column at Guikit.Layout.Reference_Line_Height;
    --  it grows with the text like the rest of the chrome.
    Icon_Slot_Base : constant Natural := 36;
-   --  Match the grid/list scrollbar width so panels look consistent (at the
-   --  reference line height, scaled with the text).
-   Bar_Width_Base : constant Natural := 12;
    --  Re-rank the commands for the current query unless the cached results
    --  already belong to this query and command list. Each Guikit.Palette
    --  item's Id is the one-based index into Commands, so results map straight

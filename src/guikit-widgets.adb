@@ -1,4 +1,3 @@
-with Guikit.Layout;
 with Guikit.Utf8;
 
 package body Guikit.Widgets is
@@ -274,35 +273,40 @@ package body Guikit.Widgets is
       Clip_Height  : Natural;
       Track_X      : Natural;
       Track_Y      : Natural;
-      Track_Width  : Natural;
-      Track_Height : Natural;
-      Thumb_Y      : Natural;
-      Thumb_Height : Natural;
-      Track_Color  : Render_Color;
-      Thumb_Color  : Render_Color;
-      Grip_Color   : Render_Color)
+      Track_Length : Natural;
+      Thumb        : Guikit.Layout.Scrollbar_Thumb;
+      Line_Height  : Positive;
+      Room         : Natural := Natural'Last;
+      Across       : Boolean := False)
    is
+      Width   : constant Natural := Natural'Min (Room, Guikit.Layout.Scrollbar_Width (Line_Height));
       --  The thumb stands in from the track's sides, so the bar reads as a
       --  slim handle in a quiet groove and not as a solid column.
-      Inset   : constant Natural := (if Track_Width >= 8 then 2 elsif Track_Width >= 4 then 1 else 0);
-      Thumb_X : constant Natural := Saturating_Add (Track_X, Inset);
-      Thumb_W : constant Natural := Track_Width - 2 * Inset;
-      Grip_W : constant Natural := (if Thumb_W > 2 then Thumb_W - 2 else 0);
-      Grip_X : constant Natural := Saturating_Add (Thumb_X, 1);
-      Mid_Y  : constant Natural := Saturating_Add (Thumb_Y, Thumb_Height / 2);
-   begin
-      Add_Clipped_Rect
-        (Rectangles, Clip_Width, Clip_Height, Track_X, Track_Y, Track_Width, Track_Height, Track_Color);
-      Add_Clipped_Rect
-        (Rectangles, Clip_Width, Clip_Height, Thumb_X, Thumb_Y, Thumb_W, Thumb_Height, Thumb_Color);
+      Inset   : constant Natural := (if Width >= 8 then 2 elsif Width >= 4 then 1 else 0);
+      Thumb_W : constant Natural := Width - 2 * Inset;
+      Middle  : constant Natural := Saturating_Add (Thumb.Offset, Thumb.Length / 2);
 
-      if Grip_W > 0 and then Thumb_Height >= 7 then
-         Add_Clipped_Rect
-           (Rectangles, Clip_Width, Clip_Height, Grip_X, Mid_Y - 2, Grip_W, 1, Grip_Color);
-         Add_Clipped_Rect
-           (Rectangles, Clip_Width, Clip_Height, Grip_X, Mid_Y, Grip_W, 1, Grip_Color);
-         Add_Clipped_Rect
-           (Rectangles, Clip_Width, Clip_Height, Grip_X, Saturating_Add (Mid_Y, 2), Grip_W, 1, Grip_Color);
+      --  A box Along pixels down the track (along it, when across) and Beside
+      --  pixels in from its side.
+      procedure Add (Along, Beside, Length, Thickness : Natural; Color : Render_Color) is
+      begin
+         if Across then
+            Add_Clipped_Rect
+              (Rectangles, Clip_Width, Clip_Height,
+               Saturating_Add (Track_X, Along), Saturating_Add (Track_Y, Beside), Length, Thickness, Color);
+         else
+            Add_Clipped_Rect
+              (Rectangles, Clip_Width, Clip_Height,
+               Saturating_Add (Track_X, Beside), Saturating_Add (Track_Y, Along), Thickness, Length, Color);
+         end if;
+      end Add;
+   begin
+      Add (0, 0, Track_Length, Width, Pane_Color);
+      Add (Thumb.Offset, Inset, Thumb.Length, Thumb_W, Accent_Gray_Color);
+      if Thumb_W > 2 and then Thumb.Length >= 7 then
+         Add (Middle - 2, Inset + 1, 1, Thumb_W - 2, Muted_Text_Color);
+         Add (Middle, Inset + 1, 1, Thumb_W - 2, Muted_Text_Color);
+         Add (Saturating_Add (Middle, 2), Inset + 1, 1, Thumb_W - 2, Muted_Text_Color);
       end if;
    end Draw_Scrollbar;
 

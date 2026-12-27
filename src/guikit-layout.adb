@@ -614,7 +614,15 @@ package body Guikit.Layout is
          Search_Height  => Search_H,
          Results_X      => Content_X,
          Results_Y      => Results_Y,
-         Results_Width  => Content_W,
+         --  Clear of the scrollbar, which stands at the panel's edge.
+         Results_Width  =>
+           (if Content_W < Command_Width
+            then Content_W
+                 - Natural'Min
+                     (Content_W,
+                      Natural'Max (Scrollbar_Width (Line_Height), Scaled (Palette_Padding, Line_Height))
+                      - Scaled (Palette_Padding, Line_Height))
+            else Content_W),
          Results_Height => (if Content_H > Used_H then Content_H - Used_H else 0),
          Row_Height     =>
            Saturating_Add

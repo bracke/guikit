@@ -1,6 +1,7 @@
 with Ada.Strings.Unbounded;
 
 with Guikit.Utf8;
+with Guikit.Widgets;
 
 package body Guikit.Diff_View is
 
@@ -99,7 +100,7 @@ package body Guikit.Diff_View is
       return View_Layout
    is
       Cell_W   : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
-      Bar_W    : constant Natural := Natural'Min (Width, 2 * Guikit.Layout.Scaled (4, Line_Height));
+      Bar_W    : constant Natural := Natural'Min (Width, Guikit.Layout.Scrollbar_Width (Line_Height));
       Middle_W : constant Natural := Natural'Min (Width - Bar_W, 2 * Line_Height + Cell_W);
       Side_W   : constant Natural := (Width - Bar_W - Middle_W) / 2;
       Gutter_W : constant Natural :=
@@ -415,13 +416,22 @@ package body Guikit.Diff_View is
       if Furthest > 0 and then Layout.Rows_Shown > 0 then
          declare
             Track_H : constant Natural := Layout.Rows_Shown * Line_Height;
-            Thumb_H : constant Natural :=
-              Natural'Min (Track_H, Natural'Max (Line_Height, Track_H * Layout.Rows_Shown / Count));
-            Bar_W   : constant Natural := Layout.Bar_Width / 2;
          begin
-            Fill
-              (Layout.Bar_X + Layout.Bar_Width - Bar_W, Layout.Y + (Track_H - Thumb_H) * First / Furthest,
-               Bar_W, Thumb_H, Accent_Gray_Color);
+            Guikit.Widgets.Draw_Scrollbar
+              (Rectangles, Clip_Width, Clip_Height,
+               Track_X      => Layout.Bar_X,
+               Track_Y      => Layout.Y,
+               Track_Length => Track_H,
+               Thumb        =>
+                 Guikit.Layout.Calculate_Scrollbar_Thumb
+                   (Track_Length    => Track_H,
+                    Visible_Amount  => Layout.Rows_Shown,
+                    Total_Amount    => Count,
+                    Scroll_Position => First,
+                    Max_Scroll      => Furthest,
+                    Min_Length      => Guikit.Layout.Scrollbar_Min_Thumb (Line_Height)),
+               Line_Height  => Line_Height,
+               Room         => Layout.Bar_Width);
          end;
       end if;
    end Draw;

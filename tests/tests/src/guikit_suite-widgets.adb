@@ -214,25 +214,32 @@ package body Guikit_Suite.Widgets is
       pragma Unreferenced (T);
       Rects : Rectangle_Command_Vectors.Vector;
    begin
-      --  A tall thumb on a wide track draws track + thumb + 3 grips.
-      Draw_Scrollbar (Rects, Big, Big, 90, 0, 10, 100, 10, 30,
-                      Pane_Color, Selection_Color, Muted_Text_Color);
-      Assert (Count (Rects) = 5, "a wide tall scrollbar is track, thumb and three grip lines");
-      Assert (Rects (1).Color = Pane_Color and then Rects (1).Width = 10, "the track fills the full width");
-      Assert (Rects (2).Color = Selection_Color, "the thumb is painted on top of the track");
-      Assert (Rects (2).X = 92 and then Rects (2).Width = 6, "the thumb stands in from the track's sides");
+      --  A long thumb draws track + thumb + 3 grips, all of guikit's own size.
+      Draw_Scrollbar (Rects, Big, Big, 90, 10, 100, (Length => 30, Offset => 20), Line_Height => 20);
+      Assert (Count (Rects) = 5, "a scrollbar is track, thumb and three grip lines");
+      Assert (Rects (1).Width = Guikit.Layout.Scrollbar_Width (20) and then Rects (1).Height = 100,
+              "the track has the one width of every scrollbar");
+      Assert (Rects (2).X = 92 and then Rects (2).Width = Rects (1).Width - 4,
+              "the thumb stands in from the track's sides");
+      Assert (Rects (2).Y = 30 and then Rects (2).Height = 30, "the thumb is placed along the track");
+
+      --  Lying across, the same bar turned.
+      Rects.Clear;
+      Draw_Scrollbar
+        (Rects, Big, Big, 10, 90, 100, (Length => 30, Offset => 20), Line_Height => 20, Across => True);
+      Assert (Rects (1).Height = Guikit.Layout.Scrollbar_Width (20) and then Rects (1).Width = 100
+              and then Rects (2).X = 30 and then Rects (2).Width = 30,
+              "a bar across is as thick as one down is wide");
 
       --  A short thumb draws no grip lines.
       Rects.Clear;
-      Draw_Scrollbar (Rects, Big, Big, 90, 0, 10, 100, 10, 5,
-                      Pane_Color, Selection_Color, Muted_Text_Color);
+      Draw_Scrollbar (Rects, Big, Big, 90, 0, 100, (Length => 5, Offset => 0), Line_Height => 20);
       Assert (Count (Rects) = 2, "a short thumb drops the grip lines");
 
-      --  A too-narrow track draws no grip lines.
+      --  Nor does a bar with next to no room.
       Rects.Clear;
-      Draw_Scrollbar (Rects, Big, Big, 90, 0, 2, 100, 10, 30,
-                      Pane_Color, Selection_Color, Muted_Text_Color);
-      Assert (Count (Rects) = 2, "a two-pixel track has no room for a grip");
+      Draw_Scrollbar (Rects, Big, Big, 90, 0, 100, (Length => 30, Offset => 0), Line_Height => 20, Room => 2);
+      Assert (Count (Rects) = 2 and then Rects (1).Width = 2, "a two-pixel track has no room for a grip");
    end Test_Scrollbar;
 
    procedure Test_Menu_Panel (T : in out AUnit.Test_Cases.Test_Case'Class) is

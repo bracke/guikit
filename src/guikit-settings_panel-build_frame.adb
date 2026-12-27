@@ -24,7 +24,7 @@ is
    --  The rest of the chrome, at the reference line height, scaled alike:
    --  the scrollbar, a text field's (and a stepper value's) inset, the gap
    --  between buttons, and the title and close button's inset from the panel's top edge.
-   Bar_W     : constant Natural  := Guikit.Layout.Scaled (Bar_W_Base, LH);
+   Bar_W     : constant Natural  := Guikit.Layout.Scrollbar_Width (LH);
    Field_Inset : constant Natural := Guikit.Layout.Scaled (4, LH);
    Button_Gap  : constant Natural := Guikit.Layout.Scaled (4, LH);
    Edge_Inset  : constant Natural := Guikit.Layout.Panel_Edge_Inset (LH);
@@ -36,11 +36,11 @@ is
    N         : constant Natural  := Natural (P.Fields.Length);
    Tab_Count : constant Natural  := Section_Count (P);
    Content_X : constant Natural  := Region_X + Pad;
-   --  Equal padding on both sides. The scrollbar (Bar_W, narrower than Pad) sits
-   --  within the right padding at the panel edge, so the content still clears it
-   --  without reserving extra width on the right.
+   --  The scrollbar stands at the panel's edge within the right padding, which
+   --  is as wide as the bar at least, so the content clears it.
+   Right_Pad : constant Natural  := Natural'Max (Pad, Bar_W);
    Content_W : constant Natural  :=
-     (if Region_Width > 2 * Pad then Region_Width - 2 * Pad else 0);
+     (if Region_Width > Pad + Right_Pad then Region_Width - Pad - Right_Pad else 0);
 
    --  How many sections row Row (0-based) of Rows holds: the sections split
    --  as evenly as they go, any extra one going to the earlier rows.

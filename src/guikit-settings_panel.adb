@@ -10,10 +10,6 @@ package body Guikit.Settings_Panel is
 
    use Ada.Strings.Unbounded;
 
-   --  Scrollbar width at Guikit.Layout.Reference_Line_Height (matches the
-   --  grid/list); scaled with the text like the rest of the panel's chrome.
-   Bar_W_Base : constant Natural := 12;
-
    --  ----- small value helpers -------------------------------------------------
 
    function Is_True (Value : UString) return Boolean is (To_String (Value) = "true");

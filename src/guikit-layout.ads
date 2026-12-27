@@ -136,6 +136,22 @@ package Guikit.Layout is
       Line_Height  : Positive)
       return Close_Button_Layout;
 
+   --  How wide a scrollbar is (how thick, for one lying across): every
+   --  scrollbar guikit or an application draws has this width, and a layout
+   --  keeps this much room free for it. 16 px at Reference_Line_Height,
+   --  scaled with the text.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The width in pixels.
+   function Scrollbar_Width (Line_Height : Positive) return Natural is (Scaled (16, Line_Height));
+
+   --  The least length of a scrollbar's thumb, so a long list's can still be
+   --  taken hold of: what Calculate_Scrollbar_Thumb is given.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The length in pixels.
+   function Scrollbar_Min_Thumb (Line_Height : Positive) return Natural is (Line_Height);
+
    --  Geometry of a scrollbar thumb within its track.
    type Scrollbar_Thumb is record
       Length : Natural := 0;  --  thumb extent along the track, in pixels

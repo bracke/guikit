@@ -1,5 +1,6 @@
 with Ada.Strings.Unbounded;
 with Guikit.Draw;
+with Guikit.Layout;
 
 --  Domain-free drawing of simple, self-contained widgets.
 --
@@ -180,39 +181,33 @@ package Guikit.Widgets is
       Glyph_Color   : Guikit.Draw.Render_Color;
       Show_Glyph    : Boolean);
 
-   --  Draw a vertical scrollbar: a full-height track rectangle with a thumb
-   --  rectangle painted on top of it, the thumb outlined by a one-pixel border
-   --  and -- when it is at least seven pixels tall and the track is wide enough
-   --  for a grip -- three horizontal grip lines centered on the thumb. The
-   --  caller computes the track and thumb geometry from the scroll offset and
-   --  content height, resolves the theme colors, decides visibility, and
-   --  registers any drag hit region; the widget only emits the rectangles.
+   --  Draw the standard scrollbar: a track and on it a thumb with three grip
+   --  lines where it is long enough. Its width (Guikit.Layout.Scrollbar_Width),
+   --  the thumb's inset and the colours are decided here; a caller passes where
+   --  it stands and what Guikit.Layout.Calculate_Scrollbar_Thumb worked out,
+   --  decides whether it shows, and owns the hit test.
    --
    --  @param Rectangles Rectangle command vector to append the scrollbar to.
    --  @param Clip_Width Drawable window width in pixels.
    --  @param Clip_Height Drawable window height in pixels.
-   --  @param Track_X Left edge of the track and thumb in pixels.
-   --  @param Track_Y Track top edge in pixels.
-   --  @param Track_Width Width of both the track and the thumb in pixels.
-   --  @param Track_Height Track height in pixels.
-   --  @param Thumb_Y Thumb top edge in pixels.
-   --  @param Thumb_Height Thumb height in pixels.
-   --  @param Track_Color Track fill color; also used for the thumb's border.
-   --  @param Thumb_Color Thumb fill color.
-   --  @param Grip_Color Color of the three grip lines.
+   --  @param Track_X Left edge of the track in pixels.
+   --  @param Track_Y Top edge of the track in pixels.
+   --  @param Track_Length The track's length in pixels.
+   --  @param Thumb The thumb's length and its offset along the track.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @param Room The most it may take across its width, in a narrow panel.
+   --  @param Across Whether it lies along the bottom, scrolling sideways.
    procedure Draw_Scrollbar
      (Rectangles   : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Clip_Width   : Natural;
       Clip_Height  : Natural;
       Track_X      : Natural;
       Track_Y      : Natural;
-      Track_Width  : Natural;
-      Track_Height : Natural;
-      Thumb_Y      : Natural;
-      Thumb_Height : Natural;
-      Track_Color  : Guikit.Draw.Render_Color;
-      Thumb_Color  : Guikit.Draw.Render_Color;
-      Grip_Color   : Guikit.Draw.Render_Color);
+      Track_Length : Natural;
+      Thumb        : Guikit.Layout.Scrollbar_Thumb;
+      Line_Height  : Positive;
+      Room         : Natural := Natural'Last;
+      Across       : Boolean := False);
 
    --  Draw a floating menu panel's chrome: a filled body rectangle with a
    --  one-pixel border, emitted as the fill followed by the top, bottom, left

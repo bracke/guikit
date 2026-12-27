@@ -12,7 +12,6 @@ package body Guikit.Dropdown is
 
    --  Sizes at Guikit.Layout.Reference_Line_Height, scaled with the text.
    Inset_Base : constant Natural := 8;
-   Bar_Base   : constant Natural := 10;
    Gap_Base   : constant Natural := 6;   --  added to a line for a row
    Mark_Base  : constant Natural := 3;
 
@@ -279,7 +278,7 @@ package body Guikit.Dropdown is
       Upwards := Below < Wanted and then Above > Below;
       List.Rows := Natural'Max (1, Natural'Min (Wanted, (if Upwards then Above else Below)));
       List.Row_H := Row_H;
-      List.Bar_W := (if List.Count > List.Rows then Guikit.Layout.Scaled (Bar_Base, Line_Height) else 0);
+      List.Bar_W := (if List.Count > List.Rows then Guikit.Layout.Scrollbar_Width (Line_Height) else 0);
 
       Outer_W :=
         Natural'Min
@@ -379,14 +378,18 @@ package body Guikit.Dropdown is
                  Total_Amount    => List.Count,
                  Scroll_Position => List.First,
                  Max_Scroll      => Max_First (List),
-                 Min_Length      => Line_Height);
+                 Min_Length      => Guikit.Layout.Scrollbar_Min_Thumb (Line_Height));
          begin
             List.Thumb_Y := List.Y + Thumb.Offset;
             List.Thumb_H := Thumb.Length;
             Guikit.Widgets.Draw_Scrollbar
-              (Rectangles, Right, Bottom, List.X + List.W - Natural'Min (List.W, List.Bar_W), List.Y,
-               List.Bar_W, Track, List.Thumb_Y, List.Thumb_H,
-               Guikit.Draw.Pane_Color, Guikit.Draw.Accent_Gray_Color, Guikit.Draw.Muted_Text_Color);
+              (Rectangles, Right, Bottom,
+               Track_X      => List.X + List.W - Natural'Min (List.W, List.Bar_W),
+               Track_Y      => List.Y,
+               Track_Length => Track,
+               Thumb        => Thumb,
+               Line_Height  => Line_Height,
+               Room         => List.W);
          end;
       end if;
    end Draw_List;
