@@ -111,7 +111,7 @@ package body Guikit.Text is
       --  per-font status is intentionally discarded.
       for Path of Fallback_Paths loop
          declare
-            Added : constant Textrender.Status_Code := 
+            Added : constant Textrender.Status_Code :=
               Textrender.Add_Fallback_Font (R.Backend, Path, Mapped => True);
             pragma Unreferenced (Added);
          begin
