@@ -12,6 +12,7 @@ with GNAT.OS_Lib;
 with Project_Tools.Ada_Source;
 with Project_Tools.AUnit_Checks;
 with Project_Tools.Files;
+with Project_Tools.Lanes;
 with Project_Tools.Processes;
 with Project_Tools.Text;
 with Project_Tools.Tree_Checks;
@@ -22,6 +23,9 @@ use Project_Tools.Text;
 --  source trees. The Ada_Source helpers are brought in by explicit renames
 --  rather than a use clause so that its Unbounded_String subtype cannot become
 --  ambiguous against Ada.Strings.Unbounded.
+--  Usage: tools/bin/check_all [--fresh] [--only WORD ...], from the root. --only runs just the checks whose
+--  label contains one of the words. The test suite is skipped while its inputs are those it last passed
+--  with (obj/gate-stamps); --fresh runs it anyway.
 procedure Check_All is
    use Ada.Strings.Unbounded;
    use Ada.Text_IO;
@@ -116,6 +120,44 @@ procedure Check_All is
       Program : String;
       Args    : GNAT.OS_Lib.Argument_List;
       Quiet   : Boolean := False) renames Project_Tools.Processes.Run;
+
+   --  Where a step records the fingerprint of the inputs it last passed with.
+   Stamps : constant String := Root & "/obj/gate-stamps/";
+
+   --  The inputs of the slow steps: the crate's code, its tests and the crates it builds on.
+   function Inputs_Print return String is
+     (Project_Tools.Lanes.Fingerprint
+        ([Ada.Strings.Unbounded.To_Unbounded_String (Root & "/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/guikit.gpr"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/alire.toml"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/tests/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/tests/alire.toml"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../textrender/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../hostkit/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../i18n/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../messages/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../humanize/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../a11ykit/src")]));
+
+   --  Runs a step unless --only leaves it out, or, with a Stamp, while its inputs are those it last passed
+   --  with (--fresh runs it anyway). A failing step raises, as Run does.
+   procedure Step
+     (Label   : String;
+      Dir     : String;
+      Program : String;
+      Args    : GNAT.OS_Lib.Argument_List;
+      Stamp   : String := "")
+   is
+      Print : constant String := (if Stamp = "" then "" else Inputs_Print);
+      File  : constant String := (if Stamp = "" then "" else Stamps & Stamp);
+   begin
+      if not Project_Tools.Lanes.Selected (Label) or else Project_Tools.Lanes.Unchanged (Label, File, Print) then
+         return;
+      end if;
+      Project_Tools.Lanes.Remember (File, Print, Passed => False);
+      Run (Label, Dir, Program, Args);
+      Project_Tools.Lanes.Remember (File, Print, Passed => True);
+   end Step;
 
    procedure Check_Line_Lengths_In_File (Path : String) is
       Content : constant String := To_String (Project_Tools.Text.Read_Text_File (Path));
@@ -1413,20 +1455,42 @@ begin
    Require_Command ("alr");
    Require_Alire_GNAT_15;
 
-   Check_Line_Lengths;
-   Check_Consecutive_Empty_Lines;
-   Check_Whitespace;
-   Check_GNATdoc_Comments;
-   Check_Ada_Keyword_Identifiers;
-   Check_AUnit_Test_Registration;
-   Check_Ada_Only_Tooling;
-   Check_Layering;
-   Check_Swallowing_Handlers;
-   Run ("guikit build", Root, Alr, [1 => new String'("build")]);
-   Run ("tests build", Root & "/tests", Alr, [1 => new String'("build")]);
-   Run ("AUnit tests", Root & "/tests", "./bin/guikit_tests", []);
+   if Project_Tools.Lanes.Selected ("line lengths") then
+      Check_Line_Lengths;
+   end if;
+   if Project_Tools.Lanes.Selected ("consecutive empty lines") then
+      Check_Consecutive_Empty_Lines;
+   end if;
+   if Project_Tools.Lanes.Selected ("whitespace") then
+      Check_Whitespace;
+   end if;
+   if Project_Tools.Lanes.Selected ("GNATdoc comments") then
+      Check_GNATdoc_Comments;
+   end if;
+   if Project_Tools.Lanes.Selected ("Ada keyword identifiers") then
+      Check_Ada_Keyword_Identifiers;
+   end if;
+   if Project_Tools.Lanes.Selected ("AUnit test registration") then
+      Check_AUnit_Test_Registration;
+   end if;
+   if Project_Tools.Lanes.Selected ("Ada-only tooling") then
+      Check_Ada_Only_Tooling;
+   end if;
+   if Project_Tools.Lanes.Selected ("layering") then
+      Check_Layering;
+   end if;
+   if Project_Tools.Lanes.Selected ("swallowing handlers") then
+      Check_Swallowing_Handlers;
+   end if;
+   Step ("guikit build", Root, Alr, [1 => new String'("build")]);
+   Step ("tests build", Root & "/tests", Alr, [1 => new String'("build")]);
+   Step ("AUnit tests", Root & "/tests", "./bin/guikit_tests", [], Stamp => "aunit-tests");
 
-   Put_Line ("guikit project checks passed");
+   if Project_Tools.Lanes.Filtered then
+      Put_Line ("guikit project checks: the checks named by --only passed");
+   else
+      Put_Line ("guikit project checks passed");
+   end if;
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Success);
 exception
    when Program_Error =>
