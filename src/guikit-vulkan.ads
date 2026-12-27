@@ -382,7 +382,8 @@ package Guikit.Vulkan is
    --  Enable or disable framebuffer readback diagnostics.
    --
    --  @param Renderer Renderer state to update.
-   --  @param Enabled True to copy and hash presented frames for diagnostics.
+   --  @param Enabled True to copy and hash presented frames for diagnostics;
+   --    False also releases the copy of the last one.
    procedure Set_Readback_Enabled
      (Renderer : in out Vulkan_Renderer;
       Enabled  : Boolean);

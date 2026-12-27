@@ -866,6 +866,7 @@ package body Guikit.Vulkan is
          Renderer.Readback_Ready := False;
          Renderer.Readback_Bytes := 0;
          Renderer.Last_Readback_Hash := 0;
+         Release_Readback_Copy (Renderer);
       end if;
    end Set_Readback_Enabled;
 
