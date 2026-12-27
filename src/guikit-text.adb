@@ -91,6 +91,8 @@ package body Guikit.Text is
          return Guikit.Draw.Text_Render_Font_Load_Failed;
       end if;
 
+      --  The faces are the host's installed fonts, tens of megabytes together:
+      --  mapped, only the parts drawn from take memory.
       Status :=
         Textrender.Load_Font
           (R            => R.Backend,
@@ -99,7 +101,8 @@ package body Guikit.Text is
            Cell_Width   => Cell_Width,
            Cell_Height  => Cell_Height,
            Atlas_Width  => Atlas_Width,
-           Atlas_Height => Atlas_Height);
+           Atlas_Height => Atlas_Height,
+           Mapped       => True);
       if Status /= Textrender.Success then
          return Guikit.Draw.Text_Render_Font_Load_Failed;
       end if;
@@ -108,7 +111,8 @@ package body Guikit.Text is
       --  per-font status is intentionally discarded.
       for Path of Fallback_Paths loop
          declare
-            Added : constant Textrender.Status_Code := Textrender.Add_Fallback_Font (R.Backend, Path);
+            Added : constant Textrender.Status_Code := 
+              Textrender.Add_Fallback_Font (R.Backend, Path, Mapped => True);
             pragma Unreferenced (Added);
          begin
             null;
