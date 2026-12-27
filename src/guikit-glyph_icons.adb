@@ -40,14 +40,14 @@ package body Guikit.Glyph_Icons is
            & L ("rect=10,44,44,5,border");
       elsif Icon_Id = "toolbar-home" then
          return Header
-           & L ("tri=32,8,6,32,6,39,border")
-           & L ("tri=32,8,6,39,32,15,border")
-           & L ("tri=32,8,58,32,58,39,border")
-           & L ("tri=32,8,58,39,32,15,border")
-           & L ("rect=13,33,5,22,border")
-           & L ("rect=46,33,5,22,border")
-           & L ("rect=13,50,38,5,border")
-           & L ("rect=28,38,8,12,border");
+           & L ("tri=32,12,10,32,10,39,border")
+           & L ("tri=32,12,10,39,32,19,border")
+           & L ("tri=32,12,54,32,54,39,border")
+           & L ("tri=32,12,54,39,32,19,border")
+           & L ("rect=16,31,5,21,border")
+           & L ("rect=43,31,5,21,border")
+           & L ("rect=16,47,32,5,border")
+           & L ("rect=28,37,8,10,border");
       elsif Icon_Id = "toolbar-back" then
          return Header
            & L ("rect=14,29,40,6,border")
@@ -103,15 +103,15 @@ package body Guikit.Glyph_Icons is
            & L ("rect=12,29,40,6,border");
       elsif Icon_Id = "toolbar-delete" then
          return Header
-           & L ("rect=11,16,42,5,border")
-           & L ("rect=25,9,14,4,border")
-           & L ("rect=25,9,4,7,border")
-           & L ("rect=35,9,4,7,border")
-           & L ("rect=16,21,5,34,border")
-           & L ("rect=43,21,5,34,border")
-           & L ("rect=16,50,32,5,border")
-           & L ("rect=26,28,4,17,border")
-           & L ("rect=34,28,4,17,border");
+           & L ("rect=13,18,38,5,border")
+           & L ("rect=26,12,12,4,border")
+           & L ("rect=26,12,4,6,border")
+           & L ("rect=34,12,4,6,border")
+           & L ("rect=17,23,5,29,border")
+           & L ("rect=42,23,5,29,border")
+           & L ("rect=17,47,30,5,border")
+           & L ("rect=27,28,4,15,border")
+           & L ("rect=33,28,4,15,border");
       elsif Icon_Id = "toolbar-open" then
          --  A folder's outline, its tab at the top left.
          return Header
