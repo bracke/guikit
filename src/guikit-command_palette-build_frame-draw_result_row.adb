@@ -73,7 +73,6 @@ begin
          else Guikit.Draw.Pane_Color),
       Selected           => Row.Selected,
       Accent_Color       => Guikit.Draw.Selection_Color,
-      Accent_Width       => Guikit.Layout.Scaled (3, LH),
       Label_X            => Label_X,
       Label_Y            => Label_Y,
       Label_Width        => Label_W,
@@ -93,7 +92,7 @@ begin
         (if Has_Desc then Natural'Min (LH, Row.Height - Row_Pad - LH) else 0),
       Description_Text   => To_Unbounded_String (Desc_Fit),
       Description_Truncated => Desc_Trunc,
-      Description_Color  => Guikit.Draw.Muted_Text_Color);
+         Line_Height           => LH);
 
    Accessibility.Append
      (Guikit.Draw.Accessibility_Node'

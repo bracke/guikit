@@ -32,7 +32,6 @@ package Guikit.List_Panel is
       Title               : Guikit.Draw.UString;
       Empty_State         : Guikit.Draw.UString;
       Line_Height         : Positive := 20;
-      Text_Padding        : Natural := 12;
       Show_Alternate_Rows : Boolean := True;
    end record;
 

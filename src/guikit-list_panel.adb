@@ -53,9 +53,7 @@ package body Guikit.List_Panel is
             X            => G.Region_X,
             Y            => G.Region_Y,
             Width        => G.Region_Width,
-            Height       => G.Region_Height,
-            Fill_Color   => Pane_Color,
-            Border_Color => Border_Color);
+            Height       => G.Region_Height);
       end if;
 
       Accessibility.Append
@@ -200,7 +198,8 @@ package body Guikit.List_Panel is
         G.Text_X + G.Leading_Icon_Width + (Label_Units + Detail_Gap) * Cell_W;
       Shortcut_Text : constant UString := Fitted_Text (Row.Shortcut, Shortcut_Columns);
       Shortcut_X : constant Natural :=
-        (if Shortcut_W > 0 then G.Region_X + G.Region_Width - Shortcut_W - Config.Text_Padding else 0);
+        (if Shortcut_W > 0 then G.Region_X + G.Region_Width - Shortcut_W - Guikit.Layout.List_Padding (G.Line_Height)
+         else 0);
       Background : constant Render_Color :=
         (if Row.Has_Background then Row.Background_Color
          elsif Row.Selected then Selection_Color
@@ -219,7 +218,6 @@ package body Guikit.List_Panel is
          Background_Color      => Background,
          Selected              => Row.Selected,
          Accent_Color          => Row.Accent_Color,
-         Accent_Width          => Guikit.Layout.Scaled (3, G.Line_Height),
          Label_X               => G.Text_X + G.Leading_Icon_Width,
          Label_Y               => Label_Y,
          Label_Width           => Label_W,
@@ -237,7 +235,7 @@ package body Guikit.List_Panel is
          Description_Height    => 0,
          Description_Text      => Null_Unbounded_String,
          Description_Truncated => False,
-         Description_Color     => Muted_Text_Color);
+         Line_Height           => G.Line_Height);
 
       if Detail_Columns > 0
         and then Clipped_Size (Detail_X, Detail_Columns * Cell_W, G.Clip_Width) > 0
@@ -286,8 +284,8 @@ package body Guikit.List_Panel is
       Leading_Icon_Width : Natural := 0)
    is
       Line_Height : constant Positive := Config.Line_Height;
-      Text_Width  : constant Natural :=
-        (if Region_Width > Config.Text_Padding then Region_Width - Config.Text_Padding else 0);
+      Padding     : constant Natural := Guikit.Layout.List_Padding (Line_Height);
+      Text_Width  : constant Natural := (if Region_Width > Padding then Region_Width - Padding else 0);
       Title_Rows  : constant Natural := (if Length (Config.Title) > 0 then 1 else 0);
       G : constant Panel_Geometry :=
         (Clip_Width         => Clip_Width,
@@ -301,7 +299,7 @@ package body Guikit.List_Panel is
          --  otherwise one Line_Height each (historic behaviour).
          Row_Height         => (if Row_Height > Line_Height then Row_Height else Line_Height),
          Cell_Width         => Guikit.Layout.Caret_Advance_Width (Line_Height),
-         Text_X             => Region_X + Config.Text_Padding,
+         Text_X             => Region_X + Padding,
          Text_Width         => Text_Width,
          Text_Columns       => Text_Width / Guikit.Layout.Caret_Advance_Width (Line_Height),
          Rows_Y             => Region_Y + (Title_Rows * Line_Height),

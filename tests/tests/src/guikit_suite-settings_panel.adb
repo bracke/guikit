@@ -586,7 +586,7 @@ package body Guikit_Suite.Settings_Panel is
             end if;
          end loop;
          for Rect of Rects loop
-            if Rect.Color = Guikit.Draw.Selection_Color and then Rect.Width = 2 and then Rect.Height = 20 then
+            if Rect.Color = Guikit.Draw.Text_Color and then Rect.Width = 2 and then Rect.Height = 20 then
                Caret_X := Rect.X;
             end if;
          end loop;
@@ -895,9 +895,9 @@ package body Guikit_Suite.Settings_Panel is
       Check (30, Pad => 21, Row_Gap => 12, Group_Gap => 18, Title_Inset => 7);
       Check (40, Pad => 28, Row_Gap => 16, Group_Gap => 24, Title_Inset => 10);
       Check_Chrome
-        (20, Margin => 4, Inset => 4, Button_Pad => 8, Button_Gap => 4, Bar => 16, Accent => 3, Shadow => 3);
+        (20, Margin => 4, Inset => 8, Button_Pad => 8, Button_Gap => 4, Bar => 16, Accent => 3, Shadow => 3);
       Check_Chrome
-        (40, Margin => 8, Inset => 8, Button_Pad => 16, Button_Gap => 8, Bar => 32, Accent => 6, Shadow => 6);
+        (40, Margin => 8, Inset => 16, Button_Pad => 16, Button_Gap => 8, Bar => 32, Accent => 6, Shadow => 6);
       Check_Tooltip (20, Title_Inset => 5, Tip_Pad => 6, Tip_Gap => 4);
       Check_Tooltip (40, Title_Inset => 10, Tip_Pad => 12, Tip_Gap => 8);
    end Test_Line_Height_Scaling;

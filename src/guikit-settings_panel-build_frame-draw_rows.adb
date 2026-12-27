@@ -34,7 +34,7 @@ begin
                if Focused then
                   Guikit.Widgets.Draw_Focus_Ring
                     (Rectangles, Clip_Width, Clip_Height, G.Hl_X, Row_Y,
-                     G.Hl_W, Row_H, Guikit.Draw.Selection_Color);
+                     G.Hl_W, Row_H);
                end if;
             end if;
 

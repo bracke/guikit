@@ -25,7 +25,7 @@ is
    --  the scrollbar, a text field's (and a stepper value's) inset, the gap
    --  between buttons, and the title and close button's inset from the panel's top edge.
    Bar_W     : constant Natural  := Guikit.Layout.Scrollbar_Width (LH);
-   Field_Inset : constant Natural := Guikit.Layout.Scaled (4, LH);
+   Field_Inset : constant Natural := Guikit.Layout.Field_Padding (LH);
    Button_Gap  : constant Natural := Guikit.Layout.Scaled (4, LH);
    Edge_Inset  : constant Natural := Guikit.Layout.Panel_Edge_Inset (LH);
    --  Shared height for interactive controls: fill the row band (leaving a

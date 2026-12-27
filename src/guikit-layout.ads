@@ -136,6 +136,26 @@ package Guikit.Layout is
       Line_Height  : Positive)
       return Close_Button_Layout;
 
+   --  How wide a text field's caret is.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The width in pixels.
+   function Caret_Width (Line_Height : Positive) return Natural is
+     (Natural'Max (1, Scaled (2, Line_Height)));
+
+   --  The room between a field's edge and its text.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The padding in pixels.
+   function Field_Padding (Line_Height : Positive) return Natural is
+     (Scaled (Input_Field_Padding, Line_Height));
+
+   --  The room between a list's, a menu's or a tree's edge and its labels.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The padding in pixels.
+   function List_Padding (Line_Height : Positive) return Natural is (Scaled (8, Line_Height));
+
    --  How wide a scrollbar is (how thick, for one lying across): every
    --  scrollbar guikit or an application draws has this width, and a layout
    --  keeps this much room free for it. 16 px at Reference_Line_Height,

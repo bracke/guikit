@@ -55,8 +55,6 @@ package Guikit.Menu_Tree is
 
    type Menu_Tree_Configuration is record
       Line_Height     : Positive := 20;
-      --  Horizontal inset for the title text and the row label's right margin.
-      Text_Padding    : Natural := 0;
       --  Height of the title band (0 draws no title band).
       Title_Height    : Natural := 0;
       --  Expand-affordance glyphs, caller-supplied so the domain owns the text.

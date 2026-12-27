@@ -50,7 +50,6 @@ package Guikit.Widgets is
    --  @param Y Ring top edge in pixels.
    --  @param Width Ring width in pixels; nothing is drawn when zero.
    --  @param Height Ring height in pixels; nothing is drawn when zero.
-   --  @param Color Ring color.
    procedure Draw_Focus_Ring
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Clip_Width  : Natural;
@@ -58,8 +57,7 @@ package Guikit.Widgets is
       X           : Natural;
       Y           : Natural;
       Width       : Natural;
-      Height      : Natural;
-      Color       : Guikit.Draw.Render_Color);
+      Height      : Natural);
 
    --  Draw a one-pixel rectangular border (the four clipped edge rects) into a
    --  rectangle vector. Nothing is drawn when Width or Height is zero. Pass the
@@ -97,8 +95,7 @@ package Guikit.Widgets is
    --  @param Height Track height in pixels; nothing is drawn when zero.
    --  @param Filled_Num Numerator of the filled fraction.
    --  @param Filled_Den Denominator; <= 0 fills the whole track.
-   --  @param Track_Color Track (background) color.
-   --  @param Fill_Color Filled-portion color.
+   --  @param Warning Whether the fill is in the warning colour, as for a disk nearly full.
    procedure Draw_Meter
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Clip_Width  : Natural;
@@ -109,8 +106,7 @@ package Guikit.Widgets is
       Height      : Natural;
       Filled_Num  : Long_Long_Integer;
       Filled_Den  : Long_Long_Integer;
-      Track_Color : Guikit.Draw.Render_Color;
-      Fill_Color  : Guikit.Draw.Render_Color);
+      Warning     : Boolean := False);
 
    --  Draw a soft drop shadow along the bottom and right edges of a box,
    --  starting three pixels in from its corner: four nested L-shaped bands of
@@ -125,7 +121,6 @@ package Guikit.Widgets is
    --  @param Y Box top edge in pixels.
    --  @param Width Box width in pixels; nothing is drawn when zero.
    --  @param Height Box height in pixels; nothing is drawn when zero.
-   --  @param Color Shadow color.
    --  @param Line_Height The line height of the text the box is drawn beside.
    procedure Draw_Drop_Shadow
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
@@ -135,7 +130,6 @@ package Guikit.Widgets is
       Y           : Natural;
       Width       : Natural;
       Height      : Natural;
-      Color       : Guikit.Draw.Render_Color;
       Line_Height : Positive);
 
    --  Draw a panel close button: a filled, bordered square with the close
@@ -153,15 +147,9 @@ package Guikit.Widgets is
    --  @param Button_Y Button top edge in pixels.
    --  @param Button_Width Button width in pixels.
    --  @param Button_Height Button height in pixels.
-   --  @param Fill_Color Button background color.
-   --  @param Border_Color Button border color.
-   --  @param Glyph_X Glyph cell left edge in pixels.
-   --  @param Glyph_Y Glyph cell top edge in pixels.
-   --  @param Glyph_Width Glyph cell width in pixels.
-   --  @param Glyph_Height Glyph cell height in pixels.
-   --  @param Glyph Close glyph text.
-   --  @param Glyph_Color Glyph color.
-   --  @param Show_Glyph When False, the glyph is not drawn (the box still is).
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @param Hovered Whether the pointer is on it.
+   --  @param Pressed Whether it is held down.
    procedure Draw_Close_Button
      (Rectangles    : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text          : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -171,15 +159,9 @@ package Guikit.Widgets is
       Button_Y      : Natural;
       Button_Width  : Natural;
       Button_Height : Natural;
-      Fill_Color    : Guikit.Draw.Render_Color;
-      Border_Color  : Guikit.Draw.Render_Color;
-      Glyph_X       : Natural;
-      Glyph_Y       : Natural;
-      Glyph_Width   : Natural;
-      Glyph_Height  : Natural;
-      Glyph         : Guikit.Draw.UString;
-      Glyph_Color   : Guikit.Draw.Render_Color;
-      Show_Glyph    : Boolean);
+      Line_Height   : Positive;
+      Hovered       : Boolean := False;
+      Pressed       : Boolean := False);
 
    --  Draw the standard scrollbar: a track and on it a thumb with three grip
    --  lines where it is long enough. Its width (Guikit.Layout.Scrollbar_Width),
@@ -225,18 +207,14 @@ package Guikit.Widgets is
    --  @param Y Panel top edge in pixels.
    --  @param Width Panel width in pixels.
    --  @param Height Panel height in pixels.
-   --  @param Fill_Color Panel background color.
-   --  @param Border_Color Panel border color.
    procedure Draw_Menu_Panel
-     (Rectangles   : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Fill_Color   : Guikit.Draw.Render_Color;
-      Border_Color : Guikit.Draw.Render_Color);
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural);
 
    --  Draw an editable input field's box chrome: a filled background rectangle
    --  with a one-pixel border, emitted as the fill followed by the top, left,
@@ -255,18 +233,18 @@ package Guikit.Widgets is
    --  @param Y Field top edge in pixels.
    --  @param Width Field width in pixels; nothing is drawn when zero.
    --  @param Height Field height in pixels; nothing is drawn when zero.
-   --  @param Fill_Color Field background color.
-   --  @param Border_Color Field border color.
+   --  @param Active Whether it is outlined as the one being typed in.
+   --  @param Valid False when what is typed is refused.
    procedure Draw_Input_Field
-     (Rectangles   : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Fill_Color   : Guikit.Draw.Render_Color;
-      Border_Color : Guikit.Draw.Render_Color);
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Active      : Boolean := False;
+      Valid       : Boolean := True);
 
    --  Draw one row of a floating menu panel: either a command row or a group
    --  separator, selected by Is_Separator.
@@ -300,22 +278,20 @@ package Guikit.Widgets is
    --  @param Separator_X Divider left edge in pixels.
    --  @param Separator_Y Divider top edge in pixels.
    --  @param Separator_Width Divider width in pixels.
-   --  @param Separator_Color Divider color.
    --  @param Highlight When True, paint the row highlight rectangle.
-   --  @param Highlight_Color Row highlight color.
    --  @param Label_X Label box left edge in pixels.
    --  @param Label_Y Label box top edge in pixels.
    --  @param Label_Width Label box width in pixels.
    --  @param Label_Height Label box height in pixels.
    --  @param Label_Text Fitted label text; empty draws no label.
    --  @param Label_Truncated Whether the caller's fitting truncated the label.
-   --  @param Label_Color Label text color.
    --  @param Shortcut_X Left edge of the command's keyboard shortcut, which
    --  shares the label's line (Label_Y, Label_Height); the caller places it at
    --  the row's far side and keeps the label's box clear of it.
    --  @param Shortcut_Width Shortcut box width in pixels.
    --  @param Shortcut_Text The shortcut as shown; empty draws none.
-   --  @param Shortcut_Color Shortcut text color: quieter than the label's.
+   --  @param Pressed Whether the highlighted row is held down.
+   --  @param Enabled False greys the label and the shortcut.
    procedure Draw_Menu_Row
      (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text            : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -329,20 +305,18 @@ package Guikit.Widgets is
       Separator_X     : Natural;
       Separator_Y     : Natural;
       Separator_Width : Natural;
-      Separator_Color : Guikit.Draw.Render_Color;
       Highlight       : Boolean;
-      Highlight_Color : Guikit.Draw.Render_Color;
       Label_X         : Natural;
       Label_Y         : Natural;
       Label_Width     : Natural;
       Label_Height    : Natural;
       Label_Text      : Guikit.Draw.UString;
       Label_Truncated : Boolean;
-      Label_Color     : Guikit.Draw.Render_Color;
       Shortcut_X      : Natural := 0;
       Shortcut_Width  : Natural := 0;
       Shortcut_Text   : Guikit.Draw.UString := Ada.Strings.Unbounded.Null_Unbounded_String;
-      Shortcut_Color  : Guikit.Draw.Render_Color := Guikit.Draw.Muted_Text_Color);
+      Pressed         : Boolean := False;
+      Enabled         : Boolean := True);
 
    --  Draw one command-palette (searchable-list) result row: the row background,
    --  a left selection accent bar when Selected, and up to three pre-fitted text
@@ -365,7 +339,6 @@ package Guikit.Widgets is
    --  @param Background_Color Row background fill colour.
    --  @param Selected When True, paint the left selection accent bar.
    --  @param Accent_Color Selection accent bar colour.
-   --  @param Accent_Width Selection accent bar width in pixels.
    --  @param Label_X Label box left edge (also the description's left edge).
    --  @param Label_Y Label box top edge (also the shortcut's top edge).
    --  @param Label_Width Label box width in pixels.
@@ -383,7 +356,7 @@ package Guikit.Widgets is
    --  @param Description_Height Description box height in pixels.
    --  @param Description_Text Fitted description text.
    --  @param Description_Truncated Whether the caller's fitting shortened it.
-   --  @param Description_Color Description text colour.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
    procedure Draw_Palette_Row
      (Rectangles            : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text                  : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -396,7 +369,6 @@ package Guikit.Widgets is
       Background_Color      : Guikit.Draw.Render_Color;
       Selected              : Boolean;
       Accent_Color          : Guikit.Draw.Render_Color;
-      Accent_Width          : Natural;
       Label_X               : Natural;
       Label_Y               : Natural;
       Label_Width           : Natural;
@@ -414,7 +386,7 @@ package Guikit.Widgets is
       Description_Height    : Natural;
       Description_Text      : Guikit.Draw.UString;
       Description_Truncated : Boolean;
-      Description_Color     : Guikit.Draw.Render_Color);
+      Line_Height           : Positive);
 
    --  Draw a boolean toggle switch: a filled track (On_Color when set, else
    --  Off_Color) with a one-pixel border and a square knob pushed to the right
@@ -430,23 +402,15 @@ package Guikit.Widgets is
    --  @param Width Track width in pixels.
    --  @param Height Track height in pixels.
    --  @param Is_On Whether the toggle is set.
-   --  @param On_Color Track fill when Is_On.
-   --  @param Off_Color Track fill when not Is_On.
-   --  @param Border_Color Track border colour, and the knob's when not Is_On.
-   --  @param Knob_Color Knob fill colour when Is_On.
    procedure Draw_Toggle
-     (Rectangles   : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Is_On        : Boolean;
-      On_Color     : Guikit.Draw.Render_Color;
-      Off_Color    : Guikit.Draw.Render_Color;
-      Border_Color : Guikit.Draw.Render_Color;
-      Knob_Color   : Guikit.Draw.Render_Color);
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Is_On       : Boolean);
 
    --  Draw a number stepper: a value box flanked by a decrement and an increment
    --  button. Each is a filled box with a one-pixel border and a padded, single-
@@ -464,7 +428,6 @@ package Guikit.Widgets is
    --  @param Box_Height Height of all three boxes in pixels.
    --  @param Text_Y Top edge of the labels in pixels.
    --  @param Text_Height Height of the label boxes in pixels.
-   --  @param Padding Horizontal inset of each label within its box.
    --  @param Value_X Value box left edge in pixels.
    --  @param Value_Width Value box width in pixels.
    --  @param Value_Text Current value label.
@@ -473,9 +436,6 @@ package Guikit.Widgets is
    --  @param Button_Width Width of each stepper button in pixels.
    --  @param Decrement_Label Decrement glyph (e.g. "-").
    --  @param Increment_Label Increment glyph (e.g. "+").
-   --  @param Fill_Color Box background colour.
-   --  @param Border_Color Box border colour.
-   --  @param Text_Color Label text colour.
    procedure Draw_Number_Stepper
      (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text            : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -485,7 +445,6 @@ package Guikit.Widgets is
       Box_Height      : Natural;
       Text_Y          : Natural;
       Text_Height     : Natural;
-      Padding         : Natural;
       Value_X         : Natural;
       Value_Width     : Natural;
       Value_Text      : Guikit.Draw.UString;
@@ -493,10 +452,7 @@ package Guikit.Widgets is
       Up_X            : Natural;
       Button_Width    : Natural;
       Decrement_Label : Guikit.Draw.UString;
-      Increment_Label : Guikit.Draw.UString;
-      Fill_Color      : Guikit.Draw.Render_Color;
-      Border_Color    : Guikit.Draw.Render_Color;
-      Text_Color      : Guikit.Draw.Render_Color);
+      Increment_Label : Guikit.Draw.UString);
 
    --  Draw the standard text button. It looks the same wherever it stands: it
    --  takes its size (Guikit.Layout.Button_Width and Button_Height), its room
@@ -550,19 +506,15 @@ package Guikit.Widgets is
    --  @param Box_Y Tooltip box top edge in pixels.
    --  @param Box_Width Tooltip box width in pixels.
    --  @param Box_Height Tooltip box height in pixels.
-   --  @param Fill_Color Tooltip background color.
-   --  @param Border_Color Tooltip border color.
    procedure Draw_Tooltip_Box
-     (Rectangles   : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Text         : in out Guikit.Draw.Text_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      Box_X        : Natural;
-      Box_Y        : Natural;
-      Box_Width    : Natural;
-      Box_Height   : Natural;
-      Fill_Color   : Guikit.Draw.Render_Color;
-      Border_Color : Guikit.Draw.Render_Color);
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      Box_X       : Natural;
+      Box_Y       : Natural;
+      Box_Width   : Natural;
+      Box_Height  : Natural);
 
    --  Draw a floating hover tooltip: a filled box with a one-pixel border and a
    --  single padded text label. The rectangles are emitted as the fill followed
@@ -586,15 +538,12 @@ package Guikit.Widgets is
    --  @param Box_Y Tooltip box top edge in pixels.
    --  @param Box_Width Tooltip box width in pixels.
    --  @param Box_Height Tooltip box height in pixels.
-   --  @param Fill_Color Tooltip background color.
-   --  @param Border_Color Tooltip border color.
    --  @param Label_X Label box left edge in pixels.
    --  @param Label_Y Label box top edge in pixels.
    --  @param Label_Width Label box width in pixels.
    --  @param Label_Height Label box height in pixels.
    --  @param Label_Text Fitted label text; empty draws no label.
    --  @param Label_Truncated Whether the caller's fitting truncated the label.
-   --  @param Label_Color Label text color.
    procedure Draw_Tooltip
      (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text            : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -604,15 +553,12 @@ package Guikit.Widgets is
       Box_Y           : Natural;
       Box_Width       : Natural;
       Box_Height      : Natural;
-      Fill_Color      : Guikit.Draw.Render_Color;
-      Border_Color    : Guikit.Draw.Render_Color;
       Label_X         : Natural;
       Label_Y         : Natural;
       Label_Width     : Natural;
       Label_Height    : Natural;
       Label_Text      : Guikit.Draw.UString;
-      Label_Truncated : Boolean;
-      Label_Color     : Guikit.Draw.Render_Color);
+      Label_Truncated : Boolean);
 
    --  Draw a text insertion caret: a single filled vertical rectangle, clipped
    --  to the window and dropped when it would be empty. The caller owns all
@@ -626,18 +572,34 @@ package Guikit.Widgets is
    --  @param Clip_Height Drawable window height in pixels.
    --  @param X Caret left edge in pixels.
    --  @param Y Caret top edge in pixels.
-   --  @param Width Caret width in pixels; nothing is drawn when zero.
    --  @param Height Caret height in pixels; nothing is drawn when zero.
-   --  @param Color Caret color.
+   --  @param Line_Height The line height in use, which its width follows.
    procedure Draw_Caret
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Clip_Width  : Natural;
       Clip_Height : Natural;
       X           : Natural;
       Y           : Natural;
-      Width       : Natural;
       Height      : Natural;
-      Color       : Guikit.Draw.Render_Color);
+      Line_Height : Positive);
+
+   --  Draw the highlight behind selected text in a field.
+   --
+   --  @param Rectangles Rectangle command vector to append the highlight to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param X Left edge of the selected text in pixels.
+   --  @param Y Top edge in pixels.
+   --  @param Width Width of the selected text in pixels.
+   --  @param Height Height in pixels.
+   procedure Draw_Text_Selection
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural);
 
    --  Draw a rubber-band (marquee) selection rectangle: a translucent fill
    --  followed by a one-pixel border around the same box, in that order. The
@@ -653,18 +615,14 @@ package Guikit.Widgets is
    --  @param Y Marquee top edge in pixels.
    --  @param Width Marquee width in pixels; nothing is drawn when zero.
    --  @param Height Marquee height in pixels; nothing is drawn when zero.
-   --  @param Fill_Color Translucent fill color.
-   --  @param Border_Color Border color.
    procedure Draw_Marquee
-     (Rectangles   : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Fill_Color   : Guikit.Draw.Render_Color;
-      Border_Color : Guikit.Draw.Render_Color);
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural);
 
    --  Cut what was drawn last off at a frame row: the commands from the
    --  given positions on, of a list's row that is only partly in view above

@@ -112,18 +112,18 @@ package body Guikit_Suite.Widgets is
    begin
       --  Half of a saturated capacity on a 200-pixel bar: the product would
       --  overflow, the fill is still half the track.
-      Draw_Meter (Rects, Big, Big, 0, 0, 200, 10, Huge / 2, Huge, Pane_Color, Selection_Color);
+      Draw_Meter (Rects, Big, Big, 0, 0, 200, 10, Huge / 2, Huge);
       Assert (Count (Rects) = 2, "a half-full meter is a track and a fill");
       Assert (Rects (2).Width in 99 .. 100, "half of Long_Long_Integer'Last fills half the bar");
 
       --  Everything used fills the whole bar; more than the capacity too.
       Rects.Clear;
-      Draw_Meter (Rects, Big, Big, 0, 0, 200, 10, Huge, Huge, Pane_Color, Selection_Color);
+      Draw_Meter (Rects, Big, Big, 0, 0, 200, 10, Huge, Huge);
       Assert (Count (Rects) = 2 and then Rects (2).Width = 200, "a full saturated meter fills the bar");
 
       --  A sliver of a huge capacity rounds down to nothing, without raising.
       Rects.Clear;
-      Draw_Meter (Rects, Big, Big, 0, 0, 200, 10, 1, Huge, Pane_Color, Selection_Color);
+      Draw_Meter (Rects, Big, Big, 0, 0, 200, 10, 1, Huge);
       Assert (Count (Rects) = 1, "one byte of a saturated capacity draws only the track");
    end Test_Meter_Huge_Values;
 
@@ -132,7 +132,7 @@ package body Guikit_Suite.Widgets is
       Rects : Rectangle_Command_Vectors.Vector;
    begin
       --  A box clear of the top-left edge draws an inner and an outer border.
-      Draw_Focus_Ring (Rects, Big, Big, 10, 10, 20, 15, Selection_Color);
+      Draw_Focus_Ring (Rects, Big, Big, 10, 10, 20, 15);
       Assert (Count (Rects) = 8, "a focus ring away from the edge is a double border (8 rects)");
       Assert (Rects (1).X = 10 and then Rects (1).Y = 10, "the inner ring's top edge starts at the box origin");
       Assert (Rects (1).Width = 20 and then Rects (1).Height = 1, "the inner top edge is one pixel tall");
@@ -140,12 +140,12 @@ package body Guikit_Suite.Widgets is
 
       --  A zero-size ring draws nothing.
       Rects.Clear;
-      Draw_Focus_Ring (Rects, Big, Big, 10, 10, 0, 15, Selection_Color);
+      Draw_Focus_Ring (Rects, Big, Big, 10, 10, 0, 15);
       Assert (Count (Rects) = 0, "a zero-width ring draws nothing");
 
       --  A ring flush against the top-left edge draws only its inner border.
       Rects.Clear;
-      Draw_Focus_Ring (Rects, Big, Big, 0, 0, 20, 15, Selection_Color);
+      Draw_Focus_Ring (Rects, Big, Big, 0, 0, 20, 15);
       Assert (Count (Rects) = 4, "a ring at the top-left corner draws only the inner border");
    end Test_Focus_Ring;
 
@@ -153,7 +153,7 @@ package body Guikit_Suite.Widgets is
       pragma Unreferenced (T);
       Rects : Rectangle_Command_Vectors.Vector;
    begin
-      Draw_Drop_Shadow (Rects, Big, Big, 10, 10, 20, 15, Shadow_Color, 20);
+      Draw_Drop_Shadow (Rects, Big, Big, 10, 10, 20, 15, 20);
       Assert (Count (Rects) = 8, "a drop shadow is four bands, each a horizontal and a vertical strip");
       Assert (Rects (1).X = 13 and then Rects (1).Y = 25, "the bottom strip is offset below the box");
       Assert (Rects (1).Width = 19 and then Rects (1).Height = 2,
@@ -164,7 +164,7 @@ package body Guikit_Suite.Widgets is
 
       --  The shadow is chrome: at twice the line height it is twice the size.
       Rects.Clear;
-      Draw_Drop_Shadow (Rects, Big, Big, 10, 10, 20, 15, Shadow_Color, 40);
+      Draw_Drop_Shadow (Rects, Big, Big, 10, 10, 20, 15, 40);
       Assert (Count (Rects) = 8, "a scaled drop shadow is still four bands");
       Assert (Rects (1).X = 16 and then Rects (1).Y = 25 and then Rects (1).Height = 4,
               "at twice the line height the shadow starts 6 px in, in 4 px steps");
@@ -172,7 +172,7 @@ package body Guikit_Suite.Widgets is
 
       --  Both bands fall outside a tiny clip window and are dropped.
       Rects.Clear;
-      Draw_Drop_Shadow (Rects, 20, 20, 10, 10, 20, 15, Shadow_Color, 20);
+      Draw_Drop_Shadow (Rects, 20, 20, 10, 10, 20, 15, 20);
       Assert (Count (Rects) = 0, "shadow bands off-screen of the clip are dropped");
    end Test_Drop_Shadow;
 
@@ -181,33 +181,19 @@ package body Guikit_Suite.Widgets is
       Rects : Rectangle_Command_Vectors.Vector;
       Texts : Text_Command_Vectors.Vector;
    begin
-      Draw_Close_Button
-        (Rects, Texts, Big, Big, 10, 10, 20, 20,
-         Hover_Color, Border_Color, 12, 12, 10, 10,
-         U.To_Unbounded_String ("x"), Text_Color, Show_Glyph => True);
+      Draw_Close_Button (Rects, Texts, Big, Big, 10, 10, 24, 24, Line_Height => 20);
       Assert (Count (Rects) = 5, "a close button is a fill plus a four-edge border");
-      Assert (Count (Texts) = 1, "the visible glyph emits one text command");
-      Assert (Rects (1).Color = Hover_Color, "the fill uses the supplied fill color");
-      Assert (Texts (1).X = 12 and then Texts (1).Y = 12, "the glyph is placed at its cell origin");
-      Assert (Texts (1).Color = Text_Color, "the glyph uses the glyph color");
+      Assert (Rects (1).Color = Pane_Color, "at rest it has the panel's colour");
+      Assert (Count (Texts) = 1 and then Texts (1).Color = Text_Color, "its cross is one text command");
+      Assert (Texts (1).X - 10 = 34 - (Texts (1).X + Texts (1).Width) and then Texts (1).Y = 12,
+              "the cross stands in the middle of the button");
 
-      --  A hidden glyph still draws the box but no text.
       Rects.Clear;
-      Texts.Clear;
-      Draw_Close_Button
-        (Rects, Texts, Big, Big, 10, 10, 20, 20,
-         Hover_Color, Border_Color, 12, 12, 10, 10,
-         U.To_Unbounded_String ("x"), Text_Color, Show_Glyph => False);
-      Assert (Count (Rects) = 5 and then Count (Texts) = 0, "a hidden glyph draws the box but no text");
-
-      --  An empty glyph string draws no text.
+      Draw_Close_Button (Rects, Texts, Big, Big, 10, 10, 24, 24, Line_Height => 20, Hovered => True);
+      Assert (Rects (1).Color = Hover_Color, "it lights up under the pointer");
       Rects.Clear;
-      Texts.Clear;
-      Draw_Close_Button
-        (Rects, Texts, Big, Big, 10, 10, 20, 20,
-         Hover_Color, Border_Color, 12, 12, 10, 10,
-         U.Null_Unbounded_String, Text_Color, Show_Glyph => True);
-      Assert (Count (Texts) = 0, "an empty glyph string draws no text");
+      Draw_Close_Button (Rects, Texts, Big, Big, 10, 10, 24, 24, Line_Height => 20, Hovered => True, Pressed => True);
+      Assert (Rects (1).Color = Pressed_Color, "it looks pressed while held down");
    end Test_Close_Button;
 
    procedure Test_Scrollbar (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -246,7 +232,7 @@ package body Guikit_Suite.Widgets is
       pragma Unreferenced (T);
       Rects : Rectangle_Command_Vectors.Vector;
    begin
-      Draw_Menu_Panel (Rects, Big, Big, 10, 10, 50, 40, Pane_Color, Border_Color);
+      Draw_Menu_Panel (Rects, Big, Big, 10, 10, 50, 40);
       Assert (Count (Rects) = 5, "a menu panel is a fill and four border edges");
       Assert (Rects (1).Color = Pane_Color, "the first rectangle is the panel fill");
       Assert (Rects (1).Width = 50 and then Rects (1).Height = 40, "the fill spans the panel");
@@ -261,10 +247,9 @@ package body Guikit_Suite.Widgets is
       --  A separator row is a single one-pixel divider and no label.
       Draw_Menu_Row
         (Rects, Texts, Big, Big, 0, 0, 0, 0,
-         Is_Separator => True, Separator_X => 4, Separator_Y => 20, Separator_Width => 40,
-         Separator_Color => Border_Color, Highlight => False, Highlight_Color => Hover_Color,
+         Is_Separator => True, Separator_X => 4, Separator_Y => 20, Separator_Width => 40, Highlight => False,
          Label_X => 0, Label_Y => 0, Label_Width => 0, Label_Height => 0,
-         Label_Text => U.Null_Unbounded_String, Label_Truncated => False, Label_Color => Text_Color);
+         Label_Text => U.Null_Unbounded_String, Label_Truncated => False);
       Assert (Count (Rects) = 1 and then Count (Texts) = 0, "a separator row is one divider rectangle");
       Assert (Rects (1).X = 4 and then Rects (1).Y = 20 and then Rects (1).Height = 1,
               "the divider sits at its coordinates and is one pixel tall");
@@ -274,10 +259,9 @@ package body Guikit_Suite.Widgets is
       Texts.Clear;
       Draw_Menu_Row
         (Rects, Texts, Big, Big, 4, 30, 120, 22,
-         Is_Separator => False, Separator_X => 0, Separator_Y => 0, Separator_Width => 0,
-         Separator_Color => Border_Color, Highlight => True, Highlight_Color => Hover_Color,
+         Is_Separator => False, Separator_X => 0, Separator_Y => 0, Separator_Width => 0, Highlight => True,
          Label_X => 8, Label_Y => 34, Label_Width => 100, Label_Height => 16,
-         Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False, Label_Color => Text_Color);
+         Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False);
       Assert (Count (Rects) = 1 and then Count (Texts) = 1, "a highlighted command row is a highlight plus a label");
       Assert (Rects (1).Color = Hover_Color, "the highlight uses the highlight color");
       Assert (Texts (1).X = 8 and then Texts (1).Y = 34, "the label sits at its box origin");
@@ -287,10 +271,9 @@ package body Guikit_Suite.Widgets is
       Texts.Clear;
       Draw_Menu_Row
         (Rects, Texts, Big, Big, 4, 30, 120, 22,
-         Is_Separator => False, Separator_X => 0, Separator_Y => 0, Separator_Width => 0,
-         Separator_Color => Border_Color, Highlight => False, Highlight_Color => Hover_Color,
+         Is_Separator => False, Separator_X => 0, Separator_Y => 0, Separator_Width => 0, Highlight => False,
          Label_X => 8, Label_Y => 34, Label_Width => 60, Label_Height => 16,
-         Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False, Label_Color => Text_Color,
+         Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False,
          Shortcut_X => 90, Shortcut_Width => 30, Shortcut_Text => U.To_Unbounded_String ("F2"));
       Assert (Count (Texts) = 2, "a row with a shortcut is a label and the shortcut");
       Assert (Texts (2).X = 90 and then Texts (2).Y = 34 and then Texts (2).Color = Muted_Text_Color,
@@ -301,10 +284,9 @@ package body Guikit_Suite.Widgets is
       Texts.Clear;
       Draw_Menu_Row
         (Rects, Texts, Big, Big, 4, 30, 120, 22,
-         Is_Separator => False, Separator_X => 0, Separator_Y => 0, Separator_Width => 0,
-         Separator_Color => Border_Color, Highlight => False, Highlight_Color => Hover_Color,
+         Is_Separator => False, Separator_X => 0, Separator_Y => 0, Separator_Width => 0, Highlight => False,
          Label_X => 8, Label_Y => 34, Label_Width => 100, Label_Height => 16,
-         Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False, Label_Color => Text_Color);
+         Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False);
       Assert (Count (Rects) = 0 and then Count (Texts) = 1, "an unhighlighted command row is only its label");
    end Test_Menu_Row;
 
@@ -318,7 +300,7 @@ package body Guikit_Suite.Widgets is
       Draw_Palette_Row
         (Rects, Texts, Big, Big,
          Row_X => 10, Row_Y => 40, Row_Width => 200, Row_Height => 40,
-         Background_Color => Selection_Color, Selected => True, Accent_Color => Border_Color, Accent_Width => 3,
+         Background_Color => Selection_Color, Selected => True, Accent_Color => Border_Color,
          Label_X => 18, Label_Y => 44, Label_Width => 120, Label_Height => 20,
          Label_Text => U.To_Unbounded_String ("Open"), Label_Truncated => False, Label_Color => Text_Color,
          Shortcut_X => 160, Shortcut_Width => 40,
@@ -326,7 +308,7 @@ package body Guikit_Suite.Widgets is
          Shortcut_Color => Muted_Text_Color,
          Description_Y => 64, Description_Width => 170, Description_Height => 16,
          Description_Text => U.To_Unbounded_String ("Open a file"), Description_Truncated => False,
-         Description_Color => Muted_Text_Color);
+         Line_Height => 20);
       Assert (Count (Rects) = 2, "a selected row draws its background and a selection accent bar");
       Assert (Count (Texts) = 3, "a full row draws the label, shortcut and description");
       Assert (Rects (2).Width = 3, "the accent bar is three pixels wide");
@@ -338,14 +320,14 @@ package body Guikit_Suite.Widgets is
       Draw_Palette_Row
         (Rects, Texts, Big, Big,
          Row_X => 10, Row_Y => 40, Row_Width => 200, Row_Height => 20,
-         Background_Color => Pane_Color, Selected => False, Accent_Color => Border_Color, Accent_Width => 3,
+         Background_Color => Pane_Color, Selected => False, Accent_Color => Border_Color,
          Label_X => 18, Label_Y => 44, Label_Width => 170, Label_Height => 16,
          Label_Text => U.To_Unbounded_String ("Save"), Label_Truncated => False, Label_Color => Text_Color,
          Shortcut_X => 0, Shortcut_Width => 0,
          Shortcut_Text => U.Null_Unbounded_String, Shortcut_Truncated => False, Shortcut_Color => Muted_Text_Color,
          Description_Y => 0, Description_Width => 0, Description_Height => 0,
          Description_Text => U.Null_Unbounded_String, Description_Truncated => False,
-         Description_Color => Muted_Text_Color);
+         Line_Height => 20);
       Assert (Count (Rects) = 1 and then Count (Texts) = 1, "a bare row is only its background and label");
    end Test_Palette_Row;
 
@@ -356,23 +338,19 @@ package body Guikit_Suite.Widgets is
       --  An "on" toggle: track (on colour) + four border edges + knob, with the
       --  knob pushed toward the right of the track.
       Draw_Toggle
-        (Rects, Big, Big, X => 100, Y => 40, Width => 40, Height => 20, Is_On => True,
-         On_Color => Selection_Color, Off_Color => Input_Color,
-         Border_Color => Border_Color, Knob_Color => Text_Color);
+        (Rects, Big, Big, X => 100, Y => 40, Width => 40, Height => 20, Is_On => True);
       Assert (Count (Rects) = 6, "a toggle is a track, four border edges and a knob");
-      Assert (Rects (1).Color = Selection_Color, "the on track uses the on colour");
+      Assert (Rects (1).Color = Accent_Blue_Color, "the on track uses the on colour");
       Assert (Rects (Rects.Last_Index).X > 120, "the on knob sits toward the right of the track");
-      Assert (Rects (Rects.Last_Index).Color = Text_Color, "the on knob uses the knob colour");
+      Assert (Rects (Rects.Last_Index).Color = Input_Color, "the on knob uses the knob colour");
 
       --  An "off" toggle: track uses the off colour and the knob sits left.
       Rects.Clear;
       Draw_Toggle
-        (Rects, Big, Big, X => 100, Y => 40, Width => 40, Height => 20, Is_On => False,
-         On_Color => Selection_Color, Off_Color => Input_Color,
-         Border_Color => Border_Color, Knob_Color => Text_Color);
+        (Rects, Big, Big, X => 100, Y => 40, Width => 40, Height => 20, Is_On => False);
       Assert (Rects (1).Color = Input_Color, "the off track uses the off colour");
       Assert (Rects (Rects.Last_Index).X < 110, "the off knob sits toward the left of the track");
-      Assert (Rects (Rects.Last_Index).Color = Border_Color,
+      Assert (Rects (Rects.Last_Index).Color = Muted_Text_Color,
               "the off knob takes the border colour, so it never matches the track");
    end Test_Toggle;
 
@@ -383,11 +361,10 @@ package body Guikit_Suite.Widgets is
    begin
       Draw_Number_Stepper
         (Rects, Texts, Big, Big,
-         Box_Y => 40, Box_Height => 20, Text_Y => 42, Text_Height => 16, Padding => 8,
+         Box_Y => 40, Box_Height => 20, Text_Y => 42, Text_Height => 16,
          Value_X => 100, Value_Width => 48, Value_Text => U.To_Unbounded_String ("16"),
          Down_X => 148, Up_X => 188, Button_Width => 40,
-         Decrement_Label => U.To_Unbounded_String ("-"), Increment_Label => U.To_Unbounded_String ("+"),
-         Fill_Color => Input_Color, Border_Color => Border_Color, Text_Color => Text_Color);
+         Decrement_Label => U.To_Unbounded_String ("-"), Increment_Label => U.To_Unbounded_String ("+"));
       Assert (Count (Rects) = 15, "three boxes, each a fill and four border edges");
       Assert (Count (Texts) = 3, "the value and the two stepper glyphs");
       Assert (Texts (1).X = 108, "the value label is inset by the padding");
@@ -453,9 +430,8 @@ package body Guikit_Suite.Widgets is
            (X => 120, Y => 25, Width => 30, Height => 16,
             Text => U.To_Unbounded_String ("clear"), others => <>));
       Draw_Tooltip
-        (Rects, Texts, Big, Big, 20, 20, 80, 24,
-         Pane_Color, Border_Color, 24, 24, 72, 16,
-         U.To_Unbounded_String ("Hint"), Label_Truncated => False, Label_Color => Text_Color);
+        (Rects, Texts, Big, Big, 20, 20, 80, 24, 24, 24, 72, 16,
+         U.To_Unbounded_String ("Hint"), Label_Truncated => False);
       Assert (Count (Rects) = 5, "a tooltip is a fill and a four-edge border");
       Assert (Count (Texts) = 2, "a tooltip hides covered text and draws its label");
       Assert (Rects (1).Color = Pane_Color, "the first rectangle is the tooltip fill");
@@ -472,7 +448,7 @@ package body Guikit_Suite.Widgets is
            (Text_Command'
               (X => 30, Y => 25, Width => 30, Height => 16,
                Text => U.To_Unbounded_String ("covered"), others => <>));
-         Draw_Tooltip_Box (Box_Rects, Box_Texts, Big, Big, 20, 20, 80, 24, Pane_Color, Border_Color);
+         Draw_Tooltip_Box (Box_Rects, Box_Texts, Big, Big, 20, 20, 80, 24);
          Assert (Count (Box_Rects) = 5, "a tooltip box is a fill and a four-edge border");
          Assert (Count (Box_Texts) = 0, "a tooltip box hides the text it covers and adds none");
          for Index in 1 .. 5 loop
@@ -485,38 +461,39 @@ package body Guikit_Suite.Widgets is
       pragma Unreferenced (T);
       Rects : Rectangle_Command_Vectors.Vector;
    begin
-      Draw_Caret (Rects, Big, Big, 50, 10, 2, 16, Text_Color);
+      Draw_Caret (Rects, Big, Big, 50, 10, 16, 20);
       Assert (Count (Rects) = 1, "a caret is a single rectangle");
       Assert (Rects (1).X = 50 and then Rects (1).Width = 2 and then Rects (1).Height = 16,
               "the caret sits at its coordinates with the requested size");
 
       --  A zero clip window drops the caret.
       Rects.Clear;
-      Draw_Caret (Rects, 0, 0, 50, 10, 2, 16, Text_Color);
+      Draw_Caret (Rects, 0, 0, 50, 10, 16, 20);
       Assert (Count (Rects) = 0, "a zero clip window drops the caret");
 
       --  An off-screen caret is dropped.
       Rects.Clear;
-      Draw_Caret (Rects, 40, 40, 50, 10, 2, 16, Text_Color);
+      Draw_Caret (Rects, 40, 40, 50, 10, 16, 20);
       Assert (Count (Rects) = 0, "a caret past the clip width is dropped");
 
-      --  A zero-width caret draws nothing.
+      --  Selected text's highlight spans the text.
       Rects.Clear;
-      Draw_Caret (Rects, Big, Big, 50, 10, 0, 16, Text_Color);
-      Assert (Count (Rects) = 0, "a zero-width caret draws nothing");
+      Draw_Text_Selection (Rects, Big, Big, 50, 10, 40, 16);
+      Assert (Count (Rects) = 1 and then Rects (1).Width = 40 and then Rects (1).Color = Selection_Color,
+              "selected text has one highlight in the selection colour");
    end Test_Caret;
 
    procedure Test_Marquee (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Rects : Rectangle_Command_Vectors.Vector;
    begin
-      Draw_Marquee (Rects, Big, Big, 30, 30, 60, 40, Marquee_Color, Selection_Color);
+      Draw_Marquee (Rects, Big, Big, 30, 30, 60, 40);
       Assert (Count (Rects) = 5, "a marquee is a translucent fill and a four-edge border");
       Assert (Rects (1).Color = Marquee_Color, "the first rectangle is the marquee fill");
       Assert (Rects (1).Width = 60 and then Rects (1).Height = 40, "the fill spans the marquee");
 
       Rects.Clear;
-      Draw_Marquee (Rects, Big, Big, 30, 30, 0, 40, Marquee_Color, Selection_Color);
+      Draw_Marquee (Rects, Big, Big, 30, 30, 0, 40);
       Assert (Count (Rects) = 0, "a zero-width marquee draws nothing");
 
       --  Cut_Below: what was drawn from the given positions on stops at
@@ -546,13 +523,13 @@ package body Guikit_Suite.Widgets is
       pragma Unreferenced (T);
       Rects : Rectangle_Command_Vectors.Vector;
    begin
-      Draw_Input_Field (Rects, Big, Big, 10, 10, 120, 28, Input_Color, Border_Color);
+      Draw_Input_Field (Rects, Big, Big, 10, 10, 120, 28);
       Assert (Count (Rects) = 5, "an input field is a fill and a four-edge border");
       Assert (Rects (1).Color = Input_Color, "the first rectangle is the field fill");
       Assert (Rects (1).Width = 120 and then Rects (1).Height = 28, "the fill spans the field");
 
       Rects.Clear;
-      Draw_Input_Field (Rects, Big, Big, 10, 10, 0, 28, Input_Color, Border_Color);
+      Draw_Input_Field (Rects, Big, Big, 10, 10, 0, 28);
       Assert (Count (Rects) = 0, "a zero-width input field draws nothing");
    end Test_Input_Field;
 

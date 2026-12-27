@@ -387,29 +387,18 @@ package Guikit.Item_Grid is
    --  @param Clip_Height Drawable window height in pixels.
    --  @param Cell The cell geometry (X/Y/Width/Height are used).
    --  @param Kind Which background to paint.
-   --  @param Selection_Color The accent: a selected cell's stripe, a drop
-   --    target's border and stripe.
-   --  @param Hover_Color Hover and drop-target fill colour: for an item in a
-   --    list, Guikit.Draw.Hovered_Item_Color, quieter than a button's hover.
-   --  @param Selected_Color A selected cell's fill: quieter than the accent
-   --    (Guikit.Draw.Selected_Item_Color), so the text on it stays the thing read.
-   --  @param Alternate_Color Striped alternate-row fill colour.
    --  @param Line_Height The line height the cell is laid out for; the accent
    --    stripes (3 and 4 px at Guikit.Layout.Reference_Line_Height) scale with it.
    --  @param Selection_Stripe Whether a selected cell has the accent stripe at
    --    its leading edge: it marks a row of a list, and on a cell of an icon
    --    grid, a block, it reads as a border on one side.
    procedure Draw_Item_Background
-     (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Clip_Width      : Natural;
-      Clip_Height     : Natural;
-      Cell            : Item_Layout;
-      Kind            : Background_Kind;
-      Selection_Color : Guikit.Draw.Render_Color;
-      Hover_Color     : Guikit.Draw.Render_Color;
-      Selected_Color  : Guikit.Draw.Render_Color;
-      Alternate_Color : Guikit.Draw.Render_Color;
-      Line_Height     : Positive := Guikit.Layout.Reference_Line_Height;
+     (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width       : Natural;
+      Clip_Height      : Natural;
+      Cell             : Item_Layout;
+      Kind             : Background_Kind;
+      Line_Height      : Positive := Guikit.Layout.Reference_Line_Height;
       Selection_Stripe : Boolean := True);
 
    --  Emit a text command fitted to a box: measured against the box width in
@@ -459,21 +448,15 @@ package Guikit.Item_Grid is
    --  @param Cell The group-header row geometry.
    --  @param Label The band caption.
    --  @param Line_Height Text line height in pixels.
-   --  @param Background_Color Subdued row fill colour.
-   --  @param Label_Color Muted caption colour.
-   --  @param Border_Color Bottom separator colour.
    procedure Draw_Group_Header
-     (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Text_Commands    : in out Guikit.Draw.Text_Command_Vectors.Vector;
-      Accessibility    : in out Guikit.Draw.Accessibility_Node_Vectors.Vector;
-      Clip_Width       : Natural;
-      Clip_Height      : Natural;
-      Cell             : Item_Layout;
-      Label            : Ada.Strings.Unbounded.Unbounded_String;
-      Line_Height      : Positive;
-      Background_Color : Guikit.Draw.Render_Color;
-      Label_Color      : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color);
+     (Rectangles    : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text_Commands : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Accessibility : in out Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Clip_Width    : Natural;
+      Clip_Height   : Natural;
+      Cell          : Item_Layout;
+      Label         : Ada.Strings.Unbounded.Unbounded_String;
+      Line_Height   : Positive);
 
    --  Draw a details-view data row: a one-pixel bottom separator and the five
    --  optional columns, each fitted to its padded column box and dimmed+italic
@@ -496,9 +479,6 @@ package Guikit.Item_Grid is
    --  @param Modified_Tooltip Hover tooltip for the modified column, or empty.
    --  @param Created_Tooltip Hover tooltip for the created column, or empty.
    --  @param Dim Whether the row is dimmed (e.g. a cut item): italic + Dim_Color.
-   --  @param Value_Color Normal column text colour.
-   --  @param Dim_Color Dimmed column text colour.
-   --  @param Border_Color Bottom separator colour.
    --  @param Rule Whether the bottom separator is drawn: a list whose rows
    --  alternate in shade is ruled already, and reads lighter without it.
    procedure Draw_Details_Row
@@ -517,9 +497,6 @@ package Guikit.Item_Grid is
       Modified_Tooltip : Ada.Strings.Unbounded.Unbounded_String;
       Created_Tooltip  : Ada.Strings.Unbounded.Unbounded_String;
       Dim              : Boolean;
-      Value_Color      : Guikit.Draw.Render_Color;
-      Dim_Color        : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color;
       Rule             : Boolean := True);
 
    --  The Anchor of a name field with no text selected (Draw_Name_Field).
@@ -564,11 +541,6 @@ package Guikit.Item_Grid is
    --  @param Text The label text (edited value when renaming, else the name).
    --  @param Cursor Caret byte offset into Text (used when renaming + focused).
    --  @param Line_Height Text line height in pixels.
-   --  @param Text_Color Normal label colour.
-   --  @param Dim_Color Dimmed label colour.
-   --  @param Border_Color Rename field border colour.
-   --  @param Focus_Ring_Color Focus ring colour.
-   --  @param Caret_Color Caret colour.
    --  @param Has_Glyph Whether the fonts the text is drawn with draw a code
    --  point, so the caret stands where the drawn text has it
    --  (Guikit.Text_Fields); null asks Guikit.Bidi.Can_Draw_Form, which
@@ -577,28 +549,21 @@ package Guikit.Item_Grid is
    --  Text: what lies between it and Cursor is highlighted in a focused
    --  rename field. No_Text_Selection, or the caret's own offset, selects
    --  nothing.
-   --  @param Selected_Text_Color The highlight behind selected text.
    procedure Draw_Name_Field
-     (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Text_Commands    : in out Guikit.Draw.Text_Command_Vectors.Vector;
-      Clip_Width       : Natural;
-      Clip_Height      : Natural;
-      Cell             : Item_Layout;
-      View             : View_Kind;
-      Renaming         : Boolean;
-      Focused          : Boolean;
-      Dim              : Boolean;
-      Text             : Ada.Strings.Unbounded.Unbounded_String;
-      Cursor           : Natural;
-      Line_Height      : Positive;
-      Text_Color       : Guikit.Draw.Render_Color;
-      Dim_Color        : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color;
-      Focus_Ring_Color : Guikit.Draw.Render_Color;
-      Caret_Color      : Guikit.Draw.Render_Color;
-      Has_Glyph        : access function (Codepoint : Natural) return Boolean := null;
-      Anchor           : Natural := No_Text_Selection;
-      Selected_Text_Color : Guikit.Draw.Render_Color := Guikit.Draw.Selection_Color);
+     (Rectangles    : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text_Commands : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Clip_Width    : Natural;
+      Clip_Height   : Natural;
+      Cell          : Item_Layout;
+      View          : View_Kind;
+      Renaming      : Boolean;
+      Focused       : Boolean;
+      Dim           : Boolean;
+      Text          : Ada.Strings.Unbounded.Unbounded_String;
+      Cursor        : Natural;
+      Line_Height   : Positive;
+      Has_Glyph     : access function (Codepoint : Natural) return Boolean := null;
+      Anchor        : Natural := No_Text_Selection);
 
    --  Draw an item's corner indicators over its icon: a favorite star glyph in
    --  the top-left corner and a filled color-label dot in the bottom-right. Each
@@ -612,7 +577,6 @@ package Guikit.Item_Grid is
    --  @param Line_Height Text line height in pixels.
    --  @param Favorite Whether to draw the favorite star.
    --  @param Star_Glyph The star glyph text.
-   --  @param Star_Color The star colour.
    --  @param Has_Label Whether to draw the color-label dot.
    --  @param Label_Color The label dot colour.
    procedure Draw_Item_Indicators
@@ -624,7 +588,6 @@ package Guikit.Item_Grid is
       Line_Height   : Positive;
       Favorite      : Boolean;
       Star_Glyph    : Ada.Strings.Unbounded.Unbounded_String;
-      Star_Color    : Guikit.Draw.Render_Color;
       Has_Label     : Boolean;
       Label_Color   : Guikit.Draw.Render_Color);
 

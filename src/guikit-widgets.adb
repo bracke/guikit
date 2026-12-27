@@ -101,8 +101,7 @@ package body Guikit.Widgets is
       Height      : Natural;
       Filled_Num  : Long_Long_Integer;
       Filled_Den  : Long_Long_Integer;
-      Track_Color : Render_Color;
-      Fill_Color  : Render_Color)
+      Warning     : Boolean := False)
    is
       Fill_W : Natural;
    begin
@@ -110,7 +109,7 @@ package body Guikit.Widgets is
          return;
       end if;
 
-      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Track_Color);
+      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Input_Color);
 
       if Filled_Den <= 0 then
          Fill_W := Width;
@@ -142,7 +141,8 @@ package body Guikit.Widgets is
       end if;
 
       if Fill_W > 0 then
-         Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Fill_W, Height, Fill_Color);
+         Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Fill_W, Height,
+            (if Warning then Error_Text_Color else Selection_Color));
       end if;
    end Draw_Meter;
 
@@ -153,14 +153,13 @@ package body Guikit.Widgets is
       X           : Natural;
       Y           : Natural;
       Width       : Natural;
-      Height      : Natural;
-      Color       : Render_Color) is
+      Height      : Natural) is
    begin
       if Width = 0 or else Height = 0 then
          return;
       end if;
 
-      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Color);
+      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Selection_Color);
       if X > 0 and then Y > 0 then
          Add_Border
            (Rectangles,
@@ -170,7 +169,7 @@ package body Guikit.Widgets is
             Y - 1,
             Saturating_Add (Width, 2),
             Saturating_Add (Height, 2),
-            Color);
+            Selection_Color);
       end if;
    end Draw_Focus_Ring;
 
@@ -182,7 +181,6 @@ package body Guikit.Widgets is
       Y           : Natural;
       Width       : Natural;
       Height      : Natural;
-      Color       : Render_Color;
       Line_Height : Positive)
    is
       Shadow_Offset : constant Natural := Guikit.Layout.Scaled (3, Line_Height);
@@ -208,12 +206,12 @@ package body Guikit.Widgets is
               (Rectangles, Clip_Width, Clip_Height,
                Saturating_Add (X, Shadow_Offset), Saturating_Add (Y, Height),
                (if Width > Shadow_Offset then Width - Shadow_Offset else 0) + Reach, Reach,
-               Color);
+               Shadow_Color);
             Add_Clipped_Rect
               (Rectangles, Clip_Width, Clip_Height,
                Saturating_Add (X, Width), Saturating_Add (Y, Shadow_Offset),
                Reach, (if Height > Shadow_Offset then Height - Shadow_Offset else 0),
-               Color);
+               Shadow_Color);
          end;
       end loop;
    end Draw_Drop_Shadow;
@@ -227,41 +225,39 @@ package body Guikit.Widgets is
       Button_Y      : Natural;
       Button_Width  : Natural;
       Button_Height : Natural;
-      Fill_Color    : Render_Color;
-      Border_Color  : Render_Color;
-      Glyph_X       : Natural;
-      Glyph_Y       : Natural;
-      Glyph_Width   : Natural;
-      Glyph_Height  : Natural;
-      Glyph         : UString;
-      Glyph_Color   : Render_Color;
-      Show_Glyph    : Boolean)
+      Line_Height   : Positive;
+      Hovered       : Boolean := False;
+      Pressed       : Boolean := False)
    is
-      Draw_W : constant Natural := Clipped_Size (Glyph_X, Glyph_Width, Clip_Width);
-      Draw_H : constant Natural := Clipped_Size (Glyph_Y, Glyph_Height, Clip_Height);
+      --  U+00D7 (times): it sits on the math axis and so centres in the
+      --  button, where a lowercase "x" sits low.
+      Cross  : constant UString :=
+        Ada.Strings.Unbounded.To_Unbounded_String (Character'Val (16#C3#) & Character'Val (16#97#));
+      Cell_W : constant Natural := Guikit.Layout.Caret_Advance_Width (Line_Height);
+      Left   : constant Natural :=
+        Saturating_Add (Button_X, (if Button_Width > Cell_W then (Button_Width - Cell_W) / 2 else 0));
+      Top    : constant Natural :=
+        Saturating_Add (Button_Y, (if Button_Height > Line_Height then (Button_Height - Line_Height) / 2 else 0));
+      Draw_W : constant Natural := Clipped_Size (Left, Cell_W, Clip_Width);
+      Draw_H : constant Natural := Clipped_Size (Top, Line_Height, Clip_Height);
    begin
       Add_Clipped_Rect
-        (Rectangles, Clip_Width, Clip_Height,
-         Button_X, Button_Y, Button_Width, Button_Height, Fill_Color);
+        (Rectangles, Clip_Width, Clip_Height, Button_X, Button_Y, Button_Width, Button_Height,
+         (if Pressed then Pressed_Color elsif Hovered then Hover_Color else Pane_Color));
       Add_Border
-        (Rectangles, Clip_Width, Clip_Height,
-         Button_X, Button_Y, Button_Width, Button_Height, Border_Color);
+        (Rectangles, Clip_Width, Clip_Height, Button_X, Button_Y, Button_Width, Button_Height, Border_Color);
 
-      if Show_Glyph
-        and then Draw_W > 0
-        and then Draw_H > 0
-        and then Ada.Strings.Unbounded.Length (Glyph) > 0
-      then
+      if Draw_W > 0 and then Draw_H > 0 then
          Text.Append
            (Text_Command'
-              (X            => Glyph_X,
-               Y            => Glyph_Y,
+              (X            => Left,
+               Y            => Top,
                Width        => Draw_W,
                Height       => Draw_H,
-               Text         => Glyph,
-               Color        => Glyph_Color,
-               --  Center the glyph's box within the button: a lone symbol (the
-               --  close "x") is otherwise baseline-placed and sits off-centre.
+               Text         => Cross,
+               Color        => Text_Color,
+               --  Centred in its box: a lone symbol is otherwise placed on
+               --  the baseline and sits off centre.
                Scale_To_Box => True,
                others       => <>));
       end if;
@@ -311,17 +307,15 @@ package body Guikit.Widgets is
    end Draw_Scrollbar;
 
    procedure Draw_Menu_Panel
-     (Rectangles   : in out Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Fill_Color   : Render_Color;
-      Border_Color : Render_Color) is
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural) is
    begin
-      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Fill_Color);
+      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Pane_Color);
       Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, 1, Border_Color);
       if Height > 0 then
          Add_Clipped_Rect
@@ -335,18 +329,20 @@ package body Guikit.Widgets is
    end Draw_Menu_Panel;
 
    procedure Draw_Input_Field
-     (Rectangles   : in out Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Fill_Color   : Render_Color;
-      Border_Color : Render_Color) is
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Active      : Boolean := False;
+      Valid       : Boolean := True) is
    begin
-      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Fill_Color);
-      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Border_Color);
+      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height,
+         (if Valid then Input_Color else Input_Error_Color));
+      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height,
+         (if Active then Selection_Color else Border_Color));
    end Draw_Input_Field;
 
    procedure Draw_Menu_Row
@@ -362,20 +358,18 @@ package body Guikit.Widgets is
       Separator_X     : Natural;
       Separator_Y     : Natural;
       Separator_Width : Natural;
-      Separator_Color : Render_Color;
       Highlight       : Boolean;
-      Highlight_Color : Render_Color;
       Label_X         : Natural;
       Label_Y         : Natural;
       Label_Width     : Natural;
       Label_Height    : Natural;
       Label_Text      : UString;
       Label_Truncated : Boolean;
-      Label_Color     : Render_Color;
       Shortcut_X      : Natural := 0;
       Shortcut_Width  : Natural := 0;
       Shortcut_Text   : UString := Ada.Strings.Unbounded.Null_Unbounded_String;
-      Shortcut_Color  : Render_Color := Muted_Text_Color)
+      Pressed         : Boolean := False;
+      Enabled         : Boolean := True)
    is
       Draw_W : constant Natural := Clipped_Size (Label_X, Label_Width, Clip_Width);
       Draw_H : constant Natural := Clipped_Size (Label_Y, Label_Height, Clip_Height);
@@ -383,13 +377,14 @@ package body Guikit.Widgets is
    begin
       if Is_Separator then
          Add_Clipped_Rect
-           (Rectangles, Clip_Width, Clip_Height, Separator_X, Separator_Y, Separator_Width, 1, Separator_Color);
+           (Rectangles, Clip_Width, Clip_Height, Separator_X, Separator_Y, Separator_Width, 1, Border_Color);
          return;
       end if;
 
       if Highlight then
          Add_Clipped_Rect
-           (Rectangles, Clip_Width, Clip_Height, Row_X, Row_Y, Row_Width, Row_Height, Highlight_Color);
+           (Rectangles, Clip_Width, Clip_Height, Row_X, Row_Y, Row_Width, Row_Height,
+            (if Pressed and then Enabled then Pressed_Color else Hover_Color));
       end if;
 
       if Draw_W > 0
@@ -403,7 +398,7 @@ package body Guikit.Widgets is
                Width        => Draw_W,
                Height       => Draw_H,
                Text         => Label_Text,
-               Color        => Label_Color,
+               Color        => (if Enabled then Text_Color else Disabled_Text_Color),
                Truncated    => Label_Truncated,
                others       => <>));
       end if;
@@ -416,7 +411,7 @@ package body Guikit.Widgets is
                Width  => Keys_W,
                Height => Draw_H,
                Text   => Shortcut_Text,
-               Color  => Shortcut_Color,
+               Color  => (if Enabled then Muted_Text_Color else Disabled_Text_Color),
                others => <>));
       end if;
    end Draw_Menu_Row;
@@ -433,7 +428,6 @@ package body Guikit.Widgets is
       Background_Color      : Render_Color;
       Selected              : Boolean;
       Accent_Color          : Render_Color;
-      Accent_Width          : Natural;
       Label_X               : Natural;
       Label_Y               : Natural;
       Label_Width           : Natural;
@@ -451,7 +445,7 @@ package body Guikit.Widgets is
       Description_Height    : Natural;
       Description_Text      : UString;
       Description_Truncated : Boolean;
-      Description_Color     : Render_Color)
+      Line_Height           : Positive)
    is
       procedure Emit_Text
         (X         : Natural;
@@ -487,7 +481,7 @@ package body Guikit.Widgets is
       if Selected then
          Add_Clipped_Rect
            (Rectangles, Clip_Width, Clip_Height,
-            Row_X, Row_Y, Natural'Min (Accent_Width, Row_Width), Row_Height, Accent_Color);
+            Row_X, Row_Y, Natural'Min (Guikit.Layout.Scaled (3, Line_Height), Row_Width), Row_Height, Accent_Color);
       end if;
 
       Emit_Text (Label_X, Label_Y, Label_Width, Label_Height, Label_Text, Label_Color, Label_Truncated);
@@ -498,23 +492,19 @@ package body Guikit.Widgets is
       if Description_Width > 0 and then Description_Height > 0 then
          Emit_Text
            (Label_X, Description_Y, Description_Width, Description_Height,
-            Description_Text, Description_Color, Description_Truncated);
+            Description_Text, Muted_Text_Color, Description_Truncated);
       end if;
    end Draw_Palette_Row;
 
    procedure Draw_Toggle
-     (Rectangles   : in out Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Is_On        : Boolean;
-      On_Color     : Render_Color;
-      Off_Color    : Render_Color;
-      Border_Color : Render_Color;
-      Knob_Color   : Render_Color)
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Is_On       : Boolean)
    is
       Knob_Pad  : constant Natural := Natural'Max (1, Height / 8);
       Knob_Size : constant Natural :=
@@ -526,14 +516,15 @@ package body Guikit.Widgets is
    begin
       Add_Clipped_Rect
         (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height,
-         (if Is_On then On_Color else Off_Color));
-      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Border_Color);
-      --  Off, the knob takes the border colour, so the off state reads by
+         (if Is_On then Accent_Blue_Color else Input_Color));
+      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Muted_Text_Color);
+      --  Muted text is the faintest colour that clears 3:1 against a panel in
+      --  every theme, so it is the border. Off, the knob takes it too, so the off state reads by
       --  shape against any track fill instead of vanishing into it.
       Add_Clipped_Rect
         (Rectangles, Clip_Width, Clip_Height,
          Knob_X, Saturating_Add (Y, Knob_Pad), Knob_Size, Knob_Size,
-         (if Is_On then Knob_Color else Border_Color));
+         (if Is_On then Input_Color else Muted_Text_Color));
    end Draw_Toggle;
 
    procedure Draw_Number_Stepper
@@ -545,7 +536,6 @@ package body Guikit.Widgets is
       Box_Height      : Natural;
       Text_Y          : Natural;
       Text_Height     : Natural;
-      Padding         : Natural;
       Value_X         : Natural;
       Value_Width     : Natural;
       Value_Text      : UString;
@@ -553,11 +543,10 @@ package body Guikit.Widgets is
       Up_X            : Natural;
       Button_Width    : Natural;
       Decrement_Label : UString;
-      Increment_Label : UString;
-      Fill_Color      : Render_Color;
-      Border_Color    : Render_Color;
-      Text_Color      : Render_Color)
+      Increment_Label : UString)
    is
+      Padding : constant Natural := Guikit.Layout.Field_Padding (Positive'Max (1, Text_Height));
+
       --  Centred: a step button's one sign stands in the middle of its box;
       --  the value starts at the padding as typed text does.
       procedure Box (X : Natural; Width : Natural; Label : UString; Centred : Boolean := False) is
@@ -573,7 +562,7 @@ package body Guikit.Widgets is
          Draw_W  : constant Natural := Clipped_Size (Text_X, Field_W, Clip_Width);
          Draw_H  : constant Natural := Clipped_Size (Text_Y, Text_Height, Clip_Height);
       begin
-         Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Box_Y, Width, Box_Height, Fill_Color);
+         Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Box_Y, Width, Box_Height, Input_Color);
          Add_Border (Rectangles, Clip_Width, Clip_Height, X, Box_Y, Width, Box_Height, Border_Color);
          if Draw_W > 0
            and then Draw_H > 0
@@ -652,16 +641,14 @@ package body Guikit.Widgets is
    end Draw_Button;
 
    procedure Draw_Tooltip_Box
-     (Rectangles   : in out Rectangle_Command_Vectors.Vector;
-      Text         : in out Text_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      Box_X        : Natural;
-      Box_Y        : Natural;
-      Box_Width    : Natural;
-      Box_Height   : Natural;
-      Fill_Color   : Render_Color;
-      Border_Color : Render_Color)
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Text        : in out Text_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      Box_X       : Natural;
+      Box_Y       : Natural;
+      Box_Width   : Natural;
+      Box_Height  : Natural)
    is
       Box_W  : constant Natural := Clipped_Size (Box_X, Box_Width, Clip_Width);
       Box_H  : constant Natural := Clipped_Size (Box_Y, Box_Height, Clip_Height);
@@ -687,7 +674,7 @@ package body Guikit.Widgets is
       end if;
 
       Add_Clipped_Rect
-        (Rectangles, Clip_Width, Clip_Height, Box_X, Box_Y, Box_Width, Box_Height, Fill_Color);
+        (Rectangles, Clip_Width, Clip_Height, Box_X, Box_Y, Box_Width, Box_Height, Pane_Color);
       Add_Border
         (Rectangles, Clip_Width, Clip_Height, Box_X, Box_Y, Box_Width, Box_Height, Border_Color);
    end Draw_Tooltip_Box;
@@ -701,21 +688,18 @@ package body Guikit.Widgets is
       Box_Y           : Natural;
       Box_Width       : Natural;
       Box_Height      : Natural;
-      Fill_Color      : Render_Color;
-      Border_Color    : Render_Color;
       Label_X         : Natural;
       Label_Y         : Natural;
       Label_Width     : Natural;
       Label_Height    : Natural;
       Label_Text      : UString;
-      Label_Truncated : Boolean;
-      Label_Color     : Render_Color)
+      Label_Truncated : Boolean)
    is
       Draw_W : constant Natural := Clipped_Size (Label_X, Label_Width, Clip_Width);
       Draw_H : constant Natural := Clipped_Size (Label_Y, Label_Height, Clip_Height);
    begin
       Draw_Tooltip_Box
-        (Rectangles, Text, Clip_Width, Clip_Height, Box_X, Box_Y, Box_Width, Box_Height, Fill_Color, Border_Color);
+        (Rectangles, Text, Clip_Width, Clip_Height, Box_X, Box_Y, Box_Width, Box_Height);
 
       if Draw_W > 0
         and then Draw_H > 0
@@ -728,7 +712,7 @@ package body Guikit.Widgets is
                Width        => Draw_W,
                Height       => Draw_H,
                Text         => Label_Text,
-               Color        => Label_Color,
+               Color        => Text_Color,
                Truncated    => Label_Truncated,
                others       => <>));
       end if;
@@ -740,26 +724,36 @@ package body Guikit.Widgets is
       Clip_Height : Natural;
       X           : Natural;
       Y           : Natural;
-      Width       : Natural;
       Height      : Natural;
-      Color       : Render_Color) is
+      Line_Height : Positive) is
    begin
-      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Color);
+      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y,
+         Guikit.Layout.Caret_Width (Line_Height), Height, Text_Color);
    end Draw_Caret;
 
-   procedure Draw_Marquee
-     (Rectangles   : in out Rectangle_Command_Vectors.Vector;
-      Clip_Width   : Natural;
-      Clip_Height  : Natural;
-      X            : Natural;
-      Y            : Natural;
-      Width        : Natural;
-      Height       : Natural;
-      Fill_Color   : Render_Color;
-      Border_Color : Render_Color) is
+   procedure Draw_Text_Selection
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural) is
    begin
-      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Fill_Color);
-      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Border_Color);
+      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Selection_Color);
+   end Draw_Text_Selection;
+
+   procedure Draw_Marquee
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural) is
+   begin
+      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Marquee_Color);
+      Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Selection_Color);
    end Draw_Marquee;
 
    procedure Cut_Below

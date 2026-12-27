@@ -37,18 +37,12 @@ begin
             Box_Y           => Tip_Y,
             Box_Width       => Tip_W,
             Box_Height      => Tip_H,
-            --  Tooltips cover live controls in compact layouts, so use an
-            --  opaque surface: a translucent overlay lets labels beneath
-            --  bleed into the tooltip text and become unreadable.
-            Fill_Color      => Guikit.Draw.Pane_Color,
-            Border_Color    => Guikit.Draw.Border_Color,
             Label_X         => Tip_X + Tip_Pad,
             Label_Y         => Tip_Y + Tip_Pad,
             Label_Width     => Tip_TW,
             Label_Height    => LH,
             Label_Text      => P.Config.Switch_Tooltip,
-            Label_Truncated => False,
-            Label_Color     => Guikit.Draw.Text_Color);
+            Label_Truncated => False);
       end;
    end if;
 end Draw_Switch_Tooltip;

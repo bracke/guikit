@@ -13,13 +13,9 @@ begin
             Guikit.Widgets.Draw_Close_Button
               (Rectangles => Rectangles, Text => Text, Clip_Width => Clip_Width, Clip_Height => Clip_Height,
                Button_X => Bx, Button_Y => By, Button_Width => Btn, Button_Height => Btn,
-               Fill_Color => Guikit.Draw.Pane_Color, Border_Color => Guikit.Draw.Border_Color,
-               Glyph_X => Bx, Glyph_Y => By, Glyph_Width => Btn, Glyph_Height => Btn,
-               --  U+00D7 (times), which sits on the math axis so it centres in
-               --  the button, matching the other panels' close glyph.
-               Glyph => To_Unbounded_String (Character'Val (16#C3#) & Character'Val (16#97#)),
-               Glyph_Color => Guikit.Draw.Muted_Text_Color,
-               Show_Glyph => True);
+               Line_Height => LH,
+               Hovered =>
+                 Hover_X >= Bx and then Hover_X < Bx + Btn and then Hover_Y >= By and then Hover_Y < By + Btn);
             Accessibility.Append
               (Guikit.Draw.Accessibility_Node'
                  (Role => Guikit.Draw.Role_Button, X => Bx, Y => By,

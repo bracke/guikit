@@ -334,7 +334,7 @@ package body Guikit_Suite.Item_Grid is
       function Painted (Kind : IG.Background_Kind) return Natural is
          R : Guikit.Draw.Rectangle_Command_Vectors.Vector;
       begin
-         IG.Draw_Item_Background (R, 200, 200, Cell, Kind, Sel, Hov, Bor, Alt);
+         IG.Draw_Item_Background (R, 200, 200, Cell, Kind);
          return Natural (R.Length);
       end Painted;
    begin
@@ -347,7 +347,7 @@ package body Guikit_Suite.Item_Grid is
       declare
          R : Guikit.Draw.Rectangle_Command_Vectors.Vector;
       begin
-         IG.Draw_Item_Background (R, 200, 200, Cell, IG.Selected, Sel, Hov, Bor, Alt, Selection_Stripe => False);
+         IG.Draw_Item_Background (R, 200, 200, Cell, IG.Selected, Selection_Stripe => False);
          Assert (Natural (R.Length) = 1, "without the stripe, as on an icon's block, selection is the fill alone");
       end;
       Assert (Painted (IG.Drop_Target) = 6, "a drop target is fill, border, and an accent stripe");
@@ -359,7 +359,7 @@ package body Guikit_Suite.Item_Grid is
          R     : Guikit.Draw.Rectangle_Command_Vectors.Vector;
          Text  : Guikit.Draw.Text_Command_Vectors.Vector;
       begin
-         IG.Draw_Item_Background (R, 200, 200, Huge, IG.Drop_Target, Sel, Hov, Bor, Alt);
+         IG.Draw_Item_Background (R, 200, 200, Huge, IG.Drop_Target);
          Assert
            (R.First_Element.Width = 190 and then R.First_Element.Height = 190,
             "a huge cell's fill is clipped to the window");
@@ -386,7 +386,7 @@ package body Guikit_Suite.Item_Grid is
       Fitted : Guikit.Draw.Text_Command_Vectors.Vector;
    begin
       IG.Draw_Group_Header (Rects, Text, Nodes, 400, 400, Cell, To_Unbounded_String ("Images"),
-                            20, Guikit.Draw.Pane_Color, Guikit.Draw.Muted_Text_Color, Guikit.Draw.Border_Color);
+                            20);
       Assert (Natural (Rects.Length) = 2, "a header draws its fill and a bottom separator");
       Assert (Natural (Text.Length) = 1, "a header draws its caption");
       Assert (Natural (Nodes.Length) = 1 and then not Nodes.First_Element.Enabled,
@@ -418,8 +418,7 @@ package body Guikit_Suite.Item_Grid is
          Modified => U ("2 days ago"), Size => U ("1.4 MB"), Filetype => U (""),
          Created => U (""), Permissions => U (""),
          Modified_Tooltip => U ("Mon 7 Jul 2026 10:00"), Created_Tooltip => U (""),
-         Dim => False, Value_Color => Guikit.Draw.Muted_Text_Color,
-         Dim_Color => Guikit.Draw.Muted_Text_Color, Border_Color => Guikit.Draw.Border_Color);
+         Dim => False);
       Assert (Natural (Rects.Length) = 1, "the row draws one bottom separator");
       Assert (Natural (Text.Length) = 2, "only the two non-zero-width columns emit text");
       Assert (Natural (Tips.Length) = 1, "only the modified column emits a tooltip");
@@ -438,10 +437,7 @@ package body Guikit_Suite.Item_Grid is
          Tx : Guikit.Draw.Text_Command_Vectors.Vector;
       begin
          IG.Draw_Name_Field (R, Tx, 400, 400, Cell, IG.Icons_Small, Renaming, Focused, Dim => False,
-                             Text => To_Unbounded_String ("readme.txt"), Cursor => 4, Line_Height => 20,
-                             Text_Color => Guikit.Draw.Text_Color, Dim_Color => Guikit.Draw.Muted_Text_Color,
-                             Border_Color => Guikit.Draw.Border_Color, Focus_Ring_Color => Guikit.Draw.Selection_Color,
-                             Caret_Color => Guikit.Draw.Text_Color);
+                             Text => To_Unbounded_String ("readme.txt"), Cursor => 4, Line_Height => 20);
          return Natural (Tx.Length) * 1000 + Natural (R.Length);
       end Text_Count;
    begin
@@ -476,9 +472,7 @@ package body Guikit_Suite.Item_Grid is
       begin
          IG.Draw_Name_Field (Rects, Texts, 1_000, 1_000, Cell, View, Renaming => False, Focused => False,
                              Dim => False, Text => To_Unbounded_String (Name), Cursor => 0,
-                             Line_Height => Line_Height, Text_Color => Guikit.Draw.Text_Color,
-                             Dim_Color => Guikit.Draw.Muted_Text_Color, Border_Color => Guikit.Draw.Border_Color,
-                             Focus_Ring_Color => Guikit.Draw.Selection_Color, Caret_Color => Guikit.Draw.Text_Color);
+                             Line_Height => Line_Height);
          return Texts;
       end Drawn;
 
@@ -535,9 +529,7 @@ package body Guikit_Suite.Item_Grid is
          Texts.Clear;
          IG.Draw_Name_Field (Rects, Texts, 1_000, 1_000, Cell, IG.Icons_Small, Renaming, Focused, Dim => False,
                              Text => To_Unbounded_String (Long_Name), Cursor => Cursor,
-                             Line_Height => Line_Height, Text_Color => Guikit.Draw.Text_Color,
-                             Dim_Color => Guikit.Draw.Muted_Text_Color, Border_Color => Guikit.Draw.Border_Color,
-                             Focus_Ring_Color => Guikit.Draw.Selection_Color, Caret_Color => Guikit.Draw.Text_Color);
+                             Line_Height => Line_Height);
       end Draw;
 
       Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
@@ -581,9 +573,7 @@ package body Guikit_Suite.Item_Grid is
                IG.Calculate_Layout (Items, View, 0, 0, 600, 400, Columns, 0, Line_Height).First_Element,
                View, Renaming => True, Focused => True, Dim => False,
                Text => To_Unbounded_String ("name.txt"), Cursor => 4,
-               Line_Height => Line_Height, Text_Color => Guikit.Draw.Text_Color,
-               Dim_Color => Guikit.Draw.Muted_Text_Color, Border_Color => Guikit.Draw.Border_Color,
-               Focus_Ring_Color => Guikit.Draw.Selection_Color, Caret_Color => Guikit.Draw.Text_Color);
+               Line_Height => Line_Height);
             Assert (R.Last_Element.Y = Tx.First_Element.Y and then R.Last_Element.Height = Tx.First_Element.Height,
                     View'Image & ": the caret is on the text's line, top" & R.Last_Element.Y'Image
                     & " height" & R.Last_Element.Height'Image & " against" & Tx.First_Element.Y'Image
@@ -605,18 +595,15 @@ package body Guikit_Suite.Item_Grid is
             Tx.Clear;
             IG.Draw_Name_Field
               (R, Tx, 1_000, 1_000, Cell, IG.Icons_Small, Renaming => True, Focused => True, Dim => False,
-               Text => To_Unbounded_String (Short), Cursor => 4, Line_Height => Line_Height,
-               Text_Color => Guikit.Draw.Text_Color, Dim_Color => Guikit.Draw.Muted_Text_Color,
-               Border_Color => Guikit.Draw.Border_Color, Focus_Ring_Color => Guikit.Draw.Selection_Color,
-               Caret_Color => Guikit.Draw.Text_Color, Anchor => Anchor,
-               Selected_Text_Color => Guikit.Draw.Accent_Gold_Color);
+               Text => To_Unbounded_String (Short), Cursor => 4, Line_Height => Line_Height, Anchor => Anchor);
          end Field;
 
          function Highlight return Guikit.Draw.Rectangle_Command is
             use type Guikit.Draw.Render_Color;
          begin
             for Rect of R loop
-               if Rect.Color = Guikit.Draw.Accent_Gold_Color then
+               --  Not the focus ring, whose edges are a pixel thick.
+               if Rect.Color = Guikit.Draw.Selection_Color and then Rect.Width > 1 and then Rect.Height > 1 then
                   return Rect;
                end if;
             end loop;
@@ -664,7 +651,7 @@ package body Guikit_Suite.Item_Grid is
          Tx : Guikit.Draw.Text_Command_Vectors.Vector;
       begin
          IG.Draw_Item_Indicators (R, Tx, 400, 400, Cell, 20, Favorite, To_Unbounded_String ("*"),
-                                 Guikit.Draw.Selection_Color, Has_Label, Guikit.Draw.Selection_Color);
+                                  Has_Label, Guikit.Draw.Selection_Color);
          return Natural (Tx.Length) * 1000 + Natural (R.Length);
       end Drawn;
    begin
@@ -749,8 +736,7 @@ package body Guikit_Suite.Item_Grid is
             Modified => To_Unbounded_String ("today"), Size => Null_Unbounded_String,
             Filetype => Null_Unbounded_String, Created => Null_Unbounded_String,
             Permissions => Null_Unbounded_String, Modified_Tooltip => Null_Unbounded_String,
-            Created_Tooltip => Null_Unbounded_String, Dim => False, Value_Color => Guikit.Draw.Text_Color,
-            Dim_Color => Guikit.Draw.Muted_Text_Color, Border_Color => Guikit.Draw.Border_Color);
+            Created_Tooltip => Null_Unbounded_String, Dim => False);
          Assert (Natural (Text.Length) = 1, "the one non-empty column draws its value" & Where);
          Assert (Text (1).X = 300 + IG.Column_Padding (LH),
                  "a details column value is inset by the scaled column padding" & Where);
@@ -771,9 +757,6 @@ package body Guikit_Suite.Item_Grid is
             begin
                IG.Draw_Item_Background
                  (Background, 2000, 2000, Wide, Kind,
-                  Selection_Color => Guikit.Draw.Selection_Color, Hover_Color => Guikit.Draw.Hover_Color,
-                  Selected_Color => Guikit.Draw.Selected_Item_Color,
-                  Alternate_Color => Guikit.Draw.Alternate_Row_Color,
                   Line_Height => LH);
                --  The stripe is the last rectangle drawn, in its own colour.
                Assert (Background.Last_Element.Color = Color, "the stripe is drawn last" & Where);

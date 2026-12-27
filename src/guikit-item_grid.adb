@@ -520,27 +520,25 @@ package body Guikit.Item_Grid is
          else Cell.Text_Width);
    end Rename_Field_Extent;
 
+   --  An item's text colour: greyed while it is dimmed, as one cut is.
+   function Ink (Dim : Boolean) return Guikit.Draw.Render_Color is
+     (if Dim then Guikit.Draw.Disabled_Text_Color else Guikit.Draw.Text_Color);
+
    procedure Draw_Name_Field
-     (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Text_Commands    : in out Guikit.Draw.Text_Command_Vectors.Vector;
-      Clip_Width       : Natural;
-      Clip_Height      : Natural;
-      Cell             : Item_Layout;
-      View             : View_Kind;
-      Renaming         : Boolean;
-      Focused          : Boolean;
-      Dim              : Boolean;
-      Text             : Unbounded_String;
-      Cursor           : Natural;
-      Line_Height      : Positive;
-      Text_Color       : Guikit.Draw.Render_Color;
-      Dim_Color        : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color;
-      Focus_Ring_Color : Guikit.Draw.Render_Color;
-      Caret_Color      : Guikit.Draw.Render_Color;
-      Has_Glyph        : access function (Codepoint : Natural) return Boolean := null;
-      Anchor           : Natural := No_Text_Selection;
-      Selected_Text_Color : Guikit.Draw.Render_Color := Guikit.Draw.Selection_Color)
+     (Rectangles    : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text_Commands : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Clip_Width    : Natural;
+      Clip_Height   : Natural;
+      Cell          : Item_Layout;
+      View          : View_Kind;
+      Renaming      : Boolean;
+      Focused       : Boolean;
+      Dim           : Boolean;
+      Text          : Unbounded_String;
+      Cursor        : Natural;
+      Line_Height   : Positive;
+      Has_Glyph     : access function (Codepoint : Natural) return Boolean := null;
+      Anchor        : Natural := No_Text_Selection)
    is
       Pad_F   : constant Natural := Guikit.Layout.Scaled (Guikit.Layout.Input_Field_Padding, Line_Height);
       Field_X : Natural;
@@ -562,7 +560,8 @@ package body Guikit.Item_Grid is
       Rename_Field_Extent (Cell, View, Renaming, Field_X, Field_W, Line_Height);
       if Editing then
          Field := Guikit.Text_Fields.View_Of
-           (Raw, Cursor, Field_W, Line_Height, Caret_Width => 2, Has_Glyph => Has_Glyph);
+           (Raw, Cursor, Field_W, Line_Height, Caret_Width => Guikit.Layout.Caret_Width (Line_Height),
+            Has_Glyph => Has_Glyph);
          Skip_Bytes := Field.Skip_Bytes;
       end if;
       --  The selected text's highlight, behind the text: between where the
@@ -585,9 +584,9 @@ package body Guikit.Item_Grid is
             Wide_By : constant Natural := Natural'Max (X1, X2) - Left;
          begin
             if Wide_By > 0 then
-               Guikit.Widgets.Draw_Caret
+               Guikit.Widgets.Draw_Text_Selection
                  (Rectangles, Clip_Width, Clip_Height, Add (Field_X, Left), Field_Y, Wide_By,
-                  Natural'Min (Natural'Min (Line_Height, Cell.Height), Field_H), Selected_Text_Color);
+                  Natural'Min (Natural'Min (Line_Height, Cell.Height), Field_H));
             end if;
          end;
       end if;
@@ -600,7 +599,7 @@ package body Guikit.Item_Grid is
            (Text_Commands, Clip_Width, Clip_Height, Field_X, Field_Y, Field_W,
             Natural'Min (Line_Height, Cell.Height),
             To_Unbounded_String (Raw (Raw'First + Skip_Bytes .. Raw'Last)),
-            (if Dim then Dim_Color else Text_Color), Line_Height, Fit => False, Italic => Dim,
+            Ink (Dim), Line_Height, Fit => False, Italic => Dim,
             Cut_Columns => Field.Cut_Columns);
       elsif View = Icons_Large
         and then not Renaming
@@ -626,7 +625,7 @@ package body Guikit.Item_Grid is
             begin
                Draw_Fitted_Text
                  (Text_Commands, Clip_Width, Clip_Height, Add (Field_X, (Field_W - Width) / 2), Y, Width,
-                  Line_Height, To_Unbounded_String (Content), (if Dim then Dim_Color else Text_Color),
+                  Line_Height, To_Unbounded_String (Content), Ink (Dim),
                   Line_Height, Fit => True, Italic => Dim);
             end Line;
          begin
@@ -655,32 +654,32 @@ package body Guikit.Item_Grid is
       else
          Draw_Fitted_Text
            (Text_Commands, Clip_Width, Clip_Height, Field_X, Field_Y, Field_W,
-            Natural'Min (Line_Height, Cell.Height), Text, (if Dim then Dim_Color else Text_Color),
+            Natural'Min (Line_Height, Cell.Height), Text, Ink (Dim),
             Line_Height, Fit => True, Italic => Dim);
       end if;
 
       if Editing then
          Guikit.Widgets.Draw_Border
-           (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y, Cell.Width, Cell.Height, Border_Color);
+           (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y, Cell.Width, Cell.Height, Guikit.Draw.Border_Color);
          Guikit.Widgets.Draw_Focus_Ring
-           (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y, Cell.Width, Cell.Height, Focus_Ring_Color);
+           (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y, Cell.Width, Cell.Height);
          declare
             Base    : constant Natural := (if Field_X > Pad_F then Field_X - Pad_F else 0);
             Inset   : constant Natural := Field_X - Base;
             Total_W : constant Natural := Add (Field_W, Inset);
+            Caret_W : constant Natural := Guikit.Layout.Caret_Width (Line_Height);
             Raw_X   : constant Natural := Add (Field_X, Field.Caret_X);
-            Max_X   : constant Natural := (if Total_W > 2 then Add (Base, Total_W - 2) else Base);
+            Max_X   : constant Natural := (if Total_W > Caret_W then Add (Base, Total_W - Caret_W) else Base);
             --  The caret stands on the name's own line: where the text is
             --  drawn and as tall, as every field's caret is. Centred in the
             --  cell from the text's top, it hung below the name.
             Caret_H : constant Natural := Natural'Min (Natural'Min (Line_Height, Cell.Height), Field_H);
             Caret_Y : constant Natural := Field_Y;
-            Caret_W : constant Natural := Natural'Min (2, Total_W);
          begin
             if Total_W > 0 and then Caret_H > 4 then
                Guikit.Widgets.Draw_Caret
-                 (Rectangles, Clip_Width, Clip_Height, Natural'Min (Raw_X, Max_X), Caret_Y, Caret_W, Caret_H,
-                  Caret_Color);
+                 (Rectangles, Clip_Width, Clip_Height, Natural'Min (Raw_X, Max_X), Caret_Y, Caret_H,
+                  Line_Height);
             end if;
          end;
       end if;
@@ -718,25 +717,22 @@ package body Guikit.Item_Grid is
    end Draw_Fitted_Text;
 
    procedure Draw_Group_Header
-     (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Text_Commands    : in out Guikit.Draw.Text_Command_Vectors.Vector;
-      Accessibility    : in out Guikit.Draw.Accessibility_Node_Vectors.Vector;
-      Clip_Width       : Natural;
-      Clip_Height      : Natural;
-      Cell             : Item_Layout;
-      Label            : Unbounded_String;
-      Line_Height      : Positive;
-      Background_Color  : Guikit.Draw.Render_Color;
-      Label_Color      : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color) is
+     (Rectangles    : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text_Commands : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Accessibility : in out Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Clip_Width    : Natural;
+      Clip_Height   : Natural;
+      Cell          : Item_Layout;
+      Label         : Unbounded_String;
+      Line_Height   : Positive) is
    begin
-      Emit_Rect (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y, Cell.Width, Cell.Height, Background_Color);
+      Emit_Rect (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y, Cell.Width, Cell.Height, Guikit.Draw.Pane_Color);
       Draw_Fitted_Text
         (Text_Commands, Clip_Width, Clip_Height, Cell.Text_X, Cell.Text_Y, Cell.Text_Width,
-         Natural'Min (Line_Height, Cell.Height), Label, Label_Color, Line_Height, Fit => True);
+         Natural'Min (Line_Height, Cell.Height), Label, Guikit.Draw.Muted_Text_Color, Line_Height, Fit => True);
       if Cell.Height > 0 then
          Emit_Rect (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y + Cell.Height - 1, Cell.Width, 1,
-                    Border_Color);
+                    Guikit.Draw.Border_Color);
       end if;
       Accessibility.Append
         (Guikit.Draw.Accessibility_Node'
@@ -761,9 +757,6 @@ package body Guikit.Item_Grid is
       Modified_Tooltip : Unbounded_String;
       Created_Tooltip  : Unbounded_String;
       Dim              : Boolean;
-      Value_Color      : Guikit.Draw.Render_Color;
-      Dim_Color        : Guikit.Draw.Render_Color;
-      Border_Color     : Guikit.Draw.Render_Color;
       Rule             : Boolean := True)
    is
       Row_H : constant Natural := Natural'Min (Line_Height, Cell.Height);
@@ -778,7 +771,7 @@ package body Guikit.Item_Grid is
          end if;
          Draw_Fitted_Text
            (Text_Commands, Clip_Width, Clip_Height, CX, Cell.Text_Y, CW, Row_H, Value,
-            (if Dim then Dim_Color else Value_Color), Line_Height, Fit => True, Italic => Dim);
+            Ink (Dim), Line_Height, Fit => True, Italic => Dim);
          if Length (Tooltip) > 0 and then CW > 0 then
             Tooltips.Append
               (Guikit.Draw.Tooltip_Command'
@@ -788,7 +781,7 @@ package body Guikit.Item_Grid is
    begin
       if Rule and then Cell.Height > 0 then
          Emit_Rect (Rectangles, Clip_Width, Clip_Height, Cell.X, Cell.Y + Cell.Height - 1, Cell.Width, 1,
-                    Border_Color);
+                    Guikit.Draw.Border_Color);
       end if;
       Column (Cell.Modified_X, Cell.Modified_Width, Modified, Modified_Tooltip);
       Column (Cell.Size_X, Cell.Size_Width, Size, Null_Unbounded_String);
@@ -798,16 +791,12 @@ package body Guikit.Item_Grid is
    end Draw_Details_Row;
 
    procedure Draw_Item_Background
-     (Rectangles      : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Clip_Width      : Natural;
-      Clip_Height     : Natural;
-      Cell            : Item_Layout;
-      Kind            : Background_Kind;
-      Selection_Color : Guikit.Draw.Render_Color;
-      Hover_Color     : Guikit.Draw.Render_Color;
-      Selected_Color  : Guikit.Draw.Render_Color;
-      Alternate_Color : Guikit.Draw.Render_Color;
-      Line_Height     : Positive := Guikit.Layout.Reference_Line_Height;
+     (Rectangles       : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width       : Natural;
+      Clip_Height      : Natural;
+      Cell             : Item_Layout;
+      Kind             : Background_Kind;
+      Line_Height      : Positive := Guikit.Layout.Reference_Line_Height;
       Selection_Stripe : Boolean := True)
    is
       procedure Add_Rect (X, Y, W, H : Natural; Color : Guikit.Draw.Render_Color) is
@@ -824,18 +813,20 @@ package body Guikit.Item_Grid is
          when No_Background =>
             null;
          when Alternate =>
-            Add_Rect (CX, CY, CW, CH, Alternate_Color);
+            Add_Rect (CX, CY, CW, CH, Guikit.Draw.Alternate_Row_Color);
          when Hovered =>
-            Add_Rect (CX, CY, CW, CH, Hover_Color);
+            Add_Rect (CX, CY, CW, CH, Guikit.Draw.Hovered_Item_Color);
          when Selected =>
-            Add_Rect (CX, CY, CW, CH, Selected_Color);
+            Add_Rect (CX, CY, CW, CH, Guikit.Draw.Selected_Item_Color);
             if Selection_Stripe then
-               Add_Rect (CX, CY, Natural'Min (Guikit.Layout.Scaled (3, Line_Height), CW), CH, Selection_Color);
+               Add_Rect (CX, CY, Natural'Min (Guikit.Layout.Scaled (3, Line_Height), CW), CH,
+                         Guikit.Draw.Selection_Color);
             end if;
          when Drop_Target =>
-            Add_Rect (CX, CY, CW, CH, Hover_Color);
-            Guikit.Widgets.Draw_Border (Rectangles, Clip_Width, Clip_Height, CX, CY, CW, CH, Selection_Color);
-            Add_Rect (CX, CY, Natural'Min (Guikit.Layout.Scaled (4, Line_Height), CW), CH, Selection_Color);
+            Add_Rect (CX, CY, CW, CH, Guikit.Draw.Hovered_Item_Color);
+            Guikit.Widgets.Draw_Border (Rectangles, Clip_Width, Clip_Height, CX, CY, CW, CH,
+                                        Guikit.Draw.Selection_Color);
+            Add_Rect (CX, CY, Natural'Min (Guikit.Layout.Scaled (4, Line_Height), CW), CH, Guikit.Draw.Selection_Color);
       end case;
    end Draw_Item_Background;
 
@@ -848,7 +839,6 @@ package body Guikit.Item_Grid is
       Line_Height   : Positive;
       Favorite      : Boolean;
       Star_Glyph    : Unbounded_String;
-      Star_Color    : Guikit.Draw.Render_Color;
       Has_Label     : Boolean;
       Label_Color   : Guikit.Draw.Render_Color)
    is
@@ -859,7 +849,7 @@ package body Guikit.Item_Grid is
               Natural'Max (Guikit.Layout.Caret_Advance_Width (Line_Height), Cell.Icon_Size / 2);
          begin
             Draw_Fitted_Text (Text_Commands, Clip_Width, Clip_Height, Cell.Icon_X, Cell.Icon_Y,
-                              Star_Box, Star_Box, Star_Glyph, Star_Color, Line_Height, Fit => False);
+                              Star_Box, Star_Box, Star_Glyph, Guikit.Draw.Accent_Gold_Color, Line_Height, Fit => False);
          end;
       end if;
 

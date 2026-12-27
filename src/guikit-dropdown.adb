@@ -201,7 +201,7 @@ package body Guikit.Dropdown is
    begin
       Guikit.Widgets.Draw_Input_Field
         (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height,
-         Guikit.Draw.Input_Color, (if Open then Guikit.Draw.Selection_Color else Guikit.Draw.Border_Color));
+         Active => Open);
       if Length (Shown) > 0 and then X < Clip_Width and then Label_Y < Clip_Height then
          Text.Append
            (Guikit.Draw.Text_Command'
@@ -318,11 +318,10 @@ package body Guikit.Dropdown is
       List.Seen_Y := Hover_Y;
 
       Guikit.Widgets.Draw_Drop_Shadow
-        (Rectangles, Right, Bottom, Outer_X, Outer_Y, Outer_W, Outer_H, Guikit.Draw.Shadow_Color, Line_Height);
+        (Rectangles, Right, Bottom, Outer_X, Outer_Y, Outer_W, Outer_H, Line_Height);
       --  An opaque box that also drops the text under it.
       Guikit.Widgets.Draw_Tooltip_Box
-        (Rectangles, Text, Right, Bottom, Outer_X, Outer_Y, Outer_W, Outer_H,
-         Guikit.Draw.Input_Color, Guikit.Draw.Border_Color);
+        (Rectangles, Text, Right, Bottom, Outer_X, Outer_Y, Outer_W, Outer_H);
       Accessibility.Append
         (Guikit.Draw.Accessibility_Node'
            (Role => Guikit.Draw.Role_List, X => Outer_X, Y => Outer_Y, Width => Outer_W, Height => Outer_H,
@@ -344,7 +343,7 @@ package body Guikit.Dropdown is
                --  Outlined as a panel's focused row is: the hover colour alone
                --  is faint in the high-contrast theme.
                Guikit.Widgets.Draw_Focus_Ring
-                 (Rectangles, Right, Bottom, List.X, Row_Y, Row_W, Row_H, Guikit.Draw.Selection_Color);
+                 (Rectangles, Right, Bottom, List.X, Row_Y, Row_W, Row_H);
             end if;
             if Option = Current and then Row_W > 0 then
                Rectangles.Append

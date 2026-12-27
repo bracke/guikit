@@ -4,11 +4,9 @@ separate (Guikit.Settings_Panel.Build_Frame)
 procedure Draw_Chrome is
 begin
    Guikit.Widgets.Draw_Drop_Shadow
-     (Rectangles, Clip_Width, Clip_Height, Region_X, Region_Y, Region_Width, Region_Height,
-      Guikit.Draw.Shadow_Color, LH);
+     (Rectangles, Clip_Width, Clip_Height, Region_X, Region_Y, Region_Width, Region_Height, LH);
    Guikit.Widgets.Draw_Menu_Panel
-     (Rectangles, Clip_Width, Clip_Height, Region_X, Region_Y, Region_Width, Region_Height,
-      Guikit.Draw.Pane_Color, Guikit.Draw.Border_Color);
+     (Rectangles, Clip_Width, Clip_Height, Region_X, Region_Y, Region_Width, Region_Height);
    Add_Rect
      (Region_X, Region_Y, Region_Width, Natural'Min (Guikit.Layout.Scaled (3, LH), Region_Height),
       Guikit.Draw.Selection_Color);

@@ -24,7 +24,6 @@ package body Guikit.Tree_Panel is
         (Title               => Config.Title,
          Empty_State         => Config.Empty_State,
          Line_Height         => Config.Line_Height,
-         Text_Padding        => Config.Text_Padding,
          Show_Alternate_Rows => Config.Show_Alternate_Rows);
       List_Rows : Guikit.List_Panel.List_Panel_Row_Vectors.Vector;
       Line_Height : constant Positive := Config.Line_Height;
@@ -84,7 +83,7 @@ package body Guikit.Tree_Panel is
                            Y      => Row_Y,
                            Width  => 1,
                            Height => Line_Height,
-                           Color  => Config.Guide_Color));
+                           Color  => Guikit.Draw.Muted_Text_Color));
                   end;
                end loop;
             end if;

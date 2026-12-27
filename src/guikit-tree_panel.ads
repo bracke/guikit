@@ -21,11 +21,9 @@ package Guikit.Tree_Panel is
       Title               : Guikit.Draw.UString;
       Empty_State         : Guikit.Draw.UString;
       Line_Height         : Positive := 20;
-      Text_Padding        : Natural := 12;
       Show_Alternate_Rows : Boolean := True;
       Indent_In_Columns   : Natural := 2;
       Show_Indent_Guides  : Boolean := False;
-      Guide_Color         : Guikit.Draw.Render_Color := Guikit.Draw.Border_Color;
    end record;
 
    --  Draw a reusable tree panel into the supplied draw vectors.

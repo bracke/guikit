@@ -23,6 +23,7 @@ package body Guikit.Menu_Tree is
       Draw_Chrome   : Boolean := True)
    is
       Line_Height : constant Positive := Config.Line_Height;
+      Padding     : constant Natural := Guikit.Layout.List_Padding (Line_Height);
       Cell_W      : constant Positive :=
         Guikit.Layout.Caret_Advance_Width (Line_Height);
 
@@ -62,9 +63,8 @@ package body Guikit.Menu_Tree is
          --  floating panel casts; a strip in the pane's colour stood here
          --  and read as the title bar overhanging the panel.
          Guikit.Widgets.Draw_Drop_Shadow
-           (Rectangles, Clip_Width, Clip_Height, Region_X, Region_Y, Region_Width, Region_Height,
-            Shadow_Color, Line_Height);
-         Add_Rect (Region_X, Region_Y, Region_Width, Region_Height, Overlay_Color);
+           (Rectangles, Clip_Width, Clip_Height, Region_X, Region_Y, Region_Width, Region_Height, Line_Height);
+         Add_Rect (Region_X, Region_Y, Region_Width, Region_Height, Pane_Color);
          Guikit.Widgets.Draw_Border
            (Rectangles, Clip_Width, Clip_Height,
             Region_X, Region_Y, Region_Width, Region_Height, Border_Color);
@@ -80,13 +80,13 @@ package body Guikit.Menu_Tree is
            (Region_X, Guikit.Layout.Saturating_Add (Region_Y, Config.Title_Height),
             Region_Width, 1, Border_Color);
          Add_Text
-           (Guikit.Layout.Saturating_Add (Region_X, Config.Text_Padding),
+           (Guikit.Layout.Saturating_Add (Region_X, Padding),
             Guikit.Layout.Saturating_Add
               (Region_Y,
                (if Config.Title_Height > Line_Height
                 then (Config.Title_Height - Line_Height) / 2 else 0)),
-            (if Region_Width > Guikit.Layout.Saturating_Multiply (Config.Text_Padding, 2)
-             then Region_Width - Guikit.Layout.Saturating_Multiply (Config.Text_Padding, 2)
+            (if Region_Width > Guikit.Layout.Saturating_Multiply (Padding, 2)
+             then Region_Width - Guikit.Layout.Saturating_Multiply (Padding, 2)
              else 0),
             Line_Height, Title, Text_Color, Fit => True);
       end if;
@@ -94,7 +94,7 @@ package body Guikit.Menu_Tree is
       for Row of Rows loop
          declare
             Label_X : constant Natural := Guikit.Layout.Saturating_Add (Row.Triangle_X, Line_Height);
-            Right   : constant Natural := Guikit.Layout.Saturating_Add (Label_X, Config.Text_Padding);
+            Right   : constant Natural := Guikit.Layout.Saturating_Add (Label_X, Padding);
             Row_End : constant Natural := Guikit.Layout.Saturating_Add (Row.X, Row.Width);
             Label_W : constant Natural := (if Row_End > Right then Row_End - Right else 0);
             Text_Y  : constant Natural :=
@@ -107,7 +107,7 @@ package body Guikit.Menu_Tree is
                (if Row.Selected then Selection_Color
                 elsif Row.Pressed then Pressed_Color
                 elsif Row.Hovered then Hover_Color
-                else Overlay_Color));
+                else Pane_Color));
             if Row.Has_Children and then Row.Triangle_Width > 0 then
                Add_Text
                  (Row.Triangle_X, Text_Y, Row.Triangle_Width, Line_Height,

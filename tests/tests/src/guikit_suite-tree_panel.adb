@@ -77,11 +77,9 @@ package body Guikit_Suite.Tree_Panel is
         (Title               => U.Null_Unbounded_String,
          Empty_State         => U.Null_Unbounded_String,
          Line_Height         => 20,
-         Text_Padding        => 12,
          Show_Alternate_Rows => False,
          Indent_In_Columns   => 2,
-         Show_Indent_Guides  => True,
-         Guide_Color         => Guikit.Draw.Muted_Text_Color);
+         Show_Indent_Guides  => True);
    begin
       Nodes.Append
         (Guikit.Tree_Panel.Tree_Panel_Row'
@@ -132,7 +130,6 @@ package body Guikit_Suite.Tree_Panel is
         (Title               => U.Null_Unbounded_String,
          Empty_State         => To_Unbounded_String ("Nothing here"),
          Line_Height         => 20,
-         Text_Padding        => 12,
          Show_Alternate_Rows => False);
 
       function Mentions (Value : String) return Boolean is

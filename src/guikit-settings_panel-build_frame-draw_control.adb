@@ -15,15 +15,7 @@ begin
             TY : constant Natural := Row_Y + (Row_H - TH) / 2;
          begin
             Guikit.Widgets.Draw_Toggle
-              (Rectangles, Clip_Width, Clip_Height, TX, TY, TW, TH, Is_True (F.Value),
-               --  Muted text is the faintest colour that still
-               --  clears 3:1 against the panel in every theme.
-               --  On: the accent blue with a knob of the field's own
-               --  colour, light on dark blue or dark on bright blue as the
-               --  theme has it; the text colour made a black knob in the
-               --  light theme.
-               Guikit.Draw.Accent_Blue_Color, Guikit.Draw.Input_Color,
-               Guikit.Draw.Muted_Text_Color, Guikit.Draw.Input_Color);
+              (Rectangles, Clip_Width, Clip_Height, TX, TY, TW, TH, Is_True (F.Value));
             Add_Hit (Hit_Toggle, I, 0, TX, TY, TW, TH);
          end;
 
@@ -114,10 +106,9 @@ begin
             Up_X  : constant Natural := G.Ctrl_X + G.Ctrl_W - Btn;
          begin
             Guikit.Widgets.Draw_Number_Stepper
-              (Rectangles, Text, Clip_Width, Clip_Height, BY, BH, BY + (BH - LH) / 2, LH, Field_Inset,
+              (Rectangles, Text, Clip_Width, Clip_Height, BY, BH, BY + (BH - LH) / 2, LH,
                Val_X, Val_W, F.Value, G.Ctrl_X, Up_X, Btn,
-               To_Unbounded_String ("-"), To_Unbounded_String ("+"),
-               Guikit.Draw.Input_Color, Guikit.Draw.Border_Color, Guikit.Draw.Text_Color);
+               To_Unbounded_String ("-"), To_Unbounded_String ("+"));
             Add_Hit (Hit_Step_Down, I, 0, G.Ctrl_X, BY, Btn, BH);
             Add_Hit (Hit_Step_Up, I, 0, Up_X, BY, Btn, BH);
          end;
@@ -128,7 +119,7 @@ begin
             TY      : constant Natural := Row_Y + (Row_H - TH) / 2;
             VY      : constant Natural := Row_Y + (Row_H - LH) / 2;
             Text_W  : constant Natural := (if G.Ctrl_W > 2 * Field_Inset then G.Ctrl_W - 2 * Field_Inset else 0);
-            Caret_W : constant Natural := Natural'Max (1, Guikit.Layout.Scaled (2, LH));
+            Caret_W : constant Natural := Guikit.Layout.Caret_Width (LH);
             Editing : constant Boolean := Focused and then I = P.Focused;
             Value   : constant String := To_String (F.Value);
             --  The caret stands where the caller put it (Set_Focused_Caret),
@@ -140,15 +131,13 @@ begin
                else (others => <>));
          begin
             Guikit.Widgets.Draw_Input_Field
-              (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X, TY, G.Ctrl_W, TH,
-               Guikit.Draw.Input_Color, Guikit.Draw.Border_Color);
+              (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X, TY, G.Ctrl_W, TH);
             Add_Text (G.Ctrl_X + Field_Inset, VY, Text_W,
                       To_Unbounded_String (Value (Value'First + Field.Skip_Bytes .. Value'Last)),
                       Guikit.Draw.Text_Color, Field.Cut_Columns);
             if Editing then
                Guikit.Widgets.Draw_Caret
-                 (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X + Field_Inset + Field.Caret_X, VY,
-                  Caret_W, LH, Guikit.Draw.Text_Color);
+                 (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X + Field_Inset + Field.Caret_X, VY, LH, LH);
             end if;
          end;
 
@@ -165,12 +154,11 @@ begin
             VY      : constant Natural := Row_Y + (Row_H - LH) / 2;
             Shown   : constant UString := (if Length (F.Display) > 0 then F.Display else F.Value);
             Text_W  : constant Natural := (if G.Ctrl_W > 2 * Field_Inset then G.Ctrl_W - 2 * Field_Inset else 0);
-            Caret_W : constant Natural := Natural'Max (1, Guikit.Layout.Scaled (2, LH));
+            Caret_W : constant Natural := Guikit.Layout.Caret_Width (LH);
          begin
             Guikit.Widgets.Draw_Input_Field
               (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X, TY, G.Ctrl_W, TH,
-               Guikit.Draw.Input_Color,
-               (if Armed then Guikit.Draw.Selection_Color else Guikit.Draw.Border_Color));
+               Active => Armed);
             Add_Text (G.Ctrl_X + Field_Inset, VY, Text_W, Shown,
                       (if F.Enabled then Guikit.Draw.Text_Color
                        else Guikit.Draw.Disabled_Text_Color));
@@ -183,7 +171,7 @@ begin
                   G.Ctrl_X + Field_Inset
                   + Guikit.Text_Fields.Caret_X
                       (To_String (Shown), Length (Shown), Text_W, LH, Caret_W, Has_Glyph => Has_Glyph),
-                  VY, Caret_W, LH, Guikit.Draw.Selection_Color);
+                  VY, LH, LH);
             end if;
          end;
 
