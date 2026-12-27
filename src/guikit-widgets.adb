@@ -593,55 +593,57 @@ package body Guikit.Widgets is
    end Draw_Number_Stepper;
 
    procedure Draw_Button
-     (Rectangles      : in out Rectangle_Command_Vectors.Vector;
-      Text            : in out Text_Command_Vectors.Vector;
-      Clip_Width      : Natural;
-      Clip_Height     : Natural;
-      X               : Natural;
-      Y               : Natural;
-      Width           : Natural;
-      Height          : Natural;
-      Fill_Color      : Render_Color;
-      Border_Color    : Render_Color;
-      Padding         : Natural;
-      Label_Text      : UString;
-      Label_Truncated : Boolean;
-      Label_Height    : Natural;
-      Label_Color     : Render_Color)
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Text        : in out Text_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Room_Width  : Natural;
+      Room_Height : Natural;
+      Label       : UString;
+      Line_Height : Positive;
+      Hovered     : Boolean := False;
+      Pressed     : Boolean := False;
+      On          : Boolean := False;
+      Enabled     : Boolean := True)
    is
-      Cell_Adv : constant Natural := Guikit.Layout.Caret_Advance_Width (Positive'Max (1, Label_Height));
-      Text_W   : constant Natural :=
-        Guikit.Layout.Label_Pixel_Width (Ada.Strings.Unbounded.To_String (Label_Text), Cell_Adv);
-      --  Centre the label in the button both ways: its line box vertically (the
-      --  text renderer centres the capitals in that box). Horizontally, centre
-      --  when the label fits, else fall back to the left inset so an over-wide
-      --  label still clips on the right rather than both sides.
-      Inset   : constant Natural := (if Height > Label_Height then (Height - Label_Height) / 2 else 0);
-      Centred : constant Boolean := Text_W + 2 * Padding <= Width;
-      Label_X : constant Natural :=
-        (if Centred then Saturating_Add (X, (Width - Text_W) / 2) else Saturating_Add (X, Padding));
-      Label_Y : constant Natural := Saturating_Add (Y, Inset);
+      use type UString;
+      Name    : constant String := Ada.Strings.Unbounded.To_String (Label);
+      Cell    : constant Positive := Positive'Max (1, Guikit.Layout.Caret_Advance_Width (Line_Height));
+      Width   : constant Natural := Natural'Min (Room_Width, Guikit.Layout.Button_Width (Name, Line_Height));
+      Height  : constant Natural := Natural'Min (Room_Height, Guikit.Layout.Button_Height (Line_Height));
+      --  The room beside the label is what its width has over an empty label's.
+      Sides   : constant Natural := Guikit.Layout.Button_Width ("", Line_Height);
+      Shown   : constant UString :=
+        Fitted_Text (Label, (if Width > Sides then (Width - Sides) / Cell else 0));
       Label_W : constant Natural :=
-        (if Centred then Text_W elsif Width > 2 * Padding then Width - 2 * Padding else 0);
+        Guikit.Layout.Label_Pixel_Width (Ada.Strings.Unbounded.To_String (Shown), Cell);
+      Label_X : constant Natural :=
+        Saturating_Add (X, (if Width > Label_W then (Width - Label_W) / 2 else 0));
+      Label_Y : constant Natural :=
+        Saturating_Add (Y, (if Height > Line_Height then (Height - Line_Height) / 2 else 0));
       Draw_W  : constant Natural := Clipped_Size (Label_X, Label_W, Clip_Width);
-      Draw_H  : constant Natural := Clipped_Size (Label_Y, Label_Height, Clip_Height);
+      Draw_H  : constant Natural := Clipped_Size (Label_Y, Natural'Min (Line_Height, Height), Clip_Height);
    begin
-      Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Fill_Color);
+      Add_Clipped_Rect
+        (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height,
+         (if not Enabled then Input_Color
+          elsif On or else Pressed then Pressed_Color
+          elsif Hovered then Hover_Color
+          else Input_Color));
       Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Border_Color);
-      if Draw_W > 0
-        and then Draw_H > 0
-        and then Ada.Strings.Unbounded.Length (Label_Text) > 0
-      then
+      if Draw_W > 0 and then Draw_H > 0 then
          Text.Append
            (Text_Command'
-              (X            => Label_X,
-               Y            => Label_Y,
-               Width        => Draw_W,
-               Height       => Draw_H,
-               Text         => Label_Text,
-               Color        => Label_Color,
-               Truncated    => Label_Truncated,
-               others       => <>));
+              (X         => Label_X,
+               Y         => Label_Y,
+               Width     => Draw_W,
+               Height    => Draw_H,
+               Text      => Shown,
+               Color     => (if Enabled then Text_Color else Disabled_Text_Color),
+               Truncated => Shown /= Label,
+               others    => <>));
       end if;
    end Draw_Button;
 

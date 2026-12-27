@@ -28,8 +28,7 @@ begin
          begin
             for J in 1 .. Count loop
                Sum := Sum
-                 + Guikit.Layout.Label_Pixel_Width (To_String (F.Option_Labels.Element (J)), Cell_W)
-                 + 2 * Button_Pad;
+                 + Guikit.Layout.Button_Width (To_String (F.Option_Labels.Element (J)), LH);
             end loop;
             if Count > 1 then
                Sum := Sum + (Count - 1) * Button_Gap;

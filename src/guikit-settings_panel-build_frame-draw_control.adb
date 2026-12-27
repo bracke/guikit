@@ -196,17 +196,15 @@ begin
                   --  A column too narrow even for the gaps leaves no width.
                   Even_W : constant Natural :=
                     (if G.Ctrl_W > (Count - 1) * Button_Gap then (G.Ctrl_W - (Count - 1) * Button_Gap) / Count else 0);
-                  BH : constant Natural := Ctrl_H;
+                  BH : constant Natural := Natural'Min (Row_H, Guikit.Layout.Button_Height (LH));
                   BY : constant Natural := Row_Y + (Row_H - BH) / 2;
 
                   --  A row with no label of its own is a row of
-                  --  actions: its buttons take their natural width
-                  --  and line up at the right edge, as dialog
-                  --  buttons do, rather than stretching across the
-                  --  value column beside an empty label.
+                  --  actions: its buttons line up at the right edge,
+                  --  as dialog buttons do. Buttons share the column
+                  --  evenly only where it is too narrow for them.
                   function Natural_W (J : Positive) return Natural is
-                    (Guikit.Layout.Label_Pixel_Width
-                       (To_String (F.Option_Labels.Element (J)), Cell_W) + 2 * Button_Pad);
+                    (Guikit.Layout.Button_Width (To_String (F.Option_Labels.Element (J)), LH));
 
                   function Total_W return Natural is
                      Sum : Natural := (Count - 1) * Button_Gap;
@@ -217,24 +215,27 @@ begin
                      return Sum;
                   end Total_W;
 
-                  Compact : constant Boolean :=
+                  Actions : constant Boolean :=
                     Length (F.Label) = 0 and then Total_W <= Content_W;
+                  Natural_Fits : constant Boolean := Actions or else Total_W <= G.Ctrl_W;
                   Next_X  : Natural :=
-                    (if Compact then Content_X + Content_W - Total_W else G.Ctrl_X);
+                    (if Actions then Content_X + Content_W - Total_W else G.Ctrl_X);
                begin
                   for J in 1 .. Count loop
                      declare
-                        This_W : constant Natural := (if Compact then Natural_W (J) else Even_W);
+                        This_W : constant Natural := (if Natural_Fits then Natural_W (J) else Even_W);
                         BX     : constant Natural := Next_X;
                         BW     : constant Natural := This_W;
                      begin
                         Next_X := Next_X + This_W + Button_Gap;
                         Guikit.Widgets.Draw_Button
                           (Rectangles, Text, Clip_Width, Clip_Height, BX, BY, BW, BH,
-                           Guikit.Draw.Input_Color, Guikit.Draw.Border_Color, Button_Pad,
-                           F.Option_Labels.Element (J), False, LH,
-                           (if F.Enabled then Guikit.Draw.Text_Color
-                            else Guikit.Draw.Disabled_Text_Color));
+                           Label       => F.Option_Labels.Element (J),
+                           Line_Height => LH,
+                           Hovered     =>
+                             Hover_X >= BX and then Hover_X < BX + BW
+                             and then Hover_Y >= BY and then Hover_Y < BY + BH,
+                           Enabled     => F.Enabled);
                         Add_Hit (Hit_Button, I, J, BX, BY, BW, BH);
                      end;
                   end loop;

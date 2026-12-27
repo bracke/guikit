@@ -120,24 +120,15 @@ package body Guikit.Menu_Tree is
 
       for Button of Buttons loop
          Guikit.Widgets.Draw_Button
-           (Rectangles      => Rectangles,
-            Text            => Text,
-            Clip_Width      => Clip_Width,
-            Clip_Height     => Clip_Height,
-            X               => Button.X,
-            Y               => Button.Y,
-            Width           => Button.Width,
-            Height          => Button.Height,
-            Fill_Color      =>
-              (if Button.Pressed then Pressed_Color
-               elsif Button.Hovered then Hover_Color
-               else Pane_Color),
-            Border_Color    => Border_Color,
-            Padding         => Guikit.Layout.Scaled (Guikit.Layout.Input_Field_Padding, Line_Height),
-            Label_Text      => Button.Label,
-            Label_Truncated => False,
-            Label_Height    => Line_Height,
-            Label_Color     => Text_Color);
+           (Rectangles, Text, Clip_Width, Clip_Height,
+            X           => Button.X,
+            Y           => Button.Y,
+            Room_Width  => Button.Width,
+            Room_Height => Button.Height,
+            Label       => Button.Label,
+            Line_Height => Line_Height,
+            Hovered     => Button.Hovered,
+            Pressed     => Button.Pressed);
       end loop;
    end Draw_Frame;
 

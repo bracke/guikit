@@ -192,6 +192,26 @@ package Guikit.Layout is
       Cell_W : Natural)
       return Natural;
 
+   --  The height of a text button (Guikit.Widgets.Draw_Button): a line of
+   --  text with the button's own room above and below it. Every text button
+   --  is this high.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The height in pixels.
+   function Button_Height (Line_Height : Positive) return Natural;
+
+   --  The width of a text button: its label with the button's own room on
+   --  both sides. A layout gives a button this width, or what room it has
+   --  when that is less.
+   --
+   --  @param Label The button's label, localized.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The width in pixels.
+   function Button_Width
+     (Label       : String;
+      Line_Height : Positive)
+      return Natural;
+
    --  Set the shape of a text display cell: Width pixels wide for every
    --  Height pixels of line height. It is half the line height unless set,
    --  which just holds a monospace letter at the size guikit draws text. An

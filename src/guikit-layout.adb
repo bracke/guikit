@@ -213,6 +213,17 @@ package body Guikit.Layout is
       return Saturating_Multiply (Guikit.Utf8.Display_Units (Text), Cell_W);
    end Label_Pixel_Width;
 
+   function Button_Height (Line_Height : Positive) return Natural is
+     (Saturating_Add (Line_Height, Saturating_Multiply (Scaled (3, Line_Height), 2)));
+
+   function Button_Width
+     (Label       : String;
+      Line_Height : Positive)
+      return Natural is
+     (Saturating_Add
+        (Label_Pixel_Width (Label, Caret_Advance_Width (Line_Height)),
+         Saturating_Multiply (Scaled (Input_Field_Padding, Line_Height), 2)));
+
    --  Horizontal gap between the filter field, the scope chip, and the right
    --  edge of the toolbar section, at the reference line height; the input
    --  boxes' inset is the same margin (Toolbar_Field_Margin).

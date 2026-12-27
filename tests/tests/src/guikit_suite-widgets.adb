@@ -5,6 +5,7 @@ with AUnit;
 with AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Guikit.Layout;
 with Guikit.Draw;
 with Guikit.Menu_Tree;
 with Guikit.Widgets;
@@ -92,7 +93,7 @@ package body Guikit_Suite.Widgets is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Number_Stepper'Access, "Draw_Number_Stepper emits a value box and two flanking button boxes");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Button'Access, "Draw_Button emits a fill, border and a padded, vertically centred label");
+        (T, Test_Button'Access, "Draw_Button decides its own size, padding and colours");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Menu_Tree_Button_Scaling'Access,
          "Menu_Tree footer buttons pad their labels by the line-height-scaled input padding");
@@ -387,21 +388,48 @@ package body Guikit_Suite.Widgets is
 
    procedure Test_Button (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
+      Label : constant U.Unbounded_String := U.To_Unbounded_String ("Replace");
       Rects : Rectangle_Command_Vectors.Vector;
       Texts : Text_Command_Vectors.Vector;
+
+      procedure Draw (Room : Natural := 500; Hovered, Pressed, On : Boolean := False; Enabled : Boolean := True) is
+      begin
+         Rects.Clear;
+         Texts.Clear;
+         Draw_Button
+           (Rects, Texts, Big, Big, X => 50, Y => 100, Room_Width => Room, Room_Height => 500,
+            Label => Label, Line_Height => 20,
+            Hovered => Hovered, Pressed => Pressed, On => On, Enabled => Enabled);
+      end Draw;
    begin
-      Draw_Button
-        (Rects, Texts, Big, Big, X => 50, Y => 100, Width => 80, Height => 28,
-         Fill_Color => Pane_Color, Border_Color => Border_Color, Padding => 8,
-         Label_Text => U.To_Unbounded_String ("Replace"), Label_Truncated => False,
-         Label_Height => 20, Label_Color => Text_Color);
+      Draw;
       Assert (Count (Rects) = 5, "a button is a fill and four border edges");
       Assert (Count (Texts) = 1, "a button draws its label");
-      Assert (Texts (1).X = 58, "the label is inset by the padding");
+      Assert (Rects (1).Width = Guikit.Layout.Button_Width ("Replace", 20)
+              and then Rects (1).Height = Guikit.Layout.Button_Height (20),
+              "a button is its own size, however much room it is given");
+      Assert (Rects (1).Height > 20, "a button is higher than its line of text");
+      Assert (Texts (1).X = 58 and then Texts (1).X + Texts (1).Width + 8 = 50 + Rects (1).Width,
+              "the label has the same room on both sides");
+      Assert (Texts (1).Y - 100 = 100 + Rects (1).Height - (Texts (1).Y + Texts (1).Height),
+              "the label has the same room above and below");
+      Assert (not Texts (1).Truncated, "a label with room is whole");
+      Assert (Rects (1).Color = Input_Color, "a button at rest has a control's colour");
 
-      --  The label's box is centred (100 + (28 - 20) / 2); the text renderer
-      --  centres the capitals within it.
-      Assert (Texts (1).Y = 104, "the label's box is centred in the button");
+      Draw (Hovered => True);
+      Assert (Rects (1).Color = Hover_Color, "a button lights up under the pointer");
+      Draw (Hovered => True, Pressed => True);
+      Assert (Rects (1).Color = Pressed_Color, "a button held down looks pressed");
+      Draw (On => True);
+      Assert (Rects (1).Color = Pressed_Color, "a button whose switch is on looks pressed");
+      Draw (Hovered => True, Enabled => False);
+      Assert (Rects (1).Color = Input_Color and then Texts (1).Color = Disabled_Text_Color,
+              "a disabled button answers no pointer and greys its label");
+
+      Draw (Room => 60);
+      Assert (Rects (1).Width = 60 and then Texts (1).Truncated
+              and then Texts (1).X >= 58 and then Texts (1).X + Texts (1).Width <= 50 + 60 - 8,
+              "a button short of room fits its label with an ellipsis, inside its padding");
    end Test_Button;
 
    procedure Test_Tooltip (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -527,8 +555,7 @@ package body Guikit_Suite.Widgets is
 
       --  Draw one footer button whose ten-character label overflows it, at a
       --  line height whose input-field padding (8 px at 20) is Padding: the
-      --  label falls back to the left inset and is clipped one padding short of
-      --  each edge.
+      --  label is shortened to stay one padding short of each edge.
       procedure Check (LH : Positive; Padding, Width : Natural) is
          Where   : constant String := " at line height" & LH'Image;
          Rects   : Rectangle_Command_Vectors.Vector;
@@ -554,9 +581,9 @@ package body Guikit_Suite.Widgets is
             Buttons       => Buttons,
             Draw_Chrome   => False);
          Assert (Count (Text) = 1, "the footer button draws its label" & Where);
-         Assert (Text (1).X = 10 + Padding, "an over-wide button label is inset by the scaled padding" & Where);
-         Assert (Text (1).Width = Width - 2 * Padding,
-                 "an over-wide button label is clipped one scaled padding short of each edge" & Where);
+         Assert (Text (1).Truncated and then Text (1).X >= 10 + Padding
+                 and then Text (1).X + Text (1).Width <= 10 + Width - Padding,
+                 "an over-wide button label is shortened to stay a scaled padding inside each edge" & Where);
       end Check;
 
       --  The panel's drop shadow (3 px in from the corner at 20 px) scales

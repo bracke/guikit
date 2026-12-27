@@ -22,12 +22,10 @@ is
    Row_Gap   : constant Natural  := Guikit.Layout.Scaled (Guikit.Layout.Settings_Row_Gap, LH);
    Row_H     : constant Natural  := LH + Row_Gap;
    --  The rest of the chrome, at the reference line height, scaled alike:
-   --  the scrollbar, a text field's (and a stepper value's) inset, a
-   --  button's label padding on each side and the gap between buttons, and
-   --  the title and close button's inset from the panel's top edge.
+   --  the scrollbar, a text field's (and a stepper value's) inset, the gap
+   --  between buttons, and the title and close button's inset from the panel's top edge.
    Bar_W     : constant Natural  := Guikit.Layout.Scaled (Bar_W_Base, LH);
    Field_Inset : constant Natural := Guikit.Layout.Scaled (4, LH);
-   Button_Pad  : constant Natural := Guikit.Layout.Scaled (6, LH);
    Button_Gap  : constant Natural := Guikit.Layout.Scaled (4, LH);
    Edge_Inset  : constant Natural := Guikit.Layout.Panel_Edge_Inset (LH);
    --  Shared height for interactive controls: fill the row band (leaving a
