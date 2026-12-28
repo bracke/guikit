@@ -59,6 +59,38 @@ package Guikit.Text_Preview is
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
       return Row_Vectors.Vector;
 
+   --  One place a search found: the line, and the bytes First .. Last of it
+   --  (1 the line's first).
+   type Match is record
+      Line  : Positive := 1;
+      First : Positive := 1;
+      Last  : Natural := 0;
+   end record;
+
+   package Match_Vectors is new Ada.Containers.Vectors (Positive, Match);
+
+   --  Every place Query is in the lines, whatever the case of either, top to
+   --  bottom; none overlaps another. The lines are searched as they are, so
+   --  a match may continue on the next row of its line.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Index Which line.
+   --  @param Query What to find; "" is nowhere.
+   --  @return The matches.
+   function Find
+     (Line_Count : Natural;
+      Line       : not null access function (Index : Positive) return String;
+      Query      : String)
+      return Match_Vectors.Vector;
+
+   --  The row a match begins on.
+   --
+   --  @param Rows The rows the lines wrapped to (Wrap).
+   --  @param Found The match.
+   --  @return Its row; 0 when Rows has none for it.
+   function Row_Of (Rows : Row_Vectors.Vector; Found : Match) return Natural;
+
    --  How far the rows scroll: until the last is the box's last.
    --
    --  @param Row_Count Wrapped rows (Wrap's length).
@@ -95,6 +127,8 @@ package Guikit.Text_Preview is
    --    on past the preview; "" for none.
    --  @param Line_Height Text line height in pixels.
    --  @param Show_Mark False when the caller draws a scroll bar of its own.
+   --  @param Matches Places to mark behind the text, in Find's order.
+   --  @param Current The one of them that is outlined as well; 0 for none.
    procedure Draw
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -110,6 +144,8 @@ package Guikit.Text_Preview is
       Scroll      : Natural := 0;
       Note        : String := "";
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
-      Show_Mark   : Boolean := True);
+      Show_Mark   : Boolean := True;
+      Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
+      Current     : Natural := 0);
 
 end Guikit.Text_Preview;

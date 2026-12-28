@@ -1371,6 +1371,7 @@ procedure Check_All is
          [To_Unbounded_String ("Guikit.Code_Highlight"),
           To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Text_Fields"),
           To_Unbounded_String ("Guikit.Utf8")]);
       Require_Layer
         ("guikit-diff_view",

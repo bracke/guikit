@@ -1,4 +1,7 @@
+with Ada.Wide_Wide_Characters.Handling;
+
 with Guikit.Code_Highlight;
+with Guikit.Text_Fields;
 with Guikit.Utf8;
 
 package body Guikit.Text_Preview is
@@ -65,6 +68,86 @@ package body Guikit.Text_Preview is
       return Rows;
    end Wrap;
 
+   function Find
+     (Line_Count : Natural;
+      Line       : not null access function (Index : Positive) return String;
+      Query      : String)
+      return Match_Vectors.Vector
+   is
+      --  A character without its case, and the bytes it takes.
+      type Folded is record
+         Code  : Natural := 0;
+         First : Positive := 1;
+         Last  : Natural := 0;
+      end record;
+      type Folded_Text is array (Positive range <>) of Folded;
+
+      function Lower (Code : Natural) return Natural is
+        (if Code < 128
+         then (if Code in Character'Pos ('A') .. Character'Pos ('Z') then Code + 32 else Code)
+         else Wide_Wide_Character'Pos
+           (Ada.Wide_Wide_Characters.Handling.To_Lower (Wide_Wide_Character'Val (Code))));
+
+      function Fold (Content : String) return Folded_Text is
+         Result : Folded_Text (1 .. Content'Length);
+         Count  : Natural := 0;
+         Index  : Integer := Content'First;
+      begin
+         while Index <= Content'Last loop
+            declare
+               Start : constant Positive := Index;
+               Code  : Natural;
+            begin
+               Guikit.Utf8.Decode_Next_Codepoint (Content, Index, Code);
+               Count := Count + 1;
+               Result (Count) :=
+                 (Code  => Lower (Code),
+                  First => Start - Content'First + 1,
+                  Last  => Index - Content'First);
+            end;
+         end loop;
+         return Result (1 .. Count);
+      end Fold;
+
+      Wanted : constant Folded_Text := Fold (Query);
+      Result : Match_Vectors.Vector;
+   begin
+      if Wanted'Length = 0 then
+         return Result;
+      end if;
+      for Number in 1 .. Line_Count loop
+         declare
+            Content : constant Folded_Text := Fold (Line (Number));
+            At_Char : Positive := 1;
+         begin
+            while At_Char + Wanted'Length - 1 <= Content'Last loop
+               if (for all K in Wanted'Range => Content (At_Char + K - 1).Code = Wanted (K).Code) then
+                  Result.Append
+                    (Match'(Line  => Number,
+                            First => Content (At_Char).First,
+                            Last  => Content (At_Char + Wanted'Length - 1).Last));
+                  At_Char := At_Char + Wanted'Length;
+               else
+                  At_Char := At_Char + 1;
+               end if;
+            end loop;
+         end;
+      end loop;
+      return Result;
+   end Find;
+
+   function Row_Of (Rows : Row_Vectors.Vector; Found : Match) return Natural is
+      Result : Natural := 0;
+   begin
+      for Index in 1 .. Natural (Rows.Length) loop
+         exit when Rows (Index).Line > Found.Line;
+         if Rows (Index).Line = Found.Line and then Rows (Index).First <= Found.First then
+            Result := Index;
+         end if;
+      end loop;
+      return Result;
+   end Row_Of;
+
    function Max_Scroll
      (Row_Count   : Natural;
       Has_Note    : Boolean;
@@ -93,7 +176,9 @@ package body Guikit.Text_Preview is
       Scroll      : Natural := 0;
       Note        : String := "";
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
-      Show_Mark   : Boolean := True)
+      Show_Mark   : Boolean := True;
+      Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
+      Current     : Natural := 0)
    is
       package CH renames Guikit.Code_Highlight;
       use type CH.Language;
@@ -183,11 +268,70 @@ package body Guikit.Text_Preview is
          Before := State;
          CH.Classify_Line (Lang, Content, Before, Visit'Access);
       end Draw_Row;
+
+      --  The first match not above the row being drawn.
+      Next_Match : Positive := 1;
+
+      procedure Fill (At_X, At_Y, W, H : Natural; Color : Guikit.Draw.Render_Color) is
+      begin
+         if At_X < Clip_Width and then At_Y < Clip_Height and then W > 0 and then H > 0 then
+            Rectangles.Append
+              (Guikit.Draw.Rectangle_Command'
+                 (X      => At_X,
+                  Y      => At_Y,
+                  Width  => Natural'Min (W, Clip_Width - At_X),
+                  Height => Natural'Min (H, Clip_Height - At_Y),
+                  Color  => Color));
+         end if;
+      end Fill;
+
+      --  The matches' parts in a row, behind its text.
+      procedure Mark_Row (Item : Row; Row_Y : Natural) is
+         Content  : constant String := To_String (Item.Text);
+         Row_Last : constant Natural := Item.First + Content'Length - 1;
+
+         --  Pixels from the row's left edge to the caret after Bytes of it:
+         --  as a plain row is laid out, right-to-left text included; a
+         --  source row's pieces stand at their cells.
+         function Edge (Bytes : Natural) return Natural is
+           (if Lang = CH.Plain_Text
+            then Guikit.Text_Fields.Caret_X (Content, Bytes, Text_W, Line_Height, Caret_Width => 0)
+            else Guikit.Utf8.Display_Units (Content (1 .. Bytes)) * Cell_W);
+      begin
+         while Next_Match <= Natural (Matches.Length)
+           and then (Matches (Next_Match).Line < Item.Line
+                     or else (Matches (Next_Match).Line = Item.Line and then Matches (Next_Match).Last < Item.First))
+         loop
+            Next_Match := Next_Match + 1;
+         end loop;
+         for Index in Next_Match .. Natural (Matches.Length) loop
+            exit when Matches (Index).Line > Item.Line or else Matches (Index).First > Row_Last;
+            declare
+               From  : constant Natural := Edge (Natural'Max (Matches (Index).First, Item.First) - Item.First);
+               To    : constant Natural := Edge (Natural'Min (Matches (Index).Last, Row_Last) - Item.First + 1);
+               Left  : constant Natural := X + Natural'Min (From, To);
+               Wide  : constant Natural := Natural'Max (From, To) - Natural'Min (From, To);
+               Thick : constant Positive := Guikit.Layout.Scaled (1, Line_Height);
+            begin
+               Fill (Left, Row_Y, Wide, Line_Height, Guikit.Draw.Selection_Color);
+               if Index = Current then
+                  Fill (Left, Row_Y, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
+                  Fill (Left, Row_Y + Line_Height - Thick, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
+                  Fill (Left, Row_Y, Thick, Line_Height, Guikit.Draw.Accent_Orange_Color);
+                  Fill (Left + Wide - Natural'Min (Wide, Thick), Row_Y, Thick, Line_Height,
+                        Guikit.Draw.Accent_Orange_Color);
+               end if;
+            end;
+         end loop;
+      end Mark_Row;
    begin
       for Index in 1 .. Natural'Min (Shown, Total - First) loop
          declare
             Row_Y : constant Natural := Y + (Index - 1) * Line_Height;
          begin
+            if First + Index <= Count then
+               Mark_Row (Wrapped.Element (First + Index), Row_Y);
+            end if;
             if First + Index > Count then
                Emit (X, Row_Y, Text_W, Note, Guikit.Draw.Muted_Text_Color, Italic => True);
             elsif Lang = CH.Plain_Text then

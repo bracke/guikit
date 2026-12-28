@@ -734,6 +734,49 @@ package body Guikit_Suite.Input is
       TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 1, Preview_Line'Access, "notes.txt", Line_Height => LH);
       Assert (Drawn ("procedure Main is  -- start", Guikit.Draw.Text_Color, 100), "a text file's row is plain, whole");
       Assert (Rects.Is_Empty, "all of it fits: no thumb");
+
+      --  A search: any case, letters outside ASCII included, by the line's
+      --  bytes; the matches are marked behind their text, the current one
+      --  outlined, and one a line's wrapping cuts is marked on both rows.
+      declare
+         function Lines (Index : Positive) return String is
+           (case Index is
+               when 1      => "one TWO one",
+               when 2      => "",
+               when 3      => "x" & Character'Val (16#C3#) & Character'Val (16#84#) & "One",
+               when others => [1 .. 38 => 'a'] & "oneone");
+         Found   : constant TP.Match_Vectors.Vector := TP.Find (4, Lines'Access, "oNe");
+         Umlaut  : constant TP.Match_Vectors.Vector :=
+           TP.Find (4, Lines'Access, Character'Val (16#C3#) & Character'Val (16#A4#) & "o");
+         Wrapped : constant TP.Row_Vectors.Vector := TP.Wrap (4, Lines'Access, Width, LH);
+
+         function Marked (At_X, At_Y, W : Natural; Color : Guikit.Draw.Render_Color) return Boolean is
+           (for some R of Rects => R.X = At_X and then R.Y = At_Y and then R.Width = W and then R.Color = Color);
+         use type TP.Match;
+      begin
+         Assert (Natural (Found.Length) = 5
+                 and then Found (1) = (1, 1, 3) and then Found (2) = (1, 9, 11) and then Found (3) = (3, 4, 6)
+                 and then Found (4) = (4, 39, 41) and then Found (5) = (4, 42, 44),
+                 "every match, top to bottom, whatever its case");
+         Assert (Natural (Umlaut.Length) = 1 and then Umlaut (1) = (3, 2, 4), "a capital A umlaut is a small one");
+         Assert (TP.Find (4, Lines'Access, "").Is_Empty and then TP.Find (4, Lines'Access, "zz").Is_Empty,
+                 "nothing is found for nothing, or for what is not there");
+         Assert (TP.Row_Of (Wrapped, Found (3)) = 3 and then TP.Row_Of (Wrapped, Found (4)) = 4
+                 and then TP.Row_Of (Wrapped, Found (5)) = 5, "a match's row is the one it begins on");
+         Text.Clear;
+         TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 4, Lines'Access, "notes.txt",
+                  Line_Height => LH, Matches => Found, Current => 2);
+         Assert (Marked (100, 50, 3 * Cell, Guikit.Draw.Selection_Color)
+                 and then Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Selection_Color)
+                 and then Marked (100 + 2 * Cell, 50 + 2 * LH, 3 * Cell, Guikit.Draw.Selection_Color),
+                 "each match is marked at its cells");
+         Assert (Marked (100 + 38 * Cell, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Selection_Color)
+                 and then Marked (100, 50 + 4 * LH, Cell, Guikit.Draw.Selection_Color),
+                 "one cut by the wrapping is marked on both its rows");
+         Assert (Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Accent_Orange_Color)
+                 and then not Marked (100, 50, 3 * Cell, Guikit.Draw.Accent_Orange_Color),
+                 "the current one alone is outlined");
+      end;
    end Test_Text_Preview;
 
    function Test_Word (Catalogue_Key : String) return String is ("<" & Catalogue_Key & ">");
