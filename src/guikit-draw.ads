@@ -33,6 +33,8 @@ package Guikit.Draw is
       Input_Error_Color,
       Selection_Color,
       Selected_Item_Color,
+      --  Behind a place a search found, apart from what is selected.
+      Match_Color,
       Hover_Color,
       Hovered_Item_Color,
       Pressed_Color,

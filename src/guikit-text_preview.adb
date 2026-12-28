@@ -161,6 +161,134 @@ package body Guikit.Text_Preview is
       return (if Total > Shown then Total - Shown else 0);
    end Max_Scroll;
 
+   --  Pixels from a row's left edge to the caret after Bytes of it: as a
+   --  plain row is laid out, right-to-left text included; a source row's
+   --  pieces stand at their cells.
+   function Edge
+     (Content     : String;
+      Bytes       : Natural;
+      Plain       : Boolean;
+      Text_W      : Natural;
+      Line_Height : Positive) return Natural is
+     (if Plain
+      then Guikit.Text_Fields.Caret_X (Content, Bytes, Text_W, Line_Height, Caret_Width => 0)
+      else Guikit.Utf8.Display_Units (Content (Content'First .. Content'First + Bytes - 1))
+           * Guikit.Layout.Caret_Advance_Width (Line_Height));
+
+   function Language_Of
+     (File_Name  : String;
+      Line_Count : Natural;
+      Line       : not null access function (Index : Positive) return String)
+      return Guikit.Code_Highlight.Language is
+     (Guikit.Code_Highlight.Language_Of (File_Name, (if Line_Count = 0 then "" else Line (1))));
+
+   function Place_At
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      File_Name   : String;
+      X           : Integer;
+      Y           : Integer;
+      Width       : Natural;
+      Height      : Natural;
+      Scroll      : Natural;
+      Has_Note    : Boolean;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Place
+   is
+      use type Guikit.Code_Highlight.Language;
+      Rows   : constant Row_Vectors.Vector := Wrap (Line_Count, Line, Width, Line_Height);
+      Count  : constant Natural := Natural (Rows.Length);
+      Shown  : constant Natural := Rows_Shown (Height, Line_Height);
+      First  : constant Natural := Natural'Min (Scroll, Max_Scroll (Count, Has_Note, Height, Line_Height));
+      Below  : constant Natural :=
+        Natural'Min (Natural'Max (0, Y) / Line_Height, Natural'Max (1, Shown) - 1);
+      Cell_W : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
+   begin
+      if Count = 0 then
+         return (others => <>);
+      elsif First + Below >= Count then
+         return (Line => Rows.Last_Element.Line,
+                 Byte => Rows.Last_Element.First + Length (Rows.Last_Element.Text));
+      end if;
+      declare
+         Item    : Row renames Rows (First + Below + 1);
+         Content : constant String := To_String (Item.Text);
+         Right   : constant Natural := Natural'Min (Natural'Max (0, X), Width);
+      begin
+         return
+           (Line => Item.Line,
+            Byte => Item.First
+              + (if Language_Of (File_Name, Line_Count, Line) = Guikit.Code_Highlight.Plain_Text
+                 then Guikit.Text_Fields.Cursor_At
+                        (Content, 0, Right, Text_Width (Width, Line_Height), Line_Height)
+                 else Guikit.Utf8.Prefix_By_Units (Content, (Right + Cell_W / 2) / Cell_W)'Length));
+      end;
+   end Place_At;
+
+   function Word_At (Content : String; Byte : Positive) return Selection is
+      type Character_Class is (Letter, Space, Other);
+
+      function Class_Of (Item : Character) return Character_Class is
+        (case Item is
+            when 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | Character'Val (128) .. Character'Val (255) => Letter,
+            when ' ' | ASCII.HT => Space,
+            when others => Other);
+
+      function Element (Index : Positive) return Character is (Content (Content'First + Index - 1));
+
+      At_Byte : Positive := Positive'Min (Byte, Natural'Max (1, Content'Length));
+      From    : Positive;
+      To      : Positive;
+   begin
+      if Content'Length = 0 then
+         return No_Selection;
+      end if;
+      if Class_Of (Element (At_Byte)) /= Letter and then Byte > 1 and then Byte <= Content'Length
+        and then Class_Of (Element (Byte - 1)) = Letter
+      then
+         At_Byte := Byte - 1;
+      end if;
+      From := At_Byte;
+      To := At_Byte + 1;
+      if Class_Of (Element (At_Byte)) /= Other then
+         while From > 1 and then Class_Of (Element (From - 1)) = Class_Of (Element (At_Byte)) loop
+            From := From - 1;
+         end loop;
+         while To <= Content'Length and then Class_Of (Element (To)) = Class_Of (Element (At_Byte)) loop
+            To := To + 1;
+         end loop;
+      end if;
+      return (From => (1, From), To => (1, To));
+   end Word_At;
+
+   function Selected_Text
+     (Line_Count : Natural;
+      Line       : not null access function (Index : Positive) return String;
+      Selected   : Selection;
+      Line_Break : String := [1 => ASCII.LF])
+      return String
+   is
+      Result : Unbounded_String;
+   begin
+      for Number in Selected.From.Line .. Natural'Min (Selected.To.Line, Line_Count) loop
+         declare
+            Content : constant String := Line (Number);
+            From    : constant Positive := (if Number = Selected.From.Line then Selected.From.Byte else 1);
+            To      : constant Natural :=
+              (if Number = Selected.To.Line then Natural'Min (Selected.To.Byte - 1, Content'Length)
+               else Content'Length);
+         begin
+            if Number > Selected.From.Line then
+               Append (Result, Line_Break);
+            end if;
+            if From <= To then
+               Append (Result, Content (Content'First + From - 1 .. Content'First + To - 1));
+            end if;
+         end;
+      end loop;
+      return To_String (Result);
+   end Selected_Text;
+
    procedure Draw
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -178,7 +306,8 @@ package body Guikit.Text_Preview is
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
       Show_Mark   : Boolean := True;
       Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
-      Current     : Natural := 0)
+      Current     : Natural := 0;
+      Selected    : Selection := No_Selection)
    is
       package CH renames Guikit.Code_Highlight;
       use type CH.Language;
@@ -193,7 +322,7 @@ package body Guikit.Text_Preview is
       Bar_W    : constant Natural := Guikit.Layout.Scaled (4, Line_Height);
       Text_W   : constant Natural := Text_Width (Width, Line_Height);
       Cell_W   : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
-      Lang     : constant CH.Language := CH.Language_Of (File_Name, (if Line_Count = 0 then "" else Line (1)));
+      Lang     : constant CH.Language := Language_Of (File_Name, Line_Count, Line);
       --  What the lines above the one being drawn left open.
       State      : CH.Line_State := CH.Normal;
       Classified : Natural := 0;
@@ -290,13 +419,8 @@ package body Guikit.Text_Preview is
          Content  : constant String := To_String (Item.Text);
          Row_Last : constant Natural := Item.First + Content'Length - 1;
 
-         --  Pixels from the row's left edge to the caret after Bytes of it:
-         --  as a plain row is laid out, right-to-left text included; a
-         --  source row's pieces stand at their cells.
          function Edge (Bytes : Natural) return Natural is
-           (if Lang = CH.Plain_Text
-            then Guikit.Text_Fields.Caret_X (Content, Bytes, Text_W, Line_Height, Caret_Width => 0)
-            else Guikit.Utf8.Display_Units (Content (1 .. Bytes)) * Cell_W);
+           (Edge (Content, Bytes, Lang = CH.Plain_Text, Text_W, Line_Height));
       begin
          while Next_Match <= Natural (Matches.Length)
            and then (Matches (Next_Match).Line < Item.Line
@@ -313,7 +437,7 @@ package body Guikit.Text_Preview is
                Wide  : constant Natural := Natural'Max (From, To) - Natural'Min (From, To);
                Thick : constant Positive := Guikit.Layout.Scaled (1, Line_Height);
             begin
-               Fill (Left, Row_Y, Wide, Line_Height, Guikit.Draw.Selection_Color);
+               Fill (Left, Row_Y, Wide, Line_Height, Guikit.Draw.Match_Color);
                if Index = Current then
                   Fill (Left, Row_Y, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
                   Fill (Left, Row_Y + Line_Height - Thick, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
@@ -324,12 +448,48 @@ package body Guikit.Text_Preview is
             end;
          end loop;
       end Mark_Row;
+
+      --  The selection's part in a row; past the end of a line it goes on
+      --  from, half a cell for the line's end, so an empty line shows it.
+      procedure Mark_Selected (Item : Row; Row_Y : Natural; Ends_Line : Boolean) is
+         Content : constant String := To_String (Item.Text);
+         Past    : constant Boolean := Ends_Line and then Selected.To.Line > Item.Line;
+         From    : constant Natural :=
+           (if Selected.From.Line < Item.Line then 0
+            else Natural'Min (Content'Length, Natural'Max (0, Selected.From.Byte - Item.First)));
+         To      : constant Natural :=
+           (if Selected.To.Line > Item.Line then Content'Length
+            else Natural'Min (Content'Length, Natural'Max (0, Selected.To.Byte - Item.First)));
+      begin
+         if Item.Line not in Selected.From.Line .. Selected.To.Line
+           or else not (Selected.From < Selected.To)
+         then
+            return;
+         end if;
+         if From < To then
+            declare
+               One   : constant Natural := Edge (Content, From, Lang = CH.Plain_Text, Text_W, Line_Height);
+               Other : constant Natural := Edge (Content, To, Lang = CH.Plain_Text, Text_W, Line_Height);
+            begin
+               Fill (X + Natural'Min (One, Other), Row_Y, Natural'Max (One, Other) - Natural'Min (One, Other),
+                     Line_Height, Guikit.Draw.Selection_Color);
+            end;
+         end if;
+         if Past then
+            Fill (X + Edge (Content, Content'Length, Lang = CH.Plain_Text, Text_W, Line_Height), Row_Y,
+                  Natural'Max (1, Cell_W / 2), Line_Height, Guikit.Draw.Selection_Color);
+         end if;
+      end Mark_Selected;
    begin
       for Index in 1 .. Natural'Min (Shown, Total - First) loop
          declare
             Row_Y : constant Natural := Y + (Index - 1) * Line_Height;
          begin
             if First + Index <= Count then
+               Mark_Selected
+                 (Wrapped.Element (First + Index), Row_Y,
+                  Ends_Line => First + Index = Count
+                               or else Wrapped (First + Index + 1).Line /= Wrapped (First + Index).Line);
                Mark_Row (Wrapped.Element (First + Index), Row_Y);
             end if;
             if First + Index > Count then

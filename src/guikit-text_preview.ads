@@ -105,6 +105,83 @@ package Guikit.Text_Preview is
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
       return Natural;
 
+   --  A place between two characters of the text: before the byte Byte of a
+   --  line, or after its last one when Byte is one past it.
+   type Place is record
+      Line : Positive := 1;
+      Byte : Positive := 1;
+   end record;
+
+   --  @param Left A place.
+   --  @param Right Another.
+   --  @return True when Left comes first in the text.
+   function "<" (Left, Right : Place) return Boolean is
+     (Left.Line < Right.Line or else (Left.Line = Right.Line and then Left.Byte < Right.Byte));
+
+   --  What is selected of the text: from From up to To, which is not before
+   --  it. Nothing is when they are one place.
+   type Selection is record
+      From : Place;
+      To   : Place;
+   end record;
+
+   --  Nothing selected.
+   No_Selection : constant Selection := (others => <>);
+
+   --  The place a pointer over the box is at: between the two characters it
+   --  is nearest, as Draw lays them out. Above the box it is on the first row
+   --  shown and below it on the last; under the text's end, at its end.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Index Which line.
+   --  @param File_Name The file's name, as Draw is given it.
+   --  @param X The pointer, in pixels from the box's left edge.
+   --  @param Y The pointer, in pixels from its top edge.
+   --  @param Width The box's width.
+   --  @param Height The box's height.
+   --  @param Scroll Rows above the first one shown.
+   --  @param Has_Note Whether a note follows the last row (Draw's Note).
+   --  @param Line_Height Text line height in pixels.
+   --  @return The place.
+   function Place_At
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      File_Name   : String;
+      X           : Integer;
+      Y           : Integer;
+      Width       : Natural;
+      Height      : Natural;
+      Scroll      : Natural;
+      Has_Note    : Boolean;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Place;
+
+   --  The word of a line at a byte, for a double click: the letters, digits
+   --  and underscores around it (every character past ASCII counts as a
+   --  letter); between words, the spaces there, or the one other character.
+   --
+   --  @param Content The line.
+   --  @param Byte A place in it, as Place.Byte: the character after it, or
+   --    the one before when only that is of a word.
+   --  @return The word, on line 1; nothing in an empty line.
+   function Word_At (Content : String; Byte : Positive) return Selection;
+
+   --  What is selected, as text.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Index Which line.
+   --  @param Selected What is selected; what lies past the text is left out.
+   --  @param Line_Break What to put between two lines.
+   --  @return The text, a line wrapped to the box still being one line.
+   function Selected_Text
+     (Line_Count : Natural;
+      Line       : not null access function (Index : Positive) return String;
+      Selected   : Selection;
+      Line_Break : String := [1 => ASCII.LF])
+      return String;
+
    --  Draw the rows from Scroll on: each run of a row in the colour of its
    --  kind at the cell it starts in (a plain text file's row as one piece),
    --  Note as the row after the last, and a thumb at the side when there is
@@ -129,6 +206,7 @@ package Guikit.Text_Preview is
    --  @param Show_Mark False when the caller draws a scroll bar of its own.
    --  @param Matches Places to mark behind the text, in Find's order.
    --  @param Current The one of them that is outlined as well; 0 for none.
+   --  @param Selected What is selected, marked behind the matches.
    procedure Draw
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -146,6 +224,7 @@ package Guikit.Text_Preview is
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
       Show_Mark   : Boolean := True;
       Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
-      Current     : Natural := 0);
+      Current     : Natural := 0;
+      Selected    : Selection := No_Selection);
 
 end Guikit.Text_Preview;

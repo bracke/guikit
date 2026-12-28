@@ -766,16 +766,57 @@ package body Guikit_Suite.Input is
          Text.Clear;
          TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 4, Lines'Access, "notes.txt",
                   Line_Height => LH, Matches => Found, Current => 2);
-         Assert (Marked (100, 50, 3 * Cell, Guikit.Draw.Selection_Color)
-                 and then Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Selection_Color)
-                 and then Marked (100 + 2 * Cell, 50 + 2 * LH, 3 * Cell, Guikit.Draw.Selection_Color),
+         Assert (Marked (100, 50, 3 * Cell, Guikit.Draw.Match_Color)
+                 and then Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Match_Color)
+                 and then Marked (100 + 2 * Cell, 50 + 2 * LH, 3 * Cell, Guikit.Draw.Match_Color),
                  "each match is marked at its cells");
-         Assert (Marked (100 + 38 * Cell, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Selection_Color)
-                 and then Marked (100, 50 + 4 * LH, Cell, Guikit.Draw.Selection_Color),
+         Assert (Marked (100 + 38 * Cell, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Match_Color)
+                 and then Marked (100, 50 + 4 * LH, Cell, Guikit.Draw.Match_Color),
                  "one cut by the wrapping is marked on both its rows");
          Assert (Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Accent_Orange_Color)
                  and then not Marked (100, 50, 3 * Cell, Guikit.Draw.Accent_Orange_Color),
                  "the current one alone is outlined");
+
+         --  A selection from line 1 on into line 4: to each row's end, half a
+         --  cell for the end of a line, and up to where it stops.
+         Rects.Clear;
+         TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 4, Lines'Access, "notes.txt",
+                  Line_Height => LH, Selected => ((1, 9), (4, 3)));
+         Assert (Marked (100 + 8 * Cell, 50, (Lines (1)'Length - 8) * Cell, Guikit.Draw.Selection_Color)
+                 and then Marked (100 + Lines (1)'Length * Cell, 50, Cell / 2, Guikit.Draw.Selection_Color)
+                 and then Marked (100, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Selection_Color)
+                 and then not (for some R of Rects => R.Y > 50 + 3 * LH and then R.Color = Guikit.Draw.Selection_Color),
+                 "what is selected is marked, and no more");
+      end;
+
+      --  Where a pointer is, what a double click chooses, and the text copied.
+      declare
+         Long : constant String := [1 .. 50 => 'x'];
+
+         function Lines (Index : Positive) return String is
+           (case Index is when 1 => "one two_3, four", when 2 => "", when others => Long);
+
+         function At_Point (X, Y : Integer; Scroll : Natural := 0; Name : String := "notes.txt") return TP.Place is
+           (TP.Place_At (3, Lines'Access, Name, X, Y, Width, 3 * LH, Scroll, Has_Note => False, Line_Height => LH));
+         use type TP.Place;
+         use type TP.Selection;
+
+         function Word (Byte : Positive) return String is
+           (TP.Selected_Text (1, Lines'Access, TP.Word_At (Lines (1), Byte)));
+      begin
+         Assert (At_Point (0, 0) = (1, 1) and then At_Point (4 * Cell + 1, LH / 2) = (1, 5)
+                 and then At_Point (5 * Cell - 1, LH / 2) = (1, 6), "the place nearest the pointer");
+         Assert (At_Point (4 * Cell + 1, 0, Name => "a.adb") = (1, 5)
+                 and then At_Point (5 * Cell - 1, 0, Name => "a.adb") = (1, 6), "in a source as in a plain text");
+         Assert (At_Point (-9, -9) = (1, 1) and then At_Point (30 * Cell, 0) = (1, Lines (1)'Length + 1)
+                 and then At_Point (30 * Cell, LH) = (2, 1), "held to the text beside it");
+         Assert (At_Point (2 * Cell, 9 * LH, Scroll => 9) = (3, 43), "a wrapped row knows its place in the line");
+         Assert (Word (1) = "one" and then Word (4) = "one" and then Word (7) = "two_3" and then Word (11) = " "
+                 and then Word (99) = "four" and then TP.Word_At ("", 1) = TP.No_Selection,
+                 "a word is its letters, digits and underscores");
+         Assert (TP.Selected_Text (3, Lines'Access, ((1, 5), (3, 3)), "|") = "two_3, four||xx",
+                 "a selection is copied line by line");
+         Assert (TP.Selected_Text (3, Lines'Access, ((3, 1), (3, 51))) = Long, "a wrapped line is one line");
       end;
    end Test_Text_Preview;
 
