@@ -1,5 +1,6 @@
 with Ada.Strings.Unbounded;
 
+with Guikit.Text_Preview;
 with Guikit.Utf8;
 with Guikit.Widgets;
 
@@ -284,6 +285,63 @@ package body Guikit.Diff_View is
       end loop;
    end Common_Ends;
 
+   function Find
+     (Rows       : Row_Vectors.Vector;
+      Left_Line  : not null access function (Index : Positive) return String;
+      Right_Line : not null access function (Index : Positive) return String;
+      Query      : String)
+      return Match_Vectors.Vector
+   is
+      Count : constant Natural := Natural (Rows.Length);
+
+      function Left_Row (Index : Positive) return String is
+        (if Rows (Index).Left > 0 then Shown_Text (Left_Line (Rows (Index).Left)) else "");
+      function Right_Row (Index : Positive) return String is
+        (if Rows (Index).Right > 0 then Shown_Text (Right_Line (Rows (Index).Right)) else "");
+
+      Left     : constant Guikit.Text_Preview.Match_Vectors.Vector :=
+        Guikit.Text_Preview.Find (Count, Left_Row'Access, Query);
+      Right    : constant Guikit.Text_Preview.Match_Vectors.Vector :=
+        Guikit.Text_Preview.Find (Count, Right_Row'Access, Query);
+      Next     : Positive := 1;
+      Result   : Match_Vectors.Vector;
+
+      procedure Add (Found : Guikit.Text_Preview.Match; Content : String; On_Right : Boolean) is
+         First : constant Natural :=
+           Guikit.Utf8.Display_Units (Content (Content'First .. Content'First + Found.First - 2));
+      begin
+         Result.Append
+           (Match'(Row      => Found.Line,
+                   On_Right => On_Right,
+                   First    => First,
+                   After    =>
+                     First
+                     + Guikit.Utf8.Display_Units
+                         (Content (Content'First + Found.First - 1 .. Content'First + Found.Last - 1))));
+      end Add;
+   begin
+      for Found of Left loop
+         while Next <= Natural (Right.Length) and then Right (Next).Line < Found.Line loop
+            Add (Right (Next), Right_Row (Right (Next).Line), On_Right => True);
+            Next := Next + 1;
+         end loop;
+         Add (Found, Left_Row (Found.Line), On_Right => False);
+      end loop;
+      for Index in Next .. Natural (Right.Length) loop
+         Add (Right (Index), Right_Row (Right (Index).Line), On_Right => True);
+      end loop;
+      return Result;
+   end Find;
+
+   function Column_Scroll_To_Show
+     (Found         : Match;
+      Layout        : View_Layout;
+      Column_Scroll : Natural)
+      return Natural is
+     (if Found.First >= Column_Scroll and then Found.After <= Column_Scroll + Layout.Columns then Column_Scroll
+      elsif Found.After <= Layout.Columns then 0
+      else Found.First - Natural'Min (Found.First, Layout.Columns / 4));
+
    procedure Draw
      (Rectangles     : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Triangles      : in out Guikit.Draw.Triangle_Command_Vectors.Vector;
@@ -297,7 +355,9 @@ package body Guikit.Diff_View is
       Scroll         : Natural := 0;
       Column_Scroll  : Natural := 0;
       Current_Change : Natural := 0;
-      Line_Height    : Positive := Guikit.Layout.Reference_Line_Height)
+      Line_Height    : Positive := Guikit.Layout.Reference_Line_Height;
+      Matches        : Match_Vectors.Vector := No_Matches;
+      Current_Match  : Natural := 0)
    is
       use Guikit.Draw;
 
@@ -350,6 +410,36 @@ package body Guikit.Diff_View is
                   Line_Height, Color);
          end if;
       end Tint_Cells;
+
+      --  The first match not above the row being drawn.
+      Next_Match : Positive := 1;
+
+      --  A row's matches, over its tints.
+      procedure Mark_Matches (Row_Index : Positive; Y : Natural) is
+      begin
+         while Next_Match <= Natural (Matches.Length) and then Matches (Next_Match).Row < Row_Index loop
+            Next_Match := Next_Match + 1;
+         end loop;
+         while Next_Match <= Natural (Matches.Length) and then Matches (Next_Match).Row = Row_Index loop
+            declare
+               Found  : constant Match := Matches (Next_Match);
+               Side_X : constant Natural := (if Found.On_Right then Layout.Right_X else Layout.Left_X);
+               From   : constant Natural := Natural'Max (Found.First, Column_Scroll);
+               To     : constant Natural := Natural'Min (Found.After, Column_Scroll + Layout.Columns);
+            begin
+               if From < To then
+                  Guikit.Widgets.Draw_Match
+                    (Rectangles, Clip_Width, Clip_Height,
+                     X           => Side_X + Layout.Gutter_Width + Cell_W / 2 + (From - Column_Scroll) * Cell_W,
+                     Y           => Y,
+                     Width       => (To - From) * Cell_W,
+                     Current     => Next_Match = Current_Match,
+                     Line_Height => Line_Height);
+               end if;
+            end;
+            Next_Match := Next_Match + 1;
+         end loop;
+      end Mark_Matches;
 
       --  One side of a row: its tint, its line number and its text.
       procedure Draw_Side
@@ -433,6 +523,7 @@ package body Guikit.Diff_View is
                      Diff_Added_Strong_Color);
                end;
             end if;
+            Mark_Matches (First + Offset, Y);
             if Current then
                Fill (Layout.Middle_X, Y, Layout.Middle_Width, Line_Height, Selected_Item_Color);
             end if;

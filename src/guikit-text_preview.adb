@@ -3,6 +3,7 @@ with Ada.Wide_Wide_Characters.Handling;
 with Guikit.Code_Highlight;
 with Guikit.Text_Fields;
 with Guikit.Utf8;
+with Guikit.Widgets;
 
 package body Guikit.Text_Preview is
 
@@ -433,20 +434,15 @@ package body Guikit.Text_Preview is
          for Index in Next_Match .. Natural (Matches.Length) loop
             exit when Matches (Index).Line > Item.Line or else Matches (Index).First > Row_Last;
             declare
-               From  : constant Natural := Edge (Natural'Max (Matches (Index).First, Item.First) - Item.First);
-               To    : constant Natural := Edge (Natural'Min (Matches (Index).Last, Row_Last) - Item.First + 1);
-               Left  : constant Natural := X + Natural'Min (From, To);
-               Wide  : constant Natural := Natural'Max (From, To) - Natural'Min (From, To);
-               Thick : constant Positive := Guikit.Layout.Scaled (1, Line_Height);
+               From : constant Natural := Edge (Natural'Max (Matches (Index).First, Item.First) - Item.First);
+               To   : constant Natural := Edge (Natural'Min (Matches (Index).Last, Row_Last) - Item.First + 1);
+               Left : constant Natural := X + Natural'Min (From, To);
+               Wide : constant Natural := Natural'Max (From, To) - Natural'Min (From, To);
             begin
-               Fill (Left, Row_Y, Wide, Line_Height, Guikit.Draw.Syntax_Match_Color);
-               if Index = Current then
-                  Fill (Left, Row_Y, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
-                  Fill (Left, Row_Y + Line_Height - Thick, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
-                  Fill (Left, Row_Y, Thick, Line_Height, Guikit.Draw.Accent_Orange_Color);
-                  Fill (Left + Wide - Natural'Min (Wide, Thick), Row_Y, Thick, Line_Height,
-                        Guikit.Draw.Accent_Orange_Color);
-               end if;
+               Guikit.Widgets.Draw_Match
+                 (Rectangles, Clip_Width, Clip_Height, Left, Row_Y, Wide,
+                  Current     => Index = Current,
+                  Line_Height => Line_Height);
             end;
          end loop;
       end Mark_Row;

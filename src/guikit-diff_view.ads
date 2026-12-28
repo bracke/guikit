@@ -188,6 +188,50 @@ package Guikit.Diff_View is
    --  @return The text to draw.
    function Shown_Text (Line : String) return String;
 
+   --  One place a search found: a row, a side, and the cells First ..
+   --  After - 1 of that side's shown text (0 its first).
+   type Match is record
+      Row      : Positive := 1;
+      On_Right : Boolean := False;
+      First    : Natural := 0;
+      After    : Natural := 0;
+   end record;
+
+   package Match_Vectors is new Ada.Containers.Vectors (Positive, Match);
+
+   --  No search.
+   No_Matches : constant Match_Vectors.Vector := Match_Vectors.Empty_Vector;
+
+   --  Every place Query is in either side's text as it is shown, whatever
+   --  the case of either: top to bottom, in a row the left side's first.
+   --
+   --  @param Rows The aligned rows.
+   --  @param Left_Line The left text's line, 1-based, with or without its
+   --    line end.
+   --  @param Right_Line The right text's line, likewise.
+   --  @param Index Which line.
+   --  @param Query What to find; nothing finds nothing.
+   --  @return Where it is.
+   function Find
+     (Rows       : Row_Vectors.Vector;
+      Left_Line  : not null access function (Index : Positive) return String;
+      Right_Line : not null access function (Index : Positive) return String;
+      Query      : String)
+      return Match_Vectors.Vector;
+
+   --  The cells to cut off each side's left so that a match is seen: as many
+   --  as now while it is.
+   --
+   --  @param Found The match.
+   --  @param Layout The view's layout.
+   --  @param Column_Scroll Cells cut off now.
+   --  @return Cells to cut off.
+   function Column_Scroll_To_Show
+     (Found         : Match;
+      Layout        : View_Layout;
+      Column_Scroll : Natural)
+      return Natural;
+
    --  Draw the rows from Scroll on. A Scroll past the end is drawn as the
    --  end.
    --
@@ -207,6 +251,9 @@ package Guikit.Diff_View is
    --  @param Current_Change The change the view is at, marked in the
    --    middle; 0 for none.
    --  @param Line_Height Text line height in pixels.
+   --  @param Matches What a search found, as Find orders it, marked behind
+   --    the text.
+   --  @param Current_Match The match the search is at, framed; 0 for none.
    procedure Draw
      (Rectangles     : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Triangles      : in out Guikit.Draw.Triangle_Command_Vectors.Vector;
@@ -220,6 +267,8 @@ package Guikit.Diff_View is
       Scroll         : Natural := 0;
       Column_Scroll  : Natural := 0;
       Current_Change : Natural := 0;
-      Line_Height    : Positive := Guikit.Layout.Reference_Line_Height);
+      Line_Height    : Positive := Guikit.Layout.Reference_Line_Height;
+      Matches        : Match_Vectors.Vector := No_Matches;
+      Current_Match  : Natural := 0);
 
 end Guikit.Diff_View;

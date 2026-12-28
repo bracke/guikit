@@ -336,6 +336,46 @@ package body Guikit.Layout is
       return 0;
    end Toolbar_Input_Y;
 
+   function Toolbar_Button_Area_Of
+     (X            : Natural;
+      Y            : Natural;
+      Width        : Natural;
+      Height       : Natural;
+      Line_Height  : Positive := Reference_Line_Height;
+      Group_Before : Boolean := False;
+      Group_After  : Boolean := False)
+      return Toolbar_Button_Area
+   is
+      --  A slim vertical inset, so the glyph can fill most of the height; a
+      --  pad between buttons, wider where two groups meet. Each is capped at
+      --  a fraction of the button.
+      Pad_V     : constant Natural := Natural'Min (Scaled (2, Line_Height), Height / 8);
+      Inner_Pad : constant Natural := Natural'Min (Scaled (3, Line_Height), Width / 6);
+      Group_Pad : constant Natural := Natural'Min (Scaled (8, Line_Height), Width / 4);
+      Pad_L     : constant Natural := (if Group_Before then Group_Pad else Inner_Pad);
+      Pad_R     : constant Natural := (if Group_After then Group_Pad else Inner_Pad);
+      --  The box goes down with its glyph, never past the button.
+      Drop      : constant Natural := Natural'Min (Scaled (Toolbar_Icon_Drop, Line_Height), Pad_V);
+      Full_W    : constant Natural := Scaled (Toolbar_Button_Width, Line_Height);
+      Result    : Toolbar_Button_Area;
+   begin
+      if Width = 0 or else Height = 0 then
+         return Result;
+      end if;
+      Result.X := Saturating_Add (X, Pad_L);
+      Result.Y := Saturating_Add (Y, Pad_V + Drop);
+      Result.Width := (if Width > Pad_L + Pad_R then Width - Pad_L - Pad_R else 0);
+      Result.Height := (if Height > 2 * Pad_V then Height - 2 * Pad_V else 0);
+      --  In a button of full width, or nearly, the glyph keeps a margin.
+      Result.Icon_Size :=
+        (if Result.Width >= Full_W - Scaled (4, Line_Height)
+         then Natural'Min (Result.Height, Full_W - Scaled (8, Line_Height))
+         else Natural'Min (Result.Width, Result.Height));
+      Result.Icon_X := Result.X + (Result.Width - Result.Icon_Size) / 2;
+      Result.Icon_Y := Result.Y + (Result.Height - Result.Icon_Size) / 2;
+      return Result;
+   end Toolbar_Button_Area_Of;
+
    function Toolbar_Left_Button_X
      (Toolbar      : Toolbar_Layout;
       Button_Index : Natural)

@@ -493,6 +493,188 @@ package Guikit.Widgets is
       On          : Boolean := False;
       Enabled     : Boolean := True);
 
+   --  Draw the box of a toolbar's glyph button: a fill and a border while it
+   --  is pressed, on or pointed at, nothing otherwise. The caller draws the
+   --  glyph over it (Guikit.Glyph_Icons.Draw, in Area's square), in
+   --  Text_Color, or Disabled_Text_Color when the button cannot be used.
+   --
+   --  @param Rectangles Rectangle command vector to append to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param Area The button's parts (Guikit.Layout.Toolbar_Button_Area_Of).
+   --  @param Hovered Whether the pointer is over it.
+   --  @param Pressed Whether the pointer holds it down.
+   --  @param On Whether what it switches is on.
+   procedure Draw_Toolbar_Button
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      Area        : Guikit.Layout.Toolbar_Button_Area;
+      Hovered     : Boolean := False;
+      Pressed     : Boolean := False;
+      On          : Boolean := False);
+
+   --  Draw the divider between two groups of a toolbar's buttons.
+   --
+   --  @param Rectangles Rectangle command vector to append to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param X Where the later group begins.
+   --  @param Bar_Y The toolbar's top edge in pixels.
+   --  @param Bar_Height The toolbar's height in pixels.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   procedure Draw_Toolbar_Divider
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Bar_Y       : Natural;
+      Bar_Height  : Natural;
+      Line_Height : Positive);
+
+   --  Mark a match of a search behind its text; the one the search is at is
+   --  framed as well.
+   --
+   --  @param Rectangles Rectangle command vector to append to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param X The match's left edge in pixels.
+   --  @param Y Its row's top edge in pixels.
+   --  @param Width The match's width in pixels.
+   --  @param Current Whether the search is at it.
+   --  @param Line_Height The row's height in framebuffer pixels.
+   procedure Draw_Match
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Current     : Boolean;
+      Line_Height : Positive);
+
+   --  Draw the caret of a text field, as tall as the font and level with its
+   --  letters.
+   --
+   --  @param Rectangles Rectangle command vector to append to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param X The field's left edge in pixels.
+   --  @param Y The field's top edge in pixels.
+   --  @param Width The field's width in pixels.
+   --  @param Height The field's height in pixels.
+   --  @param Caret_X Where the caret stands; kept inside the field.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   procedure Draw_Field_Caret
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Caret_X     : Natural;
+      Line_Height : Positive);
+
+   --  Draw a text field's state over its box (Draw_Input_Field): its border
+   --  while it is focused, invalid, pointed at or pressed, and while it is
+   --  focused the focus ring and the caret.
+   --
+   --  @param Rectangles Rectangle command vector to append to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param X The field's left edge in pixels.
+   --  @param Y The field's top edge in pixels.
+   --  @param Width The field's width in pixels.
+   --  @param Height The field's height in pixels.
+   --  @param Caret_X Where the caret stands.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @param Focused Whether it has the keyboard.
+   --  @param Hovered Whether the pointer is over it.
+   --  @param Pressed Whether the pointer holds it down.
+   --  @param Valid Whether its text can be used.
+   procedure Draw_Field_State
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Caret_X     : Natural;
+      Line_Height : Positive;
+      Focused     : Boolean := False;
+      Hovered     : Boolean := False;
+      Pressed     : Boolean := False;
+      Valid       : Boolean := True);
+
+   --  Draw a toolbar's search field whole: its box, what is typed or the
+   --  placeholder, at its end the count of matches while something is
+   --  typed, and its state.
+   --
+   --  @param Rectangles Rectangle command vector to append to.
+   --  @param Text Text command vector to append to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param X The field's left edge in pixels.
+   --  @param Y The field's top edge in pixels.
+   --  @param Width The field's width in pixels.
+   --  @param Height The field's height in pixels.
+   --  @param Text_X Where what is typed begins.
+   --  @param Text_Width The room it has.
+   --  @param Count_Width The room after that for the count.
+   --  @param Content What is typed.
+   --  @param Cursor Zero-based byte offset of the caret in Content.
+   --  @param Placeholder What the empty field says.
+   --  @param Count The count of matches.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @param Focused Whether it has the keyboard.
+   --  @param Hovered Whether the pointer is over it.
+   --  @param Pressed Whether the pointer holds it down.
+   procedure Draw_Search_Field
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Text_X      : Natural;
+      Text_Width  : Natural;
+      Count_Width : Natural;
+      Content     : String;
+      Cursor      : Natural;
+      Placeholder : String;
+      Count       : String;
+      Line_Height : Positive;
+      Focused     : Boolean := False;
+      Hovered     : Boolean := False;
+      Pressed     : Boolean := False);
+
+   --  Draw a hover tooltip beside the pointer: right of it if it fits inside
+   --  the frame's margin, else left of it, else clamped to the frame; below
+   --  it if it fits, else above it, else clamped likewise. It covers what is
+   --  under it only as a level of its own, drawn over the frame.
+   --
+   --  @param Rectangles Rectangle command vector to append to.
+   --  @param Text Text command vector to append to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param Pointer_X The pointer's X in pixels.
+   --  @param Pointer_Y The pointer's Y in pixels.
+   --  @param Label What it says, its rows parted by line feeds.
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   procedure Draw_Hover_Tooltip
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      Pointer_X   : Natural;
+      Pointer_Y   : Natural;
+      Label       : String;
+      Line_Height : Positive);
+
    --  Draw a floating hover tooltip's box with no label: the fill and the
    --  four border edges Draw_Tooltip emits, after removing the queued text
    --  the box covers. A caller laying its own rows of text inside appends

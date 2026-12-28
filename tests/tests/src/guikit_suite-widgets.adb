@@ -43,6 +43,7 @@ package body Guikit_Suite.Widgets is
    procedure Test_Marquee (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Input_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Clipping_And_Fitting (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Toolbar_Elements (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Palette_Row (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Toggle (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Number_Stepper (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -103,6 +104,9 @@ package body Guikit_Suite.Widgets is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Clipping_And_Fitting'Access,
          "Clipped_Size clips without overflowing and Fitted_Text ellipsises what does not fit");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Toolbar_Elements'Access,
+         "a toolbar button's box, a search field and a hover tooltip are drawn by their state");
    end Register_Tests;
 
    procedure Test_Meter_Huge_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -602,6 +606,72 @@ package body Guikit_Suite.Widgets is
       Check_Shadow (20, Offset => 3);
       Check_Shadow (40, Offset => 6);
    end Test_Menu_Tree_Button_Scaling;
+
+   procedure Test_Toolbar_Elements (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Unbounded;
+      LH    : constant Positive := 20;
+      Focus_Ring : constant Render_Color := Selection_Color;
+      Area  : constant Guikit.Layout.Toolbar_Button_Area := Guikit.Layout.Toolbar_Button_Area_Of (0, 6, 32, 28, LH);
+      Later : constant Guikit.Layout.Toolbar_Button_Area :=
+        Guikit.Layout.Toolbar_Button_Area_Of (0, 6, 32, 28, LH, Group_Before => True);
+      Rects : Rectangle_Command_Vectors.Vector;
+      Text  : Text_Command_Vectors.Vector;
+
+      function Drawn (Color : Render_Color) return Boolean is (for some Command of Rects => Command.Color = Color);
+      function Wrote (Piece : String) return Boolean is
+        (for some Command of Text => To_String (Command.Text) = Piece);
+
+      procedure Button (Hovered, Pressed, On : Boolean) is
+      begin
+         Rects.Clear;
+         Draw_Toolbar_Button (Rects, 500, 500, Area, Hovered => Hovered, Pressed => Pressed, On => On);
+      end Button;
+
+      procedure Field (Content : String; Focused : Boolean) is
+      begin
+         Rects.Clear;
+         Text.Clear;
+         Draw_Search_Field
+           (Rects, Text, 500, 500, 100, 6, 200, 28,
+            Text_X => 108, Text_Width => 120, Count_Width => 60, Content => Content, Cursor => Content'Length,
+            Placeholder => "find", Count => "3/12", Line_Height => LH, Focused => Focused);
+      end Field;
+   begin
+      Assert (Area.X > 0 and then Area.X + Area.Width < 32 and then Area.Y > 6 and then Area.Y + Area.Height <= 34,
+              "the box lies inside the button");
+      Assert (Area.Icon_X >= Area.X and then Area.Icon_X + Area.Icon_Size <= Area.X + Area.Width
+              and then Area.Icon_Y >= Area.Y and then Area.Icon_Y + Area.Icon_Size <= Area.Y + Area.Height,
+              "the glyph lies inside the box");
+      Assert (Later.X > Area.X, "a group begins with a wider gap");
+      Assert (Guikit.Layout.Toolbar_Button_Area_Of (5, 6, 0, 28, LH).Icon_Size = 0, "no room, no button");
+      Button (Hovered => False, Pressed => False, On => False);
+      Assert (Rects.Is_Empty, "an idle button has no box");
+      Button (Hovered => True, Pressed => False, On => False);
+      Assert (Rects.First_Element.Color = Hover_Color, "a box under the pointer");
+      Button (Hovered => True, Pressed => False, On => True);
+      Assert (Rects.First_Element.Color = Selection_Color, "one that is on shows it");
+      Button (Hovered => True, Pressed => True, On => True);
+      Assert (Rects.First_Element.Color = Pressed_Color, "a press shows over either");
+
+      Field ("", Focused => False);
+      Assert (Wrote ("find") and then not Wrote ("3/12"), "empty, the field says what it is for");
+      Field ("abc", Focused => False);
+      Assert (Wrote ("abc") and then Wrote ("3/12") and then not Drawn (Focus_Ring), "then the text and the count");
+      Field ("abc", Focused => True);
+      Assert (Drawn (Focus_Ring), "focused, it has the ring and the caret");
+
+      Rects.Clear;
+      Text.Clear;
+      Draw_Hover_Tooltip (Rects, Text, 500, 300, 490, 290, "one" & ASCII.LF & "second", LH);
+      Assert (Wrote ("one") and then Wrote ("second"), "a tooltip has its rows");
+      Assert (Rects.First_Element.X + Rects.First_Element.Width <= 490
+              and then Rects.First_Element.Y + Rects.First_Element.Height <= 290,
+              "without room after the pointer it goes before it");
+      Rects.Clear;
+      Draw_Hover_Tooltip (Rects, Text, 500, 300, 10, 10, "one", LH);
+      Assert (Rects.First_Element.X > 10 and then Rects.First_Element.Y > 10, "else after it");
+   end Test_Toolbar_Elements;
 
    procedure Test_Clipping_And_Fitting (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

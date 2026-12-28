@@ -587,6 +587,7 @@ package body Guikit_Suite.Input is
       use type Guikit.Draw.Render_Color;
       use type DV.Row_Kind;
       use type DV.Hit_Kind;
+      use type DV.Match;
       LH      : constant Positive := 20;
       Cell    : constant Positive := Guikit.Layout.Caret_Advance_Width (LH);
       Changes : DV.Change_Vectors.Vector;
@@ -704,6 +705,38 @@ package body Guikit_Suite.Input is
             Assert (Command.X = Layout.Right_X + Layout.Gutter_Width + Cell / 2 + Cell, "the tint follows");
          end if;
       end loop;
+
+      --  A search finds either side's text as it is shown, left before right.
+      declare
+         Matches : constant DV.Match_Vectors.Vector := DV.Find (Rows, Diff_Left'Access, Diff_Right'Access, "TWO");
+         Six     : constant DV.Match_Vectors.Vector := DV.Find (Rows, Diff_Left'Access, Diff_Right'Access, "six");
+         Marked  : Natural := 0;
+         Narrow  : DV.View_Layout := Layout;
+      begin
+         Assert (Natural (Matches.Length) = 2
+                 and then Matches (1) = DV.Match'(2, False, 0, 3) and then Matches (2) = DV.Match'(2, True, 0, 3),
+                 "both sides of the row, whatever the case");
+         Assert (Six.Last_Element.On_Right and then Six.Last_Element.First = 4, "counted after a widened tab");
+         Assert (DV.Find (Rows, Diff_Left'Access, Diff_Right'Access, "").Is_Empty, "nothing finds nothing");
+         Rects.Clear;
+         DV.Draw (Rects, Tris, Text, 2000, 2000, Layout, Rows, Diff_Left'Access, Diff_Right'Access,
+                  Column_Scroll => 1, Line_Height => LH, Matches => Matches, Current_Match => 2);
+         for Command of Rects loop
+            if Command.Color = Guikit.Draw.Syntax_Match_Color then
+               Marked := Marked + 1;
+               Assert (Command.Width = 2 * Cell and then Command.Y = 30 + LH, "what is scrolled off is not marked");
+            elsif Command.Color = Guikit.Draw.Accent_Orange_Color then
+               Assert (Command.X >= Layout.Right_X, "only the current match is framed");
+            end if;
+         end loop;
+         Assert (Marked = 2 and then Tinted (Guikit.Draw.Accent_Orange_Color, 30 + LH) = 3, "both are marked");
+         Narrow.Columns := 20;
+         Assert (DV.Column_Scroll_To_Show ((1, False, 5, 9), Narrow, 0) = 0
+                 and then DV.Column_Scroll_To_Show ((1, False, 50, 55), Narrow, 0) = 45
+                 and then DV.Column_Scroll_To_Show ((1, False, 50, 55), Narrow, 40) = 40
+                 and then DV.Column_Scroll_To_Show ((1, False, 2, 5), Narrow, 40) = 0,
+                 "a match outside the columns shown is scrolled to, back to the start where that shows it");
+      end;
    end Test_Diff_View;
 
    procedure Test_Text_Preview (T : in out AUnit.Test_Cases.Test_Case'Class) is

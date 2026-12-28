@@ -56,6 +56,14 @@ package body Guikit.Display_Text is
       return To_String (Result);
    end Digits_Text;
 
+   function Count_Text (Current : Natural; Total : Natural; Goes_On : Boolean := False) return String is
+      function Image (Value : Natural) return String is
+        (Ada.Strings.Fixed.Trim (Natural'Image (Value), Ada.Strings.Both));
+      Ellipsis : constant String := [Character'Val (16#E2#), Character'Val (16#80#), Character'Val (16#A6#)];
+   begin
+      return Image (Current) & "/" & Image (Total) & (if Goes_On then Ellipsis else "");
+   end Count_Text;
+
    function Size_Text (Value : Long_Long_Integer; Locale : String := "") return String is
       Tag : constant String := Number_Locale (Locale);
    begin

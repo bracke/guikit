@@ -446,6 +446,51 @@ package Guikit.Layout is
       Button_Index : Natural)
       return Natural;
 
+   --  How far below the middle of its box a toolbar glyph is drawn, in
+   --  pixels at Reference_Line_Height: letters sit lower in a line than its
+   --  middle, and a glyph beside them goes with them.
+   Toolbar_Icon_Drop : constant := 2;
+
+   --  Where a toolbar button's parts are: the box it shows while it is
+   --  pointed at, pressed or on, and its glyph's square.
+   type Toolbar_Button_Area is record
+      X, Y, Width, Height       : Natural := 0;
+      Icon_X, Icon_Y, Icon_Size : Natural := 0;
+   end record;
+
+   --  A toolbar button's parts in the room it takes in the bar.
+   --
+   --  @param X The room's left edge.
+   --  @param Y The room's top edge.
+   --  @param Width The room's width.
+   --  @param Height The room's height.
+   --  @param Line_Height Text line height in pixels.
+   --  @param Group_Before A group of buttons begins with this one, which
+   --    leaves a wider gap before it.
+   --  @param Group_After A group ends with it, likewise after it.
+   --  @return Its parts; none without room.
+   function Toolbar_Button_Area_Of
+     (X            : Natural;
+      Y            : Natural;
+      Width        : Natural;
+      Height       : Natural;
+      Line_Height  : Positive := Reference_Line_Height;
+      Group_Before : Boolean := False;
+      Group_After  : Boolean := False)
+      return Toolbar_Button_Area;
+
+   --  The room between a hover tooltip's edge and its text.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The padding in pixels.
+   function Tooltip_Padding (Line_Height : Positive) return Natural is (Scaled (6, Line_Height));
+
+   --  How close to the frame's edge a hover tooltip comes.
+   --
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @return The margin in pixels.
+   function Tooltip_Margin (Line_Height : Positive) return Natural is (Scaled (4, Line_Height));
+
    --  Calculate bottom-bar section and button rectangles.
    --
    --  Callers measure the localized short labels themselves (with

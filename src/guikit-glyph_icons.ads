@@ -3,7 +3,8 @@ with Guikit.Draw;
 --  The line glyphs of a toolbar: back, forward, up, a plus, a bin, a menu's
 --  three bars, the three pictures of a view switcher, and the signs of what
 --  is done to a document (open, new, reload, save, extract, verify, the side
---  panel) and to a preview (open it outside, full screen, its own size). Each
+--  panel, undo, whitespace) and to a preview (open it outside, full screen,
+--  its own size). Each
 --  is drawn in thin strokes on a 64-unit grid, in one colour.
 --  files serves them to its toolbar; archive draws them with Draw.
 --
@@ -18,6 +19,7 @@ package Guikit.Glyph_Icons is
       Back,
       Forward,
       Parent,
+      Down,
       Create,
       Delete,
       View_Small,
@@ -33,7 +35,9 @@ package Guikit.Glyph_Icons is
       Open_Outside,
       Full_Screen,
       Full_Size,
-      Print);
+      Print,
+      Undo,
+      Whitespace);
 
    --  The identifier of a glyph, as a definition names it ("toolbar-back").
    --

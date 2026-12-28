@@ -1,7 +1,9 @@
+with Guikit.Text_Fields;
 with Guikit.Utf8;
 
 package body Guikit.Widgets is
 
+   use Ada.Strings.Unbounded;
    use Guikit.Draw;
 
    --  Saturating sum: never overflows past Natural'Last.
@@ -639,6 +641,302 @@ package body Guikit.Widgets is
                others    => <>));
       end if;
    end Draw_Button;
+
+   procedure Draw_Toolbar_Button
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      Area        : Guikit.Layout.Toolbar_Button_Area;
+      Hovered     : Boolean := False;
+      Pressed     : Boolean := False;
+      On          : Boolean := False) is
+   begin
+      if (Pressed or else On or else Hovered) and then Area.Width > 0 and then Area.Height > 0 then
+         Add_Clipped_Rect
+           (Rectangles, Clip_Width, Clip_Height, Area.X, Area.Y, Area.Width, Area.Height,
+            (if Pressed then Pressed_Color elsif On then Selection_Color else Hover_Color));
+         Add_Border
+           (Rectangles, Clip_Width, Clip_Height, Area.X, Area.Y, Area.Width, Area.Height, Border_Color);
+      end if;
+   end Draw_Toolbar_Button;
+
+   procedure Draw_Toolbar_Divider
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Bar_Y       : Natural;
+      Bar_Height  : Natural;
+      Line_Height : Positive)
+   is
+      Tall : constant Natural := Natural'Max (1, Bar_Height / 3);
+   begin
+      if Bar_Height > 0 then
+         Add_Clipped_Rect
+           (Rectangles, Clip_Width, Clip_Height, X,
+            Saturating_Add
+              (Bar_Y,
+               (Bar_Height - Tall) / 2 + Guikit.Layout.Scaled (Guikit.Layout.Toolbar_Icon_Drop, Line_Height)),
+            1, Tall, Border_Color);
+      end if;
+   end Draw_Toolbar_Divider;
+
+   procedure Draw_Match
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Current     : Boolean;
+      Line_Height : Positive)
+   is
+      Thick : constant Positive := Guikit.Layout.Scaled (1, Line_Height);
+
+      procedure Fill (At_X, At_Y, W, H : Natural; Color : Render_Color) is
+      begin
+         Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, At_X, At_Y, W, H, Color);
+      end Fill;
+   begin
+      Fill (X, Y, Width, Line_Height, Syntax_Match_Color);
+      if Current then
+         Fill (X, Y, Width, Thick, Accent_Orange_Color);
+         Fill (X, Y + Line_Height - Thick, Width, Thick, Accent_Orange_Color);
+         Fill (X, Y, Thick, Line_Height, Accent_Orange_Color);
+         Fill (X + Width - Natural'Min (Width, Thick), Y, Thick, Line_Height, Accent_Orange_Color);
+      end if;
+   end Draw_Match;
+
+   procedure Draw_Field_Caret
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Caret_X     : Natural;
+      Line_Height : Positive)
+   is
+      Thick   : constant Natural := Guikit.Layout.Caret_Width (Line_Height);
+      Max_X   : constant Natural := (if Width > Thick then Saturating_Add (X, Width - Thick) else X);
+      --  As high as the font's box, inside the field's border.
+      Caret_H : constant Natural :=
+        Natural'Min
+          ((if Height > 2 then Height - 2 else Height), Natural'Max (1, Saturating_Mul (Line_Height, 4) / 5));
+      Centre  : constant Natural := (if Height > Caret_H then (Height - Caret_H) / 2 else 0);
+   begin
+      if Width > 0 and then Caret_H > 4 then
+         --  Letters stand in the lower part of their cell: a caret in the
+         --  middle of the box would float above them.
+         Draw_Caret
+           (Rectangles, Clip_Width, Clip_Height,
+            X           => Natural'Min (Caret_X, Max_X),
+            Y           =>
+              Natural'Min
+                (Saturating_Add (Y, Centre + Line_Height / 8),
+                 (if Height > Caret_H then Saturating_Add (Y, Height - Caret_H) else Y)),
+            Height      => Caret_H,
+            Line_Height => Line_Height);
+      end if;
+   end Draw_Field_Caret;
+
+   procedure Draw_Field_State
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Caret_X     : Natural;
+      Line_Height : Positive;
+      Focused     : Boolean := False;
+      Hovered     : Boolean := False;
+      Pressed     : Boolean := False;
+      Valid       : Boolean := True) is
+   begin
+      if Focused or else not Valid then
+         Add_Border
+           (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height,
+            (if Valid then Border_Color else Input_Error_Color));
+      elsif Hovered then
+         Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Hover_Color);
+      end if;
+      if Pressed then
+         Add_Border (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Pressed_Color);
+      end if;
+      if Focused then
+         Draw_Focus_Ring (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height);
+         Draw_Field_Caret (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height, Caret_X, Line_Height);
+      end if;
+   end Draw_Field_State;
+
+   procedure Draw_Search_Field
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Text        : in out Text_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Text_X      : Natural;
+      Text_Width  : Natural;
+      Count_Width : Natural;
+      Content     : String;
+      Cursor      : Natural;
+      Placeholder : String;
+      Count       : String;
+      Line_Height : Positive;
+      Focused     : Boolean := False;
+      Hovered     : Boolean := False;
+      Pressed     : Boolean := False)
+   is
+      Cell_W : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
+      View   : constant Guikit.Text_Fields.View :=
+        (if Focused
+         then Guikit.Text_Fields.View_Of
+                (Content, Cursor, Text_Width, Line_Height, Guikit.Layout.Caret_Width (Line_Height))
+         else (others => <>));
+
+      --  One piece of the row, cut to its room unless a bidi cut places it.
+      procedure Write
+        (At_X, Room  : Natural;
+         Piece       : String;
+         Color       : Render_Color;
+         Cut_Columns : Natural := Auto_Cut)
+      is
+         Text_H : constant Natural := Natural'Min (Line_Height, Height);
+         At_Y   : constant Natural := Saturating_Add (Y, (Height - Text_H) / 2);
+         Room_W : constant Natural := Clipped_Size (At_X, Room, Clip_Width);
+         Room_H : constant Natural := Clipped_Size (At_Y, Text_H, Clip_Height);
+         Whole  : constant UString := To_Unbounded_String (Piece);
+         Shown  : constant UString :=
+           (if Cut_Columns = Auto_Cut then Fitted_Text (Whole, Room_W / Cell_W) else Whole);
+      begin
+         if Room_W > 0 and then Room_H > 0 and then Length (Shown) > 0 then
+            Text.Append
+              (Text_Command'
+                 (X           => At_X,
+                  Y           => At_Y,
+                  Width       => Room_W,
+                  Height      => Room_H,
+                  Text        => Shown,
+                  Color       => Color,
+                  Truncated   => Shown /= Whole,
+                  Cut_Columns => Cut_Columns,
+                  others      => <>));
+         end if;
+      end Write;
+   begin
+      Draw_Input_Field (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height);
+      if Content = "" then
+         Write (Text_X, Text_Width, Placeholder, Muted_Text_Color);
+      else
+         Write
+           (Text_X, Text_Width, Content (Content'First + View.Skip_Bytes .. Content'Last), Text_Color,
+            View.Cut_Columns);
+         declare
+            Wide : constant Natural := Natural'Min (Count_Width, Guikit.Layout.Label_Pixel_Width (Count, Cell_W));
+         begin
+            Write (Saturating_Add (Text_X, Text_Width + Count_Width - Wide), Wide, Count, Muted_Text_Color);
+         end;
+      end if;
+      Draw_Field_State
+        (Rectangles, Clip_Width, Clip_Height, X, Y, Width, Height,
+         Caret_X     => Saturating_Add (Text_X, View.Caret_X),
+         Line_Height => Line_Height,
+         Focused     => Focused,
+         Hovered     => Hovered,
+         Pressed     => Pressed);
+   end Draw_Search_Field;
+
+   procedure Draw_Hover_Tooltip
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Text        : in out Text_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      Pointer_X   : Natural;
+      Pointer_Y   : Natural;
+      Label       : String;
+      Line_Height : Positive)
+   is
+      use Guikit.Layout;
+
+      Cell_W    : constant Positive := Caret_Advance_Width (Line_Height);
+      Padding   : constant Natural := Tooltip_Padding (Line_Height);
+      --  Letters fill less of a row than its height: a little more above and
+      --  below than beside reads as even.
+      Padding_V : constant Natural := Natural'Max (Padding, Line_Height / 3 + Scaled (2, Line_Height));
+      Margin    : constant Natural := Tooltip_Margin (Line_Height);
+
+      --  One side of the rule: after the pointer, before it, or clamped.
+      function Placed (Pointer, Size, Gap, Room : Natural) return Natural is
+         After : constant Natural := Saturating_Add (Pointer, Gap);
+      begin
+         return
+           (if Room > Margin and then Saturating_Add (After, Size) <= Room - Margin then After
+            elsif Pointer >= Saturating_Add (Saturating_Add (Size, Gap), Margin) then Pointer - Size - Gap
+            elsif Room > Saturating_Add (Size, Margin) then Natural'Min (Pointer, Room - Size - Margin)
+            else 0);
+      end Placed;
+
+      Rows  : Natural := 0;
+      Units : Natural := 0;
+
+      --  Every row of the label, first to last.
+      procedure For_Rows (Each : not null access procedure (Row : String)) is
+         First : Integer := Label'First;
+      begin
+         for Index in Label'Range loop
+            if Label (Index) = ASCII.LF then
+               Each (Label (First .. Index - 1));
+               First := Index + 1;
+            end if;
+         end loop;
+         Each (Label (First .. Label'Last));
+      end For_Rows;
+
+      procedure Measure (Row : String) is
+      begin
+         Rows := Rows + 1;
+         Units := Natural'Max (Units, Guikit.Utf8.Display_Units (Row));
+      end Measure;
+   begin
+      For_Rows (Measure'Access);
+      declare
+         Text_W : constant Natural := Saturating_Mul (Units, Cell_W);
+         Box_W  : constant Natural := Saturating_Add (Text_W, 2 * Padding);
+         Box_H  : constant Natural := Saturating_Add (Saturating_Mul (Rows, Line_Height), 2 * Padding_V);
+         Box_X  : constant Natural := Placed (Pointer_X, Box_W, Scaled (12, Line_Height), Clip_Width);
+         Box_Y  : constant Natural := Placed (Pointer_Y, Box_H, Scaled (18, Line_Height), Clip_Height);
+         Row_X  : constant Natural := Saturating_Add (Box_X, Padding);
+         Row_Y  : Natural := Saturating_Add (Box_Y, Padding_V);
+
+         procedure Write (Row : String) is
+            Room_W : constant Natural := Clipped_Size (Row_X, Text_W, Clip_Width);
+            Room_H : constant Natural := Clipped_Size (Row_Y, Line_Height, Clip_Height);
+         begin
+            if Room_W > 0 and then Room_H > 0 and then Row /= "" then
+               Text.Append
+                 (Text_Command'
+                    (X      => Row_X,
+                     Y      => Row_Y,
+                     Width  => Room_W,
+                     Height => Room_H,
+                     Text   => To_Unbounded_String (Row),
+                     Color  => Text_Color,
+                     others => <>));
+            end if;
+            Row_Y := Saturating_Add (Row_Y, Line_Height);
+         end Write;
+      begin
+         Add_Clipped_Rect (Rectangles, Clip_Width, Clip_Height, Box_X, Box_Y, Box_W, Box_H, Pane_Color);
+         Add_Border (Rectangles, Clip_Width, Clip_Height, Box_X, Box_Y, Box_W, Box_H, Border_Color);
+         For_Rows (Write'Access);
+      end;
+   end Draw_Hover_Tooltip;
 
    procedure Draw_Tooltip_Box
      (Rectangles  : in out Rectangle_Command_Vectors.Vector;

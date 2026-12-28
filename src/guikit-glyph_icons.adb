@@ -7,6 +7,7 @@ package body Guikit.Glyph_Icons is
          when Back         => "toolbar-back",
          when Forward      => "toolbar-forward",
          when Parent       => "toolbar-parent",
+         when Down         => "toolbar-down",
          when Create       => "toolbar-create",
          when Delete       => "toolbar-delete",
          when View_Small   => "view-small",
@@ -22,7 +23,9 @@ package body Guikit.Glyph_Icons is
          when Open_Outside => "toolbar-open-outside",
          when Full_Screen  => "toolbar-full-screen",
          when Full_Size    => "toolbar-full-size",
-         when Print        => "toolbar-print");
+         when Print        => "toolbar-print",
+         when Undo         => "toolbar-undo",
+         when Whitespace   => "toolbar-whitespace");
 
    function Definition
      (Icon_Id  : String;
@@ -73,6 +76,13 @@ package body Guikit.Glyph_Icons is
            & L ("tri=32,10,20,30,36,14,border")
            & L ("tri=32,10,48,26,44,30,border")
            & L ("tri=32,10,44,30,28,14,border");
+      elsif Icon_Id = "toolbar-down" then
+         return Header
+           & L ("rect=29,10,6,40,border")
+           & L ("tri=32,54,16,38,20,34,border")
+           & L ("tri=32,54,20,34,36,50,border")
+           & L ("tri=32,54,48,38,44,34,border")
+           & L ("tri=32,54,44,34,28,50,border");
       elsif Icon_Id = "view-small" then
          --  The large view's grid with smaller and more squares: three by
          --  three, where that one has two by two.
@@ -224,6 +234,25 @@ package body Guikit.Glyph_Icons is
            & L ("rect=20,34,5,18,border")
            & L ("rect=39,34,5,18,border")
            & L ("rect=20,47,24,5,border");
+      elsif Icon_Id = "toolbar-undo" then
+         --  An arrow going back to the left, its shaft turning round below.
+         return Header
+           & L ("tri=26,8,26,34,10,21,border")
+           & L ("rect=26,18,16,6,border")
+           & L ("tri=42,18,54,30,48,31,border")
+           & L ("tri=42,18,48,31,42,24,border")
+           & L ("rect=48,30,6,10,border")
+           & L ("tri=54,40,42,52,42,46,border")
+           & L ("tri=54,40,42,46,48,39,border")
+           & L ("rect=18,46,24,6,border");
+      elsif Icon_Id = "toolbar-whitespace" then
+         --  The sign of a space: a flat bracket lying open upwards, and the
+         --  dot an editor shows for one above it.
+         return Header
+           & L ("rect=10,34,5,14,border")
+           & L ("rect=49,34,5,14,border")
+           & L ("rect=10,43,44,5,border")
+           & L ("rect=28,20,8,8,border");
       else
          return "";
       end if;

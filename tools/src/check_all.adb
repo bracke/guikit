@@ -1016,7 +1016,8 @@ procedure Check_All is
    --    * Guikit.Mirroring  -> Bidi, Draw, Utf8
    --    * Guikit.Text       -> Bidi, Draw, Layout, Shared_Bytes, Utf8
    --    * Guikit.Text_Fields -> Bidi, Draw, Layout, Mirroring, Utf8
-   --    * Guikit.Widgets    -> Draw, Layout (label text metrics), Utf8 (text fitting)
+   --    * Guikit.Widgets    -> Draw, Layout (label text metrics), Text_Fields (a
+   --      search field's text and caret), Utf8 (text fitting)
    --    * Guikit.Vulkan     -> Draw, Errors, Frame_Analysis, Shared_Bytes
    --      (an icon atlas is uploaded again only when its pixels' serial moves)
    --    * Guikit.Fonts      -> Errors, Text
@@ -1274,6 +1275,7 @@ procedure Check_All is
         ("guikit-widgets",
          [To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Text_Fields"),
           To_Unbounded_String ("Guikit.Utf8")]);
       --  The device memory count is a leaf: the renderers charge it, and an
       --  application sets its limit without naming Vulkan.
@@ -1372,11 +1374,14 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Text_Fields"),
-          To_Unbounded_String ("Guikit.Utf8")]);
+          To_Unbounded_String ("Guikit.Utf8"),
+          To_Unbounded_String ("Guikit.Widgets")]);
+      --  A diff view searches its two sides as a text preview does.
       Require_Layer
         ("guikit-diff_view",
          [To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Text_Preview"),
           To_Unbounded_String ("Guikit.Utf8"),
           To_Unbounded_String ("Guikit.Widgets")]);
       Require_Layer

@@ -38,6 +38,15 @@ package Guikit.Display_Text is
    --  @return Its digits as the locale writes them (Arabic-Indic in Arabic).
    function Digits_Text (Value : Natural; Locale : String := "") return String;
 
+   --  Which one of how many, as 3/12: the match a search shows, a document's
+   --  page.
+   --
+   --  @param Current Which one; 0 for none.
+   --  @param Total How many there are.
+   --  @param Goes_On More may be found: an ellipsis follows.
+   --  @return The count.
+   function Count_Text (Current : Natural; Total : Natural; Goes_On : Boolean := False) return String;
+
    --  @param Value A byte count.
    --  @param Locale A locale, or "" for the number locale.
    --  @return It as a size in decimal units, one decimal at most ("1.2 MB",
