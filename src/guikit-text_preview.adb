@@ -329,14 +329,14 @@ package body Guikit.Text_Preview is
 
       function Color_Of (Kind : CH.Token_Kind) return Guikit.Draw.Render_Color is
         (case Kind is
-            when CH.Plain        => Guikit.Draw.Text_Color,
-            when CH.Keyword      => Guikit.Draw.Accent_Blue_Color,
-            when CH.Comment      => Guikit.Draw.Muted_Text_Color,
-            when CH.Text_Literal => Guikit.Draw.Accent_Green_Color,
-            when CH.Number       => Guikit.Draw.Accent_Orange_Color,
-            when CH.Tag          => Guikit.Draw.Accent_Purple_Color,
-            when CH.Failure      => Guikit.Draw.Error_Text_Color,
-            when CH.Caution      => Guikit.Draw.Accent_Gold_Color);
+            when CH.Plain        => Guikit.Draw.Syntax_Text_Color,
+            when CH.Keyword      => Guikit.Draw.Syntax_Keyword_Color,
+            when CH.Comment      => Guikit.Draw.Syntax_Comment_Color,
+            when CH.Text_Literal => Guikit.Draw.Syntax_Literal_Color,
+            when CH.Number       => Guikit.Draw.Syntax_Number_Color,
+            when CH.Tag          => Guikit.Draw.Syntax_Tag_Color,
+            when CH.Failure      => Guikit.Draw.Syntax_Failure_Color,
+            when CH.Caution      => Guikit.Draw.Syntax_Caution_Color);
 
       --  A piece of a row, clipped to what can be drawn.
       procedure Emit
@@ -439,7 +439,7 @@ package body Guikit.Text_Preview is
                Wide  : constant Natural := Natural'Max (From, To) - Natural'Min (From, To);
                Thick : constant Positive := Guikit.Layout.Scaled (1, Line_Height);
             begin
-               Fill (Left, Row_Y, Wide, Line_Height, Guikit.Draw.Match_Color);
+               Fill (Left, Row_Y, Wide, Line_Height, Guikit.Draw.Syntax_Match_Color);
                if Index = Current then
                   Fill (Left, Row_Y, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
                   Fill (Left, Row_Y + Line_Height - Thick, Wide, Thick, Guikit.Draw.Accent_Orange_Color);
@@ -474,12 +474,12 @@ package body Guikit.Text_Preview is
                Other : constant Natural := Edge (Content, To, Lang = CH.Plain_Text, Text_W, Line_Height);
             begin
                Fill (X + Natural'Min (One, Other), Row_Y, Natural'Max (One, Other) - Natural'Min (One, Other),
-                     Line_Height, Guikit.Draw.Selection_Color);
+                     Line_Height, Guikit.Draw.Syntax_Selection_Color);
             end;
          end if;
          if Past then
             Fill (X + Edge (Content, Content'Length, Lang = CH.Plain_Text, Text_W, Line_Height), Row_Y,
-                  Natural'Max (1, Cell_W / 2), Line_Height, Guikit.Draw.Selection_Color);
+                  Natural'Max (1, Cell_W / 2), Line_Height, Guikit.Draw.Syntax_Selection_Color);
          end if;
       end Mark_Selected;
    begin
@@ -495,9 +495,9 @@ package body Guikit.Text_Preview is
                Mark_Row (Wrapped.Element (First + Index), Row_Y);
             end if;
             if First + Index > Count then
-               Emit (X, Row_Y, Text_W, Note, Guikit.Draw.Muted_Text_Color, Italic => True);
+               Emit (X, Row_Y, Text_W, Note, Guikit.Draw.Syntax_Comment_Color, Italic => True);
             elsif Lang = CH.Plain_Text then
-               Emit (X, Row_Y, Text_W, To_String (Wrapped.Element (First + Index).Text), Guikit.Draw.Text_Color);
+               Emit (X, Row_Y, Text_W, To_String (Wrapped.Element (First + Index).Text), Guikit.Draw.Syntax_Text_Color);
             else
                Draw_Row (Wrapped.Element (First + Index), Row_Y);
             end if;

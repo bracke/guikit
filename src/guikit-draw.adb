@@ -26,6 +26,102 @@ package body Guikit.Draw is
 
    function Palette_Version return Natural is (Version);
 
+   type Syntax_Palette is array (Syntax_Color) of Palette_Color;
+
+   --  The color 16#RRGGBB#.
+   function Hex (Value : Natural) return Palette_Color is
+     (R => Float (Value / 65_536) / 255.0,
+      G => Float (Value / 256 mod 256) / 255.0,
+      B => Float (Value mod 256) / 255.0,
+      A => 1.0);
+
+   Syntax_Palettes : constant array (Syntax_Theme range Solarized_Dark .. Github_Light) of Syntax_Palette :=
+     [Solarized_Dark =>
+        [Syntax_Background_Color => Hex (16#002B36#),
+         Syntax_Text_Color => Hex (16#839496#),
+         Syntax_Keyword_Color => Hex (16#859900#),
+         Syntax_Comment_Color => Hex (16#586E75#),
+         Syntax_Literal_Color => Hex (16#2AA198#),
+         Syntax_Number_Color => Hex (16#D33682#),
+         Syntax_Tag_Color => Hex (16#268BD2#),
+         Syntax_Failure_Color => Hex (16#DC322F#),
+         Syntax_Caution_Color => Hex (16#B58900#),
+         Syntax_Selection_Color => Hex (16#0F4A5C#),
+         Syntax_Match_Color => Hex (16#4F4300#)],
+      Solarized_Light =>
+        [Syntax_Background_Color => Hex (16#FDF6E3#),
+         Syntax_Text_Color => Hex (16#657B83#),
+         Syntax_Keyword_Color => Hex (16#859900#),
+         Syntax_Comment_Color => Hex (16#93A1A1#),
+         Syntax_Literal_Color => Hex (16#2AA198#),
+         Syntax_Number_Color => Hex (16#D33682#),
+         Syntax_Tag_Color => Hex (16#268BD2#),
+         Syntax_Failure_Color => Hex (16#DC322F#),
+         Syntax_Caution_Color => Hex (16#B58900#),
+         Syntax_Selection_Color => Hex (16#CFE2E6#),
+         Syntax_Match_Color => Hex (16#F7DD8C#)],
+      Monokai =>
+        [Syntax_Background_Color => Hex (16#272822#),
+         Syntax_Text_Color => Hex (16#F8F8F2#),
+         Syntax_Keyword_Color => Hex (16#F92672#),
+         Syntax_Comment_Color => Hex (16#75715E#),
+         Syntax_Literal_Color => Hex (16#E6DB74#),
+         Syntax_Number_Color => Hex (16#AE81FF#),
+         Syntax_Tag_Color => Hex (16#66D9EF#),
+         Syntax_Failure_Color => Hex (16#FF5A4F#),
+         Syntax_Caution_Color => Hex (16#FD971F#),
+         Syntax_Selection_Color => Hex (16#4F4E43#),
+         Syntax_Match_Color => Hex (16#6B5200#)],
+      Github_Dark =>
+        [Syntax_Background_Color => Hex (16#0D1117#),
+         Syntax_Text_Color => Hex (16#E6EDF3#),
+         Syntax_Keyword_Color => Hex (16#FF7B72#),
+         Syntax_Comment_Color => Hex (16#8B949E#),
+         Syntax_Literal_Color => Hex (16#A5D6FF#),
+         Syntax_Number_Color => Hex (16#79C0FF#),
+         Syntax_Tag_Color => Hex (16#D2A8FF#),
+         Syntax_Failure_Color => Hex (16#F85149#),
+         Syntax_Caution_Color => Hex (16#D29922#),
+         Syntax_Selection_Color => Hex (16#264F78#),
+         Syntax_Match_Color => Hex (16#5C4813#)],
+      Github_Light =>
+        [Syntax_Background_Color => Hex (16#FFFFFF#),
+         Syntax_Text_Color => Hex (16#1F2328#),
+         Syntax_Keyword_Color => Hex (16#CF222E#),
+         Syntax_Comment_Color => Hex (16#59636E#),
+         Syntax_Literal_Color => Hex (16#0A3069#),
+         Syntax_Number_Color => Hex (16#0550AE#),
+         Syntax_Tag_Color => Hex (16#8250DF#),
+         Syntax_Failure_Color => Hex (16#D1242F#),
+         Syntax_Caution_Color => Hex (16#9A6700#),
+         Syntax_Selection_Color => Hex (16#B6D7FF#),
+         Syntax_Match_Color => Hex (16#FFF2A8#)]];
+
+   Syntax_In_Use : Syntax_Theme := Application_Colors;
+
+   procedure Use_Syntax_Theme (Theme : Syntax_Theme) is
+   begin
+      if Theme /= Syntax_In_Use then
+         Syntax_In_Use := Theme;
+         Version := (if Version = Natural'Last then 0 else Version + 1);
+      end if;
+   end Use_Syntax_Theme;
+
+   --  The role of the application's palette a syntax role stands for.
+   function Plain_Role (Role : Syntax_Color) return Render_Color is
+     (case Role is
+         when Syntax_Background_Color => Pane_Color,
+         when Syntax_Text_Color => Text_Color,
+         when Syntax_Keyword_Color => Accent_Blue_Color,
+         when Syntax_Comment_Color => Muted_Text_Color,
+         when Syntax_Literal_Color => Accent_Green_Color,
+         when Syntax_Number_Color => Accent_Orange_Color,
+         when Syntax_Tag_Color => Accent_Purple_Color,
+         when Syntax_Failure_Color => Error_Text_Color,
+         when Syntax_Caution_Color => Accent_Gold_Color,
+         when Syntax_Selection_Color => Selection_Color,
+         when Syntax_Match_Color => Match_Color);
+
    function Color_For
      (Role  : Render_Color;
       Theme : Theme_Kind := Theme_Dark)
@@ -84,6 +180,7 @@ package body Guikit.Draw is
             when Diff_Removed_Strong_Color => return RGB (0.44, 0.16, 0.17);
             when Diff_Added_Color          => return RGB (0.11, 0.21, 0.14);
             when Diff_Added_Strong_Color   => return RGB (0.15, 0.37, 0.21);
+            when Syntax_Color => return Color_For (Plain_Role (Role), Theme);
          end case;
       end Dark_Color;
 
@@ -131,6 +228,7 @@ package body Guikit.Draw is
             when Diff_Removed_Strong_Color => return RGB (0.99, 0.74, 0.74);
             when Diff_Added_Color          => return RGB (0.91, 0.98, 0.92);
             when Diff_Added_Strong_Color   => return RGB (0.68, 0.92, 0.72);
+            when Syntax_Color => return Color_For (Plain_Role (Role), Theme);
          end case;
       end Light_Color;
 
@@ -180,10 +278,14 @@ package body Guikit.Draw is
             when Diff_Removed_Strong_Color => return RGB (0.62, 0.06, 0.10);
             when Diff_Added_Color          => return RGB (0.03, 0.24, 0.08);
             when Diff_Added_Strong_Color   => return RGB (0.05, 0.48, 0.14);
+            when Syntax_Color => return Color_For (Plain_Role (Role), Theme);
          end case;
       end High_Contrast_Color;
    begin
-      if Replaced (Theme) then
+      if Role in Syntax_Color then
+         return (if Syntax_In_Use = Application_Colors then Color_For (Plain_Role (Role), Theme)
+                 else Syntax_Palettes (Syntax_In_Use) (Role));
+      elsif Replaced (Theme) then
          return Overrides (Theme) (Role);
       end if;
       case Theme is

@@ -1,3 +1,4 @@
+with Ada.Numerics.Elementary_Functions;
 with AUnit;
 with AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -735,9 +736,9 @@ package body Guikit_Suite.Input is
 
       --  Source: each run in its colour, at its cell.
       TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "main.adb", Line_Height => LH);
-      Assert (Drawn ("procedure", Guikit.Draw.Accent_Blue_Color, 100), "a keyword is in its colour");
-      Assert (Drawn ("is", Guikit.Draw.Accent_Blue_Color, 100 + 15 * Cell), "a later one starts at its cell");
-      Assert (Drawn ("-- start", Guikit.Draw.Muted_Text_Color), "a comment is muted");
+      Assert (Drawn ("procedure", Guikit.Draw.Syntax_Keyword_Color, 100), "a keyword is in its colour");
+      Assert (Drawn ("is", Guikit.Draw.Syntax_Keyword_Color, 100 + 15 * Cell), "a later one starts at its cell");
+      Assert (Drawn ("-- start", Guikit.Draw.Syntax_Comment_Color), "a comment is muted");
       Assert (Natural (Rects.Length) = 1 and then Rects.First_Element.Y = 50, "more than fits: a thumb, at the top");
 
       Rects.Clear;
@@ -750,17 +751,18 @@ package body Guikit_Suite.Input is
       Text.Clear;
       TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "main.adb",
                Scroll => 9999, Note => "cut here", Line_Height => LH);
-      Assert (Drawn ("cut here", Guikit.Draw.Muted_Text_Color, 100), "the note is the row after the last");
-      Assert (Drawn (" 30", Guikit.Draw.Accent_Orange_Color) or else Drawn ("30", Guikit.Draw.Accent_Orange_Color),
+      Assert (Drawn ("cut here", Guikit.Draw.Syntax_Comment_Color, 100), "the note is the row after the last");
+      Assert (Drawn (" 30", Guikit.Draw.Syntax_Number_Color) or else Drawn ("30", Guikit.Draw.Syntax_Number_Color),
               "the last line is shown above it");
-      Assert (not Drawn ("procedure", Guikit.Draw.Accent_Blue_Color), "and the first is not");
+      Assert (not Drawn ("procedure", Guikit.Draw.Syntax_Keyword_Color), "and the first is not");
       Assert (Rects.First_Element.Y + Rects.First_Element.Height = 50 + 5 * LH, "the thumb is at the bottom");
 
       --  A text file: a row is one plain piece; all fitting, no thumb.
       Rects.Clear;
       Text.Clear;
       TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 1, Preview_Line'Access, "notes.txt", Line_Height => LH);
-      Assert (Drawn ("procedure Main is  -- start", Guikit.Draw.Text_Color, 100), "a text file's row is plain, whole");
+      Assert (Drawn ("procedure Main is  -- start", Guikit.Draw.Syntax_Text_Color, 100),
+              "a text file's row is plain, whole");
       Assert (Rects.Is_Empty, "all of it fits: no thumb");
 
       --  A search: any case, letters outside ASCII included, by the line's
@@ -794,12 +796,12 @@ package body Guikit_Suite.Input is
          Text.Clear;
          TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 4, Lines'Access, "notes.txt",
                   Line_Height => LH, Matches => Found, Current => 2);
-         Assert (Marked (100, 50, 3 * Cell, Guikit.Draw.Match_Color)
-                 and then Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Match_Color)
-                 and then Marked (100 + 2 * Cell, 50 + 2 * LH, 3 * Cell, Guikit.Draw.Match_Color),
+         Assert (Marked (100, 50, 3 * Cell, Guikit.Draw.Syntax_Match_Color)
+                 and then Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Syntax_Match_Color)
+                 and then Marked (100 + 2 * Cell, 50 + 2 * LH, 3 * Cell, Guikit.Draw.Syntax_Match_Color),
                  "each match is marked at its cells");
-         Assert (Marked (100 + 38 * Cell, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Match_Color)
-                 and then Marked (100, 50 + 4 * LH, Cell, Guikit.Draw.Match_Color),
+         Assert (Marked (100 + 38 * Cell, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Syntax_Match_Color)
+                 and then Marked (100, 50 + 4 * LH, Cell, Guikit.Draw.Syntax_Match_Color),
                  "one cut by the wrapping is marked on both its rows");
          Assert (Marked (100 + 8 * Cell, 50, 3 * Cell, Guikit.Draw.Accent_Orange_Color)
                  and then not Marked (100, 50, 3 * Cell, Guikit.Draw.Accent_Orange_Color),
@@ -810,10 +812,11 @@ package body Guikit_Suite.Input is
          Rects.Clear;
          TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 4, Lines'Access, "notes.txt",
                   Line_Height => LH, Selected => ((1, 9), (4, 3)));
-         Assert (Marked (100 + 8 * Cell, 50, (Lines (1)'Length - 8) * Cell, Guikit.Draw.Selection_Color)
-                 and then Marked (100 + Lines (1)'Length * Cell, 50, Cell / 2, Guikit.Draw.Selection_Color)
-                 and then Marked (100, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Selection_Color)
-                 and then not (for some R of Rects => R.Y > 50 + 3 * LH and then R.Color = Guikit.Draw.Selection_Color),
+         Assert (Marked (100 + 8 * Cell, 50, (Lines (1)'Length - 8) * Cell, Guikit.Draw.Syntax_Selection_Color)
+                 and then Marked (100 + Lines (1)'Length * Cell, 50, Cell / 2, Guikit.Draw.Syntax_Selection_Color)
+                 and then Marked (100, 50 + 3 * LH, 2 * Cell, Guikit.Draw.Syntax_Selection_Color)
+                 and then not (for some R of Rects => R.Y > 50 + 3 * LH
+                    and then R.Color = Guikit.Draw.Syntax_Selection_Color),
                  "what is selected is marked, and no more");
       end;
 
@@ -845,6 +848,45 @@ package body Guikit_Suite.Input is
          Assert (TP.Selected_Text (3, Lines'Access, ((1, 5), (3, 3)), "|") = "two_3, four||xx",
                  "a selection is copied line by line");
          Assert (TP.Selected_Text (3, Lines'Access, ((3, 1), (3, 51))) = Long, "a wrapped line is one line");
+      end;
+      --  Without a syntax theme the preview's colours are the palette's; with
+      --  one they are the scheme's own, whatever the palette, and readable.
+      declare
+         use Guikit.Draw;
+         use type Guikit.Draw.Palette_Color;
+         Before : constant Natural := Palette_Version;
+
+         function Light (Channel : Float) return Float is
+           (if Channel <= 0.03928 then Channel / 12.92
+            else Ada.Numerics.Elementary_Functions."**" ((Channel + 0.055) / 1.055, 2.4));
+         function Luminance (Role : Render_Color) return Float is
+           (0.2126 * Light (Color_For (Role).R) + 0.7152 * Light (Color_For (Role).G)
+            + 0.0722 * Light (Color_For (Role).B));
+         function Contrast (One, Other : Render_Color) return Float is
+           ((Float'Max (Luminance (One), Luminance (Other)) + 0.05)
+            / (Float'Min (Luminance (One), Luminance (Other)) + 0.05));
+      begin
+         Use_Syntax_Theme (Application_Colors);
+         Assert (Palette_Version = Before, "the theme in use put in use again changes nothing");
+         Assert (Color_For (Syntax_Keyword_Color, Theme_Light) = Color_For (Accent_Blue_Color, Theme_Light)
+                 and then Color_For (Syntax_Background_Color) = Color_For (Pane_Color),
+                 "no syntax theme: the palette's colours");
+         for Theme in Syntax_Theme range Solarized_Dark .. Syntax_Theme'Last loop
+            Use_Syntax_Theme (Theme);
+            Assert (Color_For (Syntax_Text_Color, Theme_Dark) = Color_For (Syntax_Text_Color, Theme_Light),
+                    Theme'Image & " is the same in every palette");
+            Assert (Contrast (Syntax_Text_Color, Syntax_Background_Color) >= 4.0
+                    and then Contrast (Syntax_Text_Color, Syntax_Selection_Color) >= 3.0
+                    and then Contrast (Syntax_Text_Color, Syntax_Match_Color) >= 2.8,
+                    Theme'Image & ": text is readable, selected and found too"
+                    & Contrast (Syntax_Text_Color, Syntax_Selection_Color)'Image
+                    & Contrast (Syntax_Text_Color, Syntax_Match_Color)'Image);
+            for Role in Syntax_Keyword_Color .. Syntax_Caution_Color loop
+               Assert (Contrast (Role, Syntax_Background_Color) >= 2.3, Theme'Image & ": " & Role'Image & " is seen");
+            end loop;
+         end loop;
+         Use_Syntax_Theme (Application_Colors);
+         Assert (Palette_Version /= Before, "a renderer is told");
       end;
    end Test_Text_Preview;
 

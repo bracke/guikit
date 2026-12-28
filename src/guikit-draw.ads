@@ -65,7 +65,24 @@ package Guikit.Draw is
       Diff_Removed_Color,
       Diff_Removed_Strong_Color,
       Diff_Added_Color,
-      Diff_Added_Strong_Color);
+      Diff_Added_Strong_Color,
+      --  A text preview's (Guikit.Text_Preview): its page, its text by what
+      --  a run of it is (Guikit.Code_Highlight), and what is selected and
+      --  found in it. The theme's own colors, or a syntax theme's.
+      Syntax_Background_Color,
+      Syntax_Text_Color,
+      Syntax_Keyword_Color,
+      Syntax_Comment_Color,
+      Syntax_Literal_Color,
+      Syntax_Number_Color,
+      Syntax_Tag_Color,
+      Syntax_Failure_Color,
+      Syntax_Caution_Color,
+      Syntax_Selection_Color,
+      Syntax_Match_Color);
+
+   --  The roles a syntax theme colors.
+   subtype Syntax_Color is Render_Color range Syntax_Background_Color .. Syntax_Match_Color;
 
    --  Selectable color palettes. Theme_Dark is the default. Theme_High_Contrast
    --  uses a dedicated dark, strongly separated palette and takes precedence
@@ -103,8 +120,23 @@ package Guikit.Draw is
    --  @return The current palette version.
    function Palette_Version return Natural;
 
+   --  The color schemes a text preview can be drawn in: the application
+   --  theme's own colors, or a well-known scheme with a page of its own,
+   --  whatever the theme around it.
+   type Syntax_Theme is
+     (Application_Colors, Solarized_Dark, Solarized_Light, Monokai, Github_Dark, Github_Light);
+
+   --  Have the Syntax_Color roles resolve to Theme's colors from now on, in
+   --  every window. Process-wide, as Replace_Palette; nothing happens when
+   --  Theme is in use already, so it can be called for each frame.
+   --
+   --  @param Theme The scheme to draw text previews in.
+   procedure Use_Syntax_Theme (Theme : Syntax_Theme);
+
    --  Return the sRGB color a role resolves to under a palette theme: a
-   --  replaced palette's (Replace_Palette), else guikit's own.
+   --  replaced palette's (Replace_Palette), else guikit's own; a
+   --  Syntax_Color the syntax theme's in use (Use_Syntax_Theme), else that
+   --  of the role it stands for in the palette.
    --
    --  @param Role Semantic color role to resolve.
    --  @param Theme Active palette theme.
