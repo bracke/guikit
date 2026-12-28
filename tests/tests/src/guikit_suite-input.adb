@@ -644,6 +644,11 @@ package body Guikit_Suite.Input is
       Assert (DV.Scroll_To_Show (6, 6, Layout) = 2 and then DV.Scroll_To_Show (1, 6, Layout) = 0,
               "a jump shows the row, within what scrolls");
 
+      Assert (DV.Scroll_At (6, Layout, -9, LH) = 0 and then DV.Scroll_At (6, Layout, 9_999, LH) = 2
+              and then DV.Scroll_At (3, Layout, 40, LH) = 0,
+              "a thumb dragged past an end stays there; with nothing to scroll it does nothing");
+      Assert (DV.Scroll_At (100, Layout, DV.Thumb_Of (100, Layout, 96, LH).Offset, LH) = 96
+              and then DV.Thumb_Of (3, Layout, 0, LH).Length = 0, "a thumb's own place is its scroll offset");
       Assert (DV.Shown_Text (ASCII.HT & "six" & ASCII.LF) = "    six", "a tab widens to the stop; no line end");
       Assert (DV.Shown_Text ("ab" & ASCII.HT & "c" & ASCII.CR & ASCII.LF) = "ab  c", "a tab after text");
 

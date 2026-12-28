@@ -140,6 +140,46 @@ package body Guikit.Diff_View is
       return Natural'Min (Max_Scroll (Row_Count, Layout), (if Row > Above then Row - 1 - Above else 0));
    end Scroll_To_Show;
 
+   function Thumb_Of
+     (Row_Count   : Natural;
+      Layout      : View_Layout;
+      Scroll      : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Guikit.Layout.Scrollbar_Thumb
+   is
+      Furthest : constant Natural := Max_Scroll (Row_Count, Layout);
+   begin
+      return
+        Guikit.Layout.Calculate_Scrollbar_Thumb
+          (Track_Length    => Layout.Rows_Shown * Line_Height,
+           Visible_Amount  => Layout.Rows_Shown,
+           Total_Amount    => Row_Count,
+           Scroll_Position => Natural'Min (Scroll, Furthest),
+           Max_Scroll      => Furthest,
+           Min_Length      => Guikit.Layout.Scrollbar_Min_Thumb (Line_Height));
+   end Thumb_Of;
+
+   function Scroll_At
+     (Row_Count   : Natural;
+      Layout      : View_Layout;
+      Thumb_Top   : Integer;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Natural
+   is
+      Furthest : constant Natural := Max_Scroll (Row_Count, Layout);
+      Travel   : constant Integer :=
+        Layout.Rows_Shown * Line_Height - Thumb_Of (Row_Count, Layout, 0, Line_Height).Length;
+   begin
+      if Travel <= 0 then
+         return 0;
+      end if;
+      --  To the nearest row: Thumb_Of rounds the other way down.
+      return
+        Natural
+          ((Long_Long_Integer (Integer'Max (0, Integer'Min (Travel, Thumb_Top))) * Long_Long_Integer (Furthest)
+            + Long_Long_Integer (Travel / 2)) / Long_Long_Integer (Travel));
+   end Scroll_At;
+
    function Hit_Test
      (Layout      : View_Layout;
       Rows        : Row_Vectors.Vector;
@@ -414,25 +454,14 @@ package body Guikit.Diff_View is
       Fill (Layout.Middle_X + Layout.Middle_Width, Layout.Y, 1, Layout.Height, Border_Color);
 
       if Furthest > 0 and then Layout.Rows_Shown > 0 then
-         declare
-            Track_H : constant Natural := Layout.Rows_Shown * Line_Height;
-         begin
-            Guikit.Widgets.Draw_Scrollbar
-              (Rectangles, Clip_Width, Clip_Height,
-               Track_X      => Layout.Bar_X,
-               Track_Y      => Layout.Y,
-               Track_Length => Track_H,
-               Thumb        =>
-                 Guikit.Layout.Calculate_Scrollbar_Thumb
-                   (Track_Length    => Track_H,
-                    Visible_Amount  => Layout.Rows_Shown,
-                    Total_Amount    => Count,
-                    Scroll_Position => First,
-                    Max_Scroll      => Furthest,
-                    Min_Length      => Guikit.Layout.Scrollbar_Min_Thumb (Line_Height)),
-               Line_Height  => Line_Height,
-               Room         => Layout.Bar_Width);
-         end;
+         Guikit.Widgets.Draw_Scrollbar
+           (Rectangles, Clip_Width, Clip_Height,
+            Track_X      => Layout.Bar_X,
+            Track_Y      => Layout.Y,
+            Track_Length => Layout.Rows_Shown * Line_Height,
+            Thumb        => Thumb_Of (Count, Layout, First, Line_Height),
+            Line_Height  => Line_Height,
+            Room         => Layout.Bar_Width);
       end if;
    end Draw;
 

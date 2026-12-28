@@ -124,6 +124,37 @@ package Guikit.Diff_View is
       Layout    : View_Layout)
       return Natural;
 
+   --  The scrollbar's thumb: along a track from the view's top, as long as
+   --  the rows shown, at Bar_X.
+   --
+   --  @param Row_Count How many rows there are.
+   --  @param Layout The view's layout.
+   --  @param Scroll Rows above the first one shown.
+   --  @param Line_Height Text line height in pixels.
+   --  @return The thumb, of no length when all fits.
+   function Thumb_Of
+     (Row_Count   : Natural;
+      Layout      : View_Layout;
+      Scroll      : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Guikit.Layout.Scrollbar_Thumb;
+
+   --  The scroll offset that puts the scrollbar's thumb where it is dragged
+   --  to.
+   --
+   --  @param Row_Count How many rows there are.
+   --  @param Layout The view's layout.
+   --  @param Thumb_Top The thumb's top in pixels from the track's; one past
+   --    either end is that end.
+   --  @param Line_Height Text line height in pixels.
+   --  @return The scroll offset in rows.
+   function Scroll_At
+     (Row_Count   : Natural;
+      Layout      : View_Layout;
+      Thumb_Top   : Integer;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Natural;
+
    --  What a point in the view is on: nothing, a row, or one of a change's
    --  two arrows.
    type Hit_Kind is (No_Hit, Row_Hit, Copy_To_Right_Hit, Copy_To_Left_Hit);
