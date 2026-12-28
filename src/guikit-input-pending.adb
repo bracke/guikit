@@ -1,3 +1,4 @@
+with Glfw.Input.Keys.Layout;
 with Guikit.Errors;
 with Guikit.Input.Mouse_Buttons;
 
@@ -70,13 +71,12 @@ package body Guikit.Input.Pending is
       Action   : Glfw.Input.Keys.Action;
       Mods     : Glfw.Input.Keys.Modifiers)
    is
-      pragma Unreferenced (Scancode);
    begin
       if Action /= Glfw.Input.Keys.Release then
          Enqueue
            (Object.all,
             (Kind      => Key_Input,
-             Key       => Key,
+             Key       => Glfw.Input.Keys.Layout.Layout_Key (Key, Scancode),
              Repeat    => Action = Glfw.Input.Keys.Repeat,
              Modifiers => Mods,
              others    => <>));

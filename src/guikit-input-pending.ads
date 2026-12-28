@@ -40,7 +40,8 @@ package Guikit.Input.Pending is
       --  Character_Input: the code point typed. Control characters (below
       --  U+0020, and U+007F) are not queued: a text field takes them as keys.
       Code      : Natural := 0;
-      --  Key_Input: the key, and whether this is an auto-repeat.
+      --  Key_Input: the key by the letter the keyboard layout puts on it
+      --  (Glfw.Input.Keys.Layout), and whether this is an auto-repeat.
       Key       : Glfw.Input.Keys.Key := Glfw.Input.Keys.Unknown;
       Repeat    : Boolean := False;
       --  Key_Input and Button_Input: the modifiers held when it happened.
