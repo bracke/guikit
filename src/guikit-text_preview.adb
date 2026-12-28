@@ -334,7 +334,9 @@ package body Guikit.Text_Preview is
             when CH.Comment      => Guikit.Draw.Muted_Text_Color,
             when CH.Text_Literal => Guikit.Draw.Accent_Green_Color,
             when CH.Number       => Guikit.Draw.Accent_Orange_Color,
-            when CH.Tag          => Guikit.Draw.Accent_Purple_Color);
+            when CH.Tag          => Guikit.Draw.Accent_Purple_Color,
+            when CH.Failure      => Guikit.Draw.Error_Text_Color,
+            when CH.Caution      => Guikit.Draw.Accent_Gold_Color);
 
       --  A piece of a row, clipped to what can be drawn.
       procedure Emit

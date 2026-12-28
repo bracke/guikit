@@ -526,6 +526,34 @@ package body Guikit_Suite.Input is
               and then Runs (CH.Batch_Text, "if exist a goto b")
               = "KEYWORD:if|PLAIN: |KEYWORD:exist|PLAIN: a |KEYWORD:goto|PLAIN: b",
               "batch: " & Runs (CH.Batch_Text, "if exist a goto b"));
+      --  A log: its times, tags, labels and headings, and its words for how it went.
+      Assert (CH.Language_Of ("bisect-build.log") = CH.Log_Text and then CH.Language_Of ("a.log.1") = CH.Log_Text
+              and then CH.Language_Of ("/var/log/syslog") = CH.Log_Text and then CH.Language_Of ("log") = CH.Plain_Text,
+              "a log is told by its name, a rotated one too");
+      Assert (Runs (CH.Log_Text, "   [Ada]          my-errors.adb")
+              = "PLAIN:   |TAG:[Ada]|PLAIN:          my-errors.adb",
+              "a tag, and no error in a file's name: " & Runs (CH.Log_Text, "   [Ada]          my-errors.adb"));
+      Assert (Runs (CH.Log_Text, "Compile") = "KEYWORD:Compile", "a heading");
+      Assert (Runs (CH.Log_Text, "Note: Building a=1.1.0...")
+              = "KEYWORD:Note|PLAIN:: Building |TAG:a|PLAIN:=|NUMBER:1.1.0|PLAIN:...",
+              "a label, a key and its value: " & Runs (CH.Log_Text, "Note: Building a=1.1.0..."));
+      Assert (Runs (CH.Log_Text, "2026-12-28T12:00:01.5Z [WARN] low, 91%")
+              = "COMMENT:2026-12-28T12:00:01.5Z|PLAIN: |CAUTION:[WARN]|PLAIN: low, |NUMBER:91%",
+              "a time and a level: " & Runs (CH.Log_Text, "2026-12-28T12:00:01.5Z [WARN] low, 91%"));
+      Assert (Runs (CH.Log_Text, "Dec 28 12:00:01 host: error: no")
+              = "COMMENT:Dec 28 12:00:01|PLAIN: |KEYWORD:host|PLAIN:: |FAILURE:error|PLAIN:: no",
+              "a system log's time: " & Runs (CH.Log_Text, "Dec 28 12:00:01 host: error: no"));
+      Assert (Runs (CH.Log_Text, "Success: done") = "TEXT_LITERAL:Success|PLAIN:: done", "a success");
+      Assert (Runs (CH.Log_Text, "0 errors, 2 warnings")
+              = "NUMBER:0|PLAIN: errors, |NUMBER:2|PLAIN: |CAUTION:warnings"
+              and then Runs (CH.Log_Text, "Errors: 0") = "KEYWORD:Errors|PLAIN:: |NUMBER:0",
+              "none of them is no failure");
+      Assert (Runs (CH.Log_Text, "say ""error"" ""open") = "PLAIN:say |TEXT_LITERAL:""error""|PLAIN: ""open",
+              "a quote is one only when it is closed");
+      Assert (Runs (CH.Log_Text, "[") = "PLAIN:[" and then Runs (CH.Log_Text, "[]:") = "PLAIN:[]:"
+              and then Runs (CH.Log_Text, "  ") = "PLAIN:  " and then Runs (CH.Log_Text, """") = "PLAIN:"""
+              and then Runs (CH.Log_Text, "...") = "PLAIN:...",
+              "odd lines are plain");
       Assert (Runs (CH.Ruby_Code, "def f # c") = "KEYWORD:def|PLAIN: f |COMMENT:# c", "ruby");
       Assert (Runs (CH.Powershell_Code, "if ($a) { return } # c")
               = "KEYWORD:if|PLAIN: ($a) { |KEYWORD:return|PLAIN: } |COMMENT:# c",

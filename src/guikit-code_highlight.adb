@@ -68,6 +68,17 @@ package body Guikit.Code_Highlight is
 
    Value_Words : constant String := " true false null yes no on off none ";
 
+   --  What a log calls an error, a warning and a success, in English and German.
+   Failure_Words : constant String :=
+     " err error errors fail failed failure failures fatal critical crit panic panicked exception aborted"
+     & " segfault fehler fehlgeschlagen ";
+
+   Caution_Words : constant String := " warn warning warnings warnung warnungen ";
+
+   Success_Words : constant String := " ok pass passed success successful successfully succeeded erfolgreich ";
+
+   Month_Words : constant String := " jan feb mar apr may jun jul aug sep oct nov dec ";
+
    function Is_Word (Words, Word : String) return Boolean is
      (Ada.Strings.Fixed.Index (Words, " " & To_Lower (Word) & " ") > 0);
 
@@ -133,6 +144,8 @@ package body Guikit.Code_Highlight is
          return Powershell_Code;
       elsif Among (" bat cmd ") then
          return Batch_Text;
+      elsif Among (" log ") or else Name = "syslog" or else Ada.Strings.Fixed.Index (Name, ".log.") > 0 then
+         return Log_Text;
       elsif First_Line'Length > 2 and then First_Line (First_Line'First .. First_Line'First + 1) = "#!" then
          return (if Ada.Strings.Fixed.Index (First_Line, "python") > 0 then Python_Code
                  elsif Ada.Strings.Fixed.Index (First_Line, "ruby") > 0 then Ruby_Code
@@ -418,6 +431,180 @@ package body Guikit.Code_Highlight is
          end if;
       end Batch;
 
+      --  A log's line: the times and [tags] it opens with, a "Label:" or a
+      --  heading, then its words for errors, warnings and success, numbers,
+      --  "quotes" and the key of a key=value.
+      procedure Log is
+         Start   : constant Natural := First_Mark;
+         Last    : Natural := Line'Last;
+         Leading : Boolean := True;   --  only times and tags so far
+         After_0 : Boolean := False;  --  the word before was "0" or "no"
+         None    : Boolean;           --  the line counts to 0, as "Errors: 0"
+
+         --  A word goes on through what joins names, paths and versions, so
+         --  no part of "my-errors.adb" is a word of its own.
+         function Joined (C : Character) return Boolean is
+           (Word_Char (C) or else C in '-' | '.' | '/' | '\' | '+' | '%' | '@' | '~' | '#' | '$' | '*');
+
+         function Level_Of (Word : String) return Token_Kind is
+           (if None or else After_0 then Plain
+            elsif Is_Word (Failure_Words, Word) then Failure
+            elsif Is_Word (Caution_Words, Word) then Caution
+            elsif Is_Word (Success_Words, Word) then Text_Literal
+            else Plain);
+
+         --  12, 0.65, 1.1.0, 40%, 12ms, 0x7f3a.
+         function Is_Number (Word : String) return Boolean is
+            Units : Natural := 0;
+         begin
+            if not Is_Digit (Word (Word'First)) then
+               return False;
+            elsif Word'Length > 2 and then To_Lower (Word (Word'First .. Word'First + 1)) = "0x" then
+               return (for all C of Word (Word'First + 2 .. Word'Last) => Is_Hexadecimal_Digit (C));
+            end if;
+            for C of Word loop
+               if Is_Letter (C) or else C = '%' then
+                  Units := Units + 1;
+               elsif Units > 0 or else not (Is_Digit (C) or else C = '.') then
+                  return False;
+               end if;
+            end loop;
+            return Units <= 3;
+         end Is_Number;
+
+         --  The last character of a date or a time at From, or 0: digits held
+         --  together by two marks, or by one ':'.
+         function Time_End (From : Positive) return Natural is
+            Stop  : Natural := From;
+            Marks : Natural := 0;
+         begin
+            if not Is_Digit (Line (From)) then
+               return 0;
+            end if;
+            while Stop <= Last and then (Is_Digit (Line (Stop)) or else Line (Stop) in
+                                           '-' | '/' | ':' | '.' | ',' | '+' | 'T' | 'Z')
+            loop
+               Marks := Marks + (if Line (Stop) = ':' then 2 elsif Line (Stop) in '-' | '/' then 1 else 0);
+               Stop := Stop + 1;
+            end loop;
+            Stop := Stop - 1;
+            --  The mark after a time is not of it.
+            while Stop > From and then Line (Stop) in ':' | ',' | '.' | '-' loop
+               Marks := Marks - (if Line (Stop) = ':' then 2 elsif Line (Stop) = '-' then 1 else 0);
+               Stop := Stop - 1;
+            end loop;
+            return (if Marks >= 2 and then (Stop = Last or else not Joined (Line (Stop + 1))) then Stop else 0);
+         end Time_End;
+
+         --  A [tag] at Pos: a level, a time (all digits), or a name.
+         procedure Bracket is
+            Stop : constant Natural := Ada.Strings.Fixed.Index (Line (Pos .. Last), "]");
+         begin
+            if Stop <= Pos + 1 then
+               Leading := False;
+               Pos := Pos + 1;
+               return;
+            end if;
+            declare
+               Inner : constant String := Ada.Strings.Fixed.Trim (Line (Pos + 1 .. Stop - 1), Ada.Strings.Both);
+               Level : constant Token_Kind := Level_Of (Inner);
+            begin
+               Mark (Pos, Stop,
+                     (if Level /= Plain then Level
+                      elsif (for all C of Inner => not Is_Letter (C) or else C in 'T' | 'Z') then Comment
+                      else Tag));
+            end;
+            Pos := Stop + 1;
+         end Bracket;
+
+         --  The word at Pos.
+         procedure Log_Word is
+            Stop  : Natural := Pos;
+            Next  : Natural;
+            Level : Token_Kind;
+         begin
+            while Stop < Last and then Joined (Line (Stop + 1)) loop
+               Stop := Stop + 1;
+            end loop;
+            Next := Stop + 1;
+            --  A sentence's stop is not of its last word.
+            while Stop > Pos and then Line (Stop) = '.' loop
+               Stop := Stop - 1;
+            end loop;
+            declare
+               Word    : constant String := Line (Pos .. Stop);
+               Letters : constant Boolean := (for all C of Word => Is_Letter (C) or else C in '_' | '-');
+               Colon   : constant Boolean :=
+                 Next <= Last and then Line (Next) = ':' and then (Next = Last or else Line (Next + 1) = ' ');
+            begin
+               Level := Level_Of (Word);
+               if Level = Plain and then Word in "EE" | "WW" and then Pos > Line'First and then Line (Pos - 1) = '('
+               then
+                  Level := (if Word = "EE" then Failure else Caution);
+               end if;
+               if Level /= Plain then
+                  Mark (Pos, Stop, Level);
+               elsif Is_Number (Word) then
+                  Mark (Pos, Stop, Number);
+               elsif Leading and then Is_Letter (Word (Word'First)) and then Letters
+                 and then (Colon or else (Pos = Line'First and then Stop = Last))
+               then
+                  Mark (Pos, Stop, Keyword);
+               elsif Next < Last and then Line (Next) = '=' and then Line (Next + 1) not in '=' | ' ' then
+                  Mark (Pos, Stop, Tag);
+               end if;
+               After_0 := Word = "0" or else To_Lower (Word) = "no";
+            end;
+            Leading := False;
+            Pos := Next;
+         end Log_Word;
+      begin
+         while Last >= Line'First and then Line (Last) in ' ' | ASCII.HT | ASCII.CR loop
+            Last := Last - 1;
+         end loop;
+         if Start = 0 or else Last < Start then
+            return;
+         elsif Starts ("==", Start) then
+            Mark (Start, Last, Keyword);
+            return;
+         end if;
+         None := Last - Start >= 3 and then Line (Last - 2 .. Last) = ": 0";
+         Pos := Start;
+
+         --  A system log's "Dec 28 12:00:01".
+         if Last - Start >= 14 and then Is_Word (Month_Words, Line (Start .. Start + 2))
+           and then Line (Start + 3) = ' ' and then Line (Start + 6) = ' ' and then Time_End (Start + 7) > 0
+         then
+            Pos := Time_End (Start + 7) + 1;
+            Mark (Start, Pos - 1, Comment);
+         end if;
+
+         while Pos <= Last loop
+            if Leading and then Time_End (Pos) > 0 then
+               declare
+                  Stop : constant Natural := Time_End (Pos);
+               begin
+                  Mark (Pos, Stop, Comment);
+                  Pos := Stop + 1;
+               end;
+            elsif Leading and then Line (Pos) = '[' then
+               Bracket;
+            elsif Line (Pos) = '"' and then Pos < Last
+              and then Ada.Strings.Fixed.Index (Line (Pos + 1 .. Last), """") > 0
+            then
+               Quoted (Escapes => True);
+               Leading := False;
+            elsif Joined (Line (Pos)) then
+               Log_Word;
+            else
+               if Line (Pos) not in ' ' | ASCII.HT | ':' then
+                  Leading := False;
+               end if;
+               Pos := Pos + 1;
+            end if;
+         end loop;
+      end Log;
+
       Run_First : Natural := Line'First;
    begin
       if Line'Length = 0 then
@@ -442,6 +629,7 @@ package body Guikit.Code_Highlight is
          when Tex_Text      => Tex;
          when Powershell_Code => Code (Powershell_Words, "#", "<#", "#>", Escapes => False);
          when Batch_Text    => Batch;
+         when Log_Text      => Log;
       end case;
 
       for Index in Line'Range loop

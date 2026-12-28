@@ -23,18 +23,21 @@ package Guikit.Code_Highlight is
       Haskell_Code,
       Tex_Text,
       Powershell_Code,
-      Batch_Text);
+      Batch_Text,
+      Log_Text);
 
    --  What a run of a line is. Tag is a name that structures the text: a
-   --  markup element, a section or key of a settings file, a heading.
-   type Token_Kind is (Plain, Keyword, Comment, Text_Literal, Number, Tag);
+   --  markup element, a section or key of a settings file, a heading. Failure
+   --  and Caution are a log's words for an error and a warning; its times are
+   --  Comment and its words for success Text_Literal.
+   type Token_Kind is (Plain, Keyword, Comment, Text_Literal, Number, Tag, Failure, Caution);
 
    --  What a line leaves open for the next: a block comment, a text literal
    --  that runs over lines, a fenced block of code.
    type Line_State is (Normal, In_Block_Comment, In_Long_Double, In_Long_Single, In_Code_Fence);
 
    --  The language a file is written in, by its name's extension (or the
-   --  whole name, for a Makefile), else by a first line naming an interpreter.
+   --  whole name, for a Makefile or a rotated log), else by a first line naming an interpreter.
    --
    --  @param File_Name The file's name; a path will do.
    --  @param First_Line The file's first line, or "" when unknown.
