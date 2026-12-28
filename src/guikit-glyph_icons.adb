@@ -18,7 +18,10 @@ package body Guikit.Glyph_Icons is
          when Save         => "toolbar-save",
          when Extract      => "toolbar-extract",
          when Verify       => "toolbar-verify",
-         when Side_Panel   => "toolbar-side-panel");
+         when Side_Panel   => "toolbar-side-panel",
+         when Open_Outside => "toolbar-open-outside",
+         when Full_Screen  => "toolbar-full-screen",
+         when Full_Size    => "toolbar-full-size");
 
    function Definition
      (Icon_Id  : String;
@@ -174,6 +177,37 @@ package body Guikit.Glyph_Icons is
            & L ("rect=8,47,48,5,border")
            & L ("rect=8,12,5,40,border")
            & L ("rect=36,12,20,40,border");
+      elsif Icon_Id = "toolbar-open-outside" then
+         --  A box open at its top right corner, and an arrow leaving by it.
+         return Header
+           & L ("rect=12,18,18,5,border")
+           & L ("rect=12,18,5,34,border")
+           & L ("rect=12,47,34,5,border")
+           & L ("rect=41,34,5,18,border")
+           & L ("rect=36,12,16,5,border")
+           & L ("rect=47,12,5,16,border")
+           & L ("tri=48,12,52,16,30,38,border")
+           & L ("tri=48,12,30,38,26,34,border");
+      elsif Icon_Id = "toolbar-full-screen" then
+         --  The four corners of a screen.
+         return Header
+           & L ("rect=12,12,14,5,border")
+           & L ("rect=12,12,5,14,border")
+           & L ("rect=38,12,14,5,border")
+           & L ("rect=47,12,5,14,border")
+           & L ("rect=12,47,14,5,border")
+           & L ("rect=12,38,5,14,border")
+           & L ("rect=38,47,14,5,border")
+           & L ("rect=47,38,5,14,border");
+      elsif Icon_Id = "toolbar-full-size" then
+         --  One to one.
+         return Header
+           & L ("rect=16,14,5,36,border")
+           & L ("rect=10,18,6,5,border")
+           & L ("rect=30,24,5,5,border")
+           & L ("rect=30,38,5,5,border")
+           & L ("rect=48,14,5,36,border")
+           & L ("rect=42,18,6,5,border");
       else
          return "";
       end if;
