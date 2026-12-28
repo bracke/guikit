@@ -246,13 +246,21 @@ package body Guikit.Glyph_Icons is
            & L ("tri=54,40,42,46,48,39,border")
            & L ("rect=18,46,24,6,border");
       elsif Icon_Id = "toolbar-whitespace" then
-         --  The sign of a space: a flat bracket lying open upwards, and the
-         --  dot an editor shows for one above it.
+         --  A pilcrow, the sign editors show whitespace by: two stems under a
+         --  bar, and the bowl a half disc.
          return Header
-           & L ("rect=10,34,5,14,border")
-           & L ("rect=49,34,5,14,border")
-           & L ("rect=10,43,44,5,border")
-           & L ("rect=28,20,8,8,border");
+           & L ("rect=26,9,28,6,border")
+           & L ("rect=31,9,6,46,border")
+           & L ("rect=44,9,6,46,border")
+           & L ("rect=24,9,7,26,border")
+           & L ("tri=24,22,24,35,19,34,border")
+           & L ("tri=24,22,19,34,15,31,border")
+           & L ("tri=24,22,15,31,12,27,border")
+           & L ("tri=24,22,12,27,11,22,border")
+           & L ("tri=24,22,11,22,12,17,border")
+           & L ("tri=24,22,12,17,15,13,border")
+           & L ("tri=24,22,15,13,19,10,border")
+           & L ("tri=24,22,19,10,24,9,border");
       else
          return "";
       end if;
