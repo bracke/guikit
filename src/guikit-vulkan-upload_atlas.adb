@@ -36,7 +36,7 @@ begin
      or else Actual_Width = 0
      or else Actual_Height = 0
      or else Bytes = 0
-     or else Bytes > Max_Atlas_Bytes
+     or else Bytes > Guikit.Draw.Max_Joined_Atlas_Bytes
    then
       return False;
    end if;

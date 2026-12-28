@@ -289,6 +289,10 @@ package Guikit.Draw is
       --  not drawn and one crossing it is cut there (a list's last row,
       --  half in view above a bar). Guikit.Widgets.Cut_Below sets it.
       Clip_Bottom : Natural := 0;
+      --  Drawn at the frame's second text size, by the renderer Build_Glyphs
+      --  is given for it (Guikit.Text): a zoomed document beside controls
+      --  that keep their size.
+      Zoomed : Boolean := False;
    end record;
 
    package Text_Command_Vectors is new Ada.Containers.Vectors
@@ -551,6 +555,10 @@ package Guikit.Draw is
    --  uploads, and what Guikit.Text lets its glyph atlas grow to (1024
    --  columns by 4096 rows, one byte each).
    Max_Atlas_Bytes : constant := 4_194_304;
+
+   --  The most bytes of the one atlas a frame of two text sizes uploads:
+   --  its two renderers' glyph atlases side by side.
+   Max_Joined_Atlas_Bytes : constant := 2 * Max_Atlas_Bytes;
 
    --  Where a stacking level of the overlay ends: how many of the overlay's
    --  rectangles, icons (those with Overlay set, in order) and glyphs come

@@ -4,6 +4,8 @@ with Textrender;
 
 with Guikit.Draw;
 
+private with Ada.Finalization;
+
 --  Text rendering for guikit apps: load a monospace primary font plus a fallback
 --  chain into a shared glyph atlas, then rasterize a frame's text commands into
 --  positioned glyph quads the Vulkan backend uploads. This is the toolkit's text
@@ -133,14 +135,58 @@ package Guikit.Text is
    --  @param R A loaded renderer.
    --  @param Commands The primary text commands.
    --  @param Overlay The overlay text commands.
+   --  @param Levels Where the overlay's stacking levels end, Glyphs counting
+   --    commands of Overlay; the result's Overlay_Levels are these with the
+   --    glyphs those commands came to.
    --  @return Glyph quads plus the shared atlas the backend uploads.
    function Build_Glyphs
      (R        : in out Renderer;
       Commands : Guikit.Draw.Text_Command_Vectors.Vector;
-      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector)
+      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
       return Guikit.Draw.Text_Render_Result;
 
+   --  Build a frame of two text sizes: the commands marked Zoomed with
+   --  Zoomed's font size and cell, the others with R's. The glyphs of both
+   --  index one atlas, the two renderers' side by side, which Zoomed keeps
+   --  until it next builds a frame.
+   --
+   --  @param R The renderer of the text at the usual size.
+   --  @param Zoomed The renderer of the commands marked Zoomed; when it has
+   --    no font, R draws them too.
+   --  @param Commands Main-layer text commands.
+   --  @param Overlay Overlay-layer text commands.
+   --  @param Levels The overlay's stacking levels, as above.
+   --  @return Glyph quads and the joined atlas to upload.
+   function Build_Glyphs
+     (R        : in out Renderer;
+      Zoomed   : in out Renderer;
+      Commands : Guikit.Draw.Text_Command_Vectors.Vector;
+      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
+      return Guikit.Draw.Text_Render_Result;
+
+   --  The version of the joined atlas Zoomed keeps, as Atlas_Version is of
+   --  a renderer's own.
+   --
+   --  @param Zoomed The renderer a two-size frame was built with.
+   --  @return Its version; 0 when it keeps none.
+   function Joined_Version (Zoomed : Renderer) return Natural;
+
 private
+
+   type Pixels_Access is access Textrender.Alpha_Buffer;
+
+   --  Two renderers' atlases side by side, and the versions they had.
+   type Joined_Atlas is new Ada.Finalization.Limited_Controlled with record
+      Pixels        : Pixels_Access;
+      Version       : Natural := 0;
+      Of_Plain      : Natural := 0;
+      Of_Zoomed     : Natural := 0;
+      Width, Height : Natural := 0;
+   end record;
+
+   overriding procedure Finalize (Atlas : in out Joined_Atlas);
 
    type Renderer is limited record
       Backend      : Textrender.Renderer;
@@ -151,6 +197,7 @@ private
       Atlas_Height : Positive := 1024;
       --  Which content the atlas holds; see Text_Render_Result.Atlas_Version.
       Atlas_Version : Natural := 0;
+      Joined        : Joined_Atlas;
    end record;
 
 end Guikit.Text;

@@ -29,6 +29,7 @@ package body Guikit_Suite.Text is
 
    procedure Test_Full_Atlas_Rebuilds_Frame (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_Frame_Drops_Stale_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Two_Sizes (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Font_Discovery (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Text_Families (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -102,6 +103,93 @@ package body Guikit_Suite.Text is
         (R, Font_Path, Guikit.Text.Font_Path_Vectors.Empty_Vector,
          Pixel_Size => 160, Cell_Width => 100, Cell_Height => 200,
          Atlas_Width => 128, Atlas_Height => 64) = Text_Render_Success);
+
+   --  A frame of two text sizes: each size's glyphs are those its renderer
+   --  makes alone, their pictures found in the one joined atlas.
+   procedure Test_Two_Sizes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Empty        : Text_Command_Vectors.Vector;
+      Small, Large : Guikit.Text.Renderer;
+      Commands     : Text_Command_Vectors.Vector := Line ("abc");
+      Zoomed       : Text_Command_Vectors.Vector := Line ("xy");
+      Both, Again, Alone, Alone_Large : Text_Render_Result;
+
+      function Load (R : in out Guikit.Text.Renderer; Size : Positive) return Boolean is
+        (Guikit.Text.Initialize
+           (R, Font_Path, Guikit.Text.Font_Path_Vectors.Empty_Vector,
+            Pixel_Size => Size, Cell_Width => Size, Cell_Height => Size * 2,
+            Atlas_Width => 128, Atlas_Height => 64) = Text_Render_Success);
+
+      --  Whether One's picture in the joined atlas is Other's in its own.
+      function Same_Picture (One, Other : Glyph_Command; Of_Other : Text_Render_Result) return Boolean is
+         use type Interfaces.Unsigned_8;
+         type Bytes is array (Natural range <>) of Interfaces.Unsigned_8;
+         Joined : Bytes (0 .. Both.Atlas_Width * Both.Atlas_Height - 1) with Import, Address => Both.Atlas_Pixels;
+         Own    : Bytes (0 .. Of_Other.Atlas_Width * Of_Other.Atlas_Height - 1)
+           with Import, Address => Of_Other.Atlas_Pixels;
+      begin
+         return One.Width = Other.Width and then One.Height = Other.Height
+           and then One.Atlas_W = Other.Atlas_W and then One.Atlas_H = Other.Atlas_H
+           and then One.Atlas_W > 0
+           and then (for all Row in 0 .. One.Atlas_H - 1 =>
+                       (for all Column in 0 .. One.Atlas_W - 1 =>
+                          Joined ((One.Atlas_Y + Row) * Both.Atlas_Width + One.Atlas_X + Column)
+                          = Own ((Other.Atlas_Y + Row) * Of_Other.Atlas_Width + Other.Atlas_X + Column)));
+      end Same_Picture;
+   begin
+      if not Font_Available ("two text sizes") then
+         return;
+      end if;
+      Assert (Load (Small, 16) and then Load (Large, 40), "both sizes load");
+      Zoomed (1).Zoomed := True;
+      Commands.Append_Vector (Zoomed);
+      Both := Guikit.Text.Build_Glyphs (Small, Large, Commands, Empty);
+      Alone := Guikit.Text.Build_Glyphs (Small, Line ("abc"), Empty);
+      Alone_Large := Guikit.Text.Build_Glyphs (Large, Line ("xy"), Empty);
+      Assert (Both.Status = Text_Render_Success and then Natural (Both.Glyphs.Length) = 5, "every letter is drawn");
+      Assert (Both.Atlas_Width = Alone.Atlas_Width + Alone_Large.Atlas_Width
+              and then Both.Atlas_Bytes = Both.Atlas_Width * Both.Atlas_Height,
+              "in one atlas holding both");
+      for Index in 1 .. 3 loop
+         Assert (Same_Picture (Both.Glyphs (Index), Alone.Glyphs (Index), Alone), "the plain text at its size");
+      end loop;
+      for Index in 1 .. 2 loop
+         Assert (Same_Picture (Both.Glyphs (3 + Index), Alone_Large.Glyphs (Index), Alone_Large),
+                 "the zoomed text at its own");
+      end loop;
+      Assert (Both.Glyphs (4).U0 >= 0.5 and then Both.Glyphs (3).U1 <= 0.5, "each in its half of the atlas");
+
+      Again := Guikit.Text.Build_Glyphs (Small, Large, Commands, Empty);
+      Assert (Again.Atlas_Version = Both.Atlas_Version
+              and then Guikit.Text.Joined_Version (Large) = Both.Atlas_Version,
+              "the same glyphs again need no upload");
+      Commands.Append_Vector (Line ("new"));
+      Again := Guikit.Text.Build_Glyphs (Small, Large, Commands, Empty);
+      Assert (Again.Atlas_Version /= Both.Atlas_Version, "a new glyph makes a new atlas");
+
+      --  Stacking levels: given in commands, answered in glyphs, the zoomed
+      --  text of a level staying in it.
+      declare
+         Overlay : Text_Command_Vectors.Vector := Line ("ab");
+         Levels  : Overlay_Level_Vectors.Vector;
+      begin
+         Overlay.Append_Vector (Zoomed);
+         Levels.Append (Overlay_Level'(Rectangles => 7, Icons => 1, Glyphs => 2));
+         Overlay.Append_Vector (Line ("menu"));
+         Again := Guikit.Text.Build_Glyphs (Small, Large, Empty, Overlay, Levels);
+         Assert (Natural (Again.Overlay_Glyphs.Length) = 8 and then Natural (Again.Overlay_Levels.Length) = 1
+                 and then Again.Overlay_Levels (1) = (Rectangles => 7, Icons => 1, Glyphs => 4),
+                 "the level under the menu ends after both sizes' glyphs");
+         Assert (Again.Overlay_Glyphs (4).U0 >= 0.5 and then Again.Overlay_Glyphs (5).U1 <= 0.5,
+                 "and the menu's come after them");
+         Levels (1).Glyphs := 1;
+         Again := Guikit.Text.Build_Glyphs (Small, Empty, Line ("ab"), Levels);
+         Assert (Again.Overlay_Levels (1).Glyphs = 2, "one size's level alike");
+      end;
+
+      Again := Guikit.Text.Build_Glyphs (Small, Large, Line ("abc"), Empty);
+      Assert (Again.Atlas_Version = Guikit.Text.Atlas_Version (Small), "one size alone needs no joining");
+   end Test_Two_Sizes;
 
    procedure Test_Full_Atlas_Rebuilds_Frame (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -478,6 +566,9 @@ package body Guikit_Suite.Text is
 
    overriding procedure Register_Tests (T : in out Text_Test_Case) is
    begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Two_Sizes'Access,
+         "text of two sizes is drawn from one joined atlas");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Full_Atlas_Rebuilds_Frame'Access,
          "a frame that fills the atlas partway through is built again on the emptied atlas");

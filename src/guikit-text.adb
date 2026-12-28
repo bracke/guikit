@@ -1,6 +1,7 @@
 with Ada.Containers;
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
+with Ada.Unchecked_Deallocation;
 
 with Interfaces;
 
@@ -37,6 +38,14 @@ package body Guikit.Text is
       Atlas_Versions.Next (Version);
       return Version;
    end New_Atlas_Version;
+
+   --  Let the joined atlas go; the next two-size frame joins it again.
+   procedure Forget (Atlas : in out Joined_Atlas) is
+      procedure Free is new Ada.Unchecked_Deallocation (Textrender.Alpha_Buffer, Pixels_Access);
+   begin
+      Free (Atlas.Pixels);
+      Atlas.Version := 0;
+   end Forget;
 
    function Loaded (R : Renderer) return Boolean is (R.Is_Loaded);
 
@@ -85,6 +94,7 @@ package body Guikit.Text is
       Status : Textrender.Status_Code;
    begin
       R.Is_Loaded := False;
+      Forget (R.Joined);
 
       if Font_Path = "" then
          Textrender.Reset (R.Backend);
@@ -155,7 +165,33 @@ package body Guikit.Text is
    function Build_Glyphs
      (R        : in out Renderer;
       Commands : Guikit.Draw.Text_Command_Vectors.Vector;
-      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector)
+      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
       return Guikit.Draw.Text_Render_Result is separate;
+
+   overriding procedure Finalize (Atlas : in out Joined_Atlas) is
+   begin
+      Forget (Atlas);
+   end Finalize;
+
+   function Joined_Version (Zoomed : Renderer) return Natural is (Zoomed.Joined.Version);
+
+   function Build_Two_Sizes
+     (R        : in out Renderer;
+      Zoomed   : in out Renderer;
+      Commands : Guikit.Draw.Text_Command_Vectors.Vector;
+      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
+      return Guikit.Draw.Text_Render_Result
+   is separate;
+
+   function Build_Glyphs
+     (R        : in out Renderer;
+      Zoomed   : in out Renderer;
+      Commands : Guikit.Draw.Text_Command_Vectors.Vector;
+      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
+      return Guikit.Draw.Text_Render_Result is
+     (Build_Two_Sizes (R, Zoomed, Commands, Overlay, Levels));
 
 end Guikit.Text;

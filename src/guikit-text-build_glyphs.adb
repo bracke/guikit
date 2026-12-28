@@ -2,7 +2,8 @@ separate (Guikit.Text)
 function Build_Glyphs
   (R        : in out Renderer;
    Commands : Guikit.Draw.Text_Command_Vectors.Vector;
-   Overlay  : Guikit.Draw.Text_Command_Vectors.Vector)
+   Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+   Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
    return Guikit.Draw.Text_Render_Result
 is
    use Ada.Strings.Unbounded;
@@ -139,6 +140,19 @@ is
       end;
    end Aligned;
 
+   --  The stacking levels that end by the overlay's first Done commands, now
+   --  that their glyphs are in Result.
+   procedure End_Levels (Done : Natural) is
+   begin
+      while Result.Overlay_Levels.Last_Index < Levels.Last_Index
+        and then Levels (Result.Overlay_Levels.Last_Index + 1).Glyphs <= Done
+      loop
+         Result.Overlay_Levels.Append
+           (Overlay_Level'(Levels (Result.Overlay_Levels.Last_Index + 1) with delta
+              Glyphs => Natural (Result.Overlay_Glyphs.Length)));
+      end loop;
+   end End_Levels;
+
    --  Each command of Cmds, aligned, as glyphs appended to Glyphs: laid out
    --  by Guikit.Bidi when it needs it, otherwise one cell per code point
    --  until the box is full. A command with no width draws nothing -- not
@@ -231,7 +245,16 @@ is
    begin
       Result.Status := Text_Render_Success;
       Append_Glyphs (Commands, Result.Glyphs, Overlay => False);
-      Append_Glyphs (Overlay, Result.Overlay_Glyphs, Overlay => True);
+      if Levels.Is_Empty then
+         Append_Glyphs (Overlay, Result.Overlay_Glyphs, Overlay => True);
+      else
+         for Index in 1 .. Overlay.Last_Index loop
+            End_Levels (Index - 1);
+            Append_Glyphs
+              (Text_Command_Vectors.To_Vector (Overlay (Index), 1), Result.Overlay_Glyphs, Overlay => True);
+         end loop;
+         End_Levels (Natural'Last);
+      end if;
    end Append_Layers;
 
    --  The atlas was emptied to make room partway through: the glyphs
@@ -261,6 +284,9 @@ is
       end if;
       if Stale_Overlay > 0 then
          Result.Overlay_Glyphs.Delete_First (Stale_Overlay);
+         for Level of Result.Overlay_Levels loop
+            Level.Glyphs := Natural'Max (0, Level.Glyphs - Natural (Stale_Overlay));
+         end loop;
       end if;
    end Drop_Stale_Glyphs;
 
