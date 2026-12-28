@@ -59,26 +59,26 @@ jobs:
             git -C "$1" fetch --depth 1 origin "$2"
             git -C "$1" checkout --detach FETCH_HEAD
           }
-          clone_at textrender d59165ce9717f9fec090cfd794e8394f94b75276
-          clone_at hostkit 799a598fb460d643a8c82473817125355794d38f
-          clone_at i18n 7e942449656da48f208d2982eea7b31a7e1fbe73
-          clone_at messages 08984eeed9ff7252c36844522d6ec8ca3a31f59a
+          clone_at textrender b41fb5eea780a153e2fe2627dc3d7b44d0c14b87
+          clone_at hostkit bff87d6346dd55a6f1c84634bfe78377dc1088bd
+          clone_at i18n 220d6e5d8a1268fa3321baf5f0202a645b432086
+          clone_at messages f668ce19fbd4a1264130585d5c9f340343d5f656
           clone_at humanize 60c99ebd3d4080e92b8455fba47adc9c50f19fc3
           # The a11y crate keeps the historical a11ykit repository name;
           # A11y.Hosts is what Guikit.Accessibility publishes through.
-          clone_at a11ykit ae884ce7c5680abcb56cfc643e5a00698c4ffbb8
-          clone_at project_tools 3ff6b5f9772c7ade41d724cea4346ca6db88a961
+          clone_at a11ykit ffcd8eb57f06dc948b91613fb071cb83dd949f05
+          clone_at project_tools 7cecd4c5e996ae3e53ae3947f5511d8aef7400cc
           # i18n's pre-build generates the CLDR runtime data guikit's
           # localization tests read (formats, units, normalization); its
           # generator needs this tool closure, pinned as files' CI pins it.
-          clone_at zlib 05c623af59fab193e552496f0bffb1df36e34b3c
+          clone_at zlib 64325f23003066d58eeddf2489ae7ba973ccf2e9
           clone_at cryptolib 2e5c415f65fd49c2a496c97813740fa9b83e02fa
-          clone_at httpclient 4a6847ee9ba01888d945bb77274cbf5bb536cd13
-          clone_at ssllib b1637fa14a30ab60b7ef6800533a88aed5a549bf
+          clone_at httpclient 0d453b63b55467fe3de42269fadbb8e3e6354d1c
+          clone_at ssllib d710181622c34124b637be6a44aa2d39bed3f57d
           clone_at truststores 90ce36a625ce8687685e0bf98ce279ee0f39c697
           clone_at tarlib 1a6f22ae04e89a2e634d00f283527d337e3d3b1b
           clone_at awklib 648bd7466e3b36112027c2116326b146224b2e21
-          clone_at regexp dd03e51f57db0c639f07ec55b15554b95eae17e5
+          clone_at regexp 1925917d84e16a7a8890df8a1668b45c69a2ac55
 
       - name: Compute an OS-stable i18n upstream cache key
         id: cldr_key
