@@ -32,7 +32,8 @@ package Guikit.Glyph_Icons is
       Side_Panel,
       Open_Outside,
       Full_Screen,
-      Full_Size);
+      Full_Size,
+      Print);
 
    --  The identifier of a glyph, as a definition names it ("toolbar-back").
    --

@@ -21,7 +21,8 @@ package body Guikit.Glyph_Icons is
          when Side_Panel   => "toolbar-side-panel",
          when Open_Outside => "toolbar-open-outside",
          when Full_Screen  => "toolbar-full-screen",
-         when Full_Size    => "toolbar-full-size");
+         when Full_Size    => "toolbar-full-size",
+         when Print        => "toolbar-print");
 
    function Definition
      (Icon_Id  : String;
@@ -208,6 +209,21 @@ package body Guikit.Glyph_Icons is
            & L ("rect=30,38,5,5,border")
            & L ("rect=48,14,5,36,border")
            & L ("rect=42,18,6,5,border");
+      elsif Icon_Id = "toolbar-print" then
+         --  A printer: a sheet going in at the top, one coming out below.
+         return Header
+           & L ("rect=20,12,24,5,border")
+           & L ("rect=20,12,5,14,border")
+           & L ("rect=39,12,5,14,border")
+           & L ("rect=10,24,44,5,border")
+           & L ("rect=10,24,5,22,border")
+           & L ("rect=49,24,5,22,border")
+           & L ("rect=10,41,10,5,border")
+           & L ("rect=44,41,10,5,border")
+           & L ("rect=20,34,24,5,border")
+           & L ("rect=20,34,5,18,border")
+           & L ("rect=39,34,5,18,border")
+           & L ("rect=20,47,24,5,border");
       else
          return "";
       end if;
