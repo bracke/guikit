@@ -1,8 +1,14 @@
 with Interfaces.C;
 with System;
 
---  Native GLFW file-drop callback bridge.
 package Glfw.Windows.Drop is
+   --  Native GLFW file-drop callback bridge.
+
+   --  Receive a batch of paths during a native GLFW drop event.
+   --
+   --  @param Window Native GLFW window receiving the drop.
+   --  @param Count Number of path pointers.
+   --  @param Paths Address of the UTF-8 path array, valid during this callback.
    type Raw_Drop_Callback is access procedure
      (Window : System.Address;
       Count  : Interfaces.C.int;

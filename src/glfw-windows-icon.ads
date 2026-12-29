@@ -1,7 +1,7 @@
 with Interfaces;
 
---  Native GLFW window icon helper.
 package Glfw.Windows.Icon is
+   --  Native GLFW window icon helper.
 
    --  Pixels of a square or rectangular icon, row by row from the top-left,
    --  four bytes each: red, green, blue, alpha.

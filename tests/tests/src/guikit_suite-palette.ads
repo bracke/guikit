@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Palette is
+   --  Regression tests for palette.
 
    --  Build the test suite for this section.
    --

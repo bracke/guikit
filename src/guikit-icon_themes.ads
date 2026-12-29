@@ -5,41 +5,48 @@ with Ada.Containers.Vectors;
 with Ada.Strings.Hash;
 with Ada.Strings.Unbounded;
 
---  Icon lookup by name, as the freedesktop Icon Theme Specification has it:
---  the file an icon name ("org.gnome.Terminal", "firefox") stands for, at a
---  wanted size and scale, in the user's icon theme.
---
---  A theme is a folder of the same name under each base directory ($HOME/.icons,
---  then <data dir>/icons for each XDG data directory, most important first --
---  a Flatpak's exported icons are found there). Its index.theme, read from
---  the first base directory that has one, lists the theme's subdirectories,
---  each with its size, scale and type (Fixed, Scalable or Threshold), and the
---  themes it inherits from. A name is looked up in the theme, then in each
---  inherited theme (depth first), then in hicolor, the fallback every
---  application installs into: the first theme with an icon of that name
---  answers, with the file whose directory matches the size and scale, or else
---  the closest. Last come the unthemed files directly in a base directory
---  (<data dir>/pixmaps among them).
---
---  A Resolver remembers each directory's listing, so looking up a list of
---  names reads each directory once rather than asking after each candidate
---  file. Where the user's theme is configured, and which directories are the
---  base directories, are the caller's to say: Default_Theme_Name and
---  Default_Base_Directories are the portable guess from the environment for an
---  application without a platform layer of its own.
 package Guikit.Icon_Themes is
+   --  Icon lookup by name, as the freedesktop Icon Theme Specification has it:
+   --  the file an icon name ("org.gnome.Terminal", "firefox") stands for, at a
+   --  wanted size and scale, in the user's icon theme.
+   --
+   --  A theme is a folder of the same name under each base directory ($HOME/.icons,
+   --  then <data dir>/icons for each XDG data directory, most important first --
+   --  a Flatpak's exported icons are found there). Its index.theme, read from
+   --  the first base directory that has one, lists the theme's subdirectories,
+   --  each with its size, scale and type (Fixed, Scalable or Threshold), and the
+   --  themes it inherits from. A name is looked up in the theme, then in each
+   --  inherited theme (depth first), then in hicolor, the fallback every
+   --  application installs into: the first theme with an icon of that name
+   --  answers, with the file whose directory matches the size and scale, or else
+   --  the closest. Last come the unthemed files directly in a base directory
+   --  (<data dir>/pixmaps among them).
+   --
+   --  A Resolver remembers each directory's listing, so looking up a list of
+   --  names reads each directory once rather than asking after each candidate
+   --  file. Where the user's theme is configured, and which directories are the
+   --  base directories, are the caller's to say: Default_Theme_Name and
+   --  Default_Base_Directories are the portable guess from the environment for an
+   --  application without a platform layer of its own.
 
+   --  Ordered paths in the sequence supplied by the host.
    package Path_Vectors is new Ada.Containers.Indefinite_Vectors
      (Index_Type => Positive, Element_Type => String);
+   --  Ordered file or directory names used for lookup.
    subtype Path_List is Path_Vectors.Vector;
 
    --  The image formats an icon file may be in, by the specification's own
    --  three extensions.
+   --
+   --  @enum PNG Portable Network Graphics bitmap.
+   --  @enum SVG Scalable Vector Graphics drawing.
+   --  @enum XPM X PixMap bitmap.
    type Image_Format is (PNG, SVG, XPM);
 
    --  Which formats a lookup may answer with: those the caller can decode.
    type Format_Set is array (Image_Format) of Boolean;
 
+   --  Default set of image formats accepted during icon lookup.
    All_Formats : constant Format_Set := [others => True];
 
    --  The specification's base directories for icons: Home/.icons, then the
@@ -129,9 +136,21 @@ private
 
    use Ada.Strings.Unbounded;
 
+   --  Rule used to match requested and advertised icon sizes.
+   --
+   --  @enum Fixed Use the nominal size.
+   --  @enum Scalable Accept sizes in the advertised range.
+   --  @enum Threshold Accept the nominal size within a tolerance.
    type Directory_Kind is (Fixed, Scalable, Threshold);
 
    --  One subdirectory of a theme, as its index.theme describes it.
+   --
+   --  @field Kind Size matching rule.
+   --  @field Size Nominal size before scaling.
+   --  @field Scale Pixel scaling factor.
+   --  @field Min_Size Smallest scalable size.
+   --  @field Max_Size Largest scalable size.
+   --  @field Threshold Allowed distance from the nominal size.
    type Theme_Directory is record
       Path      : Unbounded_String;  --  below the theme's folder, as "48x48/apps"
       Kind      : Directory_Kind := Threshold;
@@ -142,9 +161,14 @@ private
       Threshold : Natural := 2;
    end record;
 
+   --  Directory metadata in theme search order.
    package Directory_Vectors is new Ada.Containers.Vectors
      (Index_Type => Positive, Element_Type => Theme_Directory);
 
+   --  One parsed icon theme.
+   --
+   --  @field Name Theme directory name.
+   --  @field Directories Indexed subdirectories to search.
    type Theme is record
       Name        : Unbounded_String;
       Directories : Directory_Vectors.Vector;
@@ -152,11 +176,14 @@ private
       Roots       : Path_List;
    end record;
 
+   --  Themes in inheritance and fallback order.
    package Theme_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Theme);
 
+   --  File names present in a single icon directory.
    package Name_Sets is new Ada.Containers.Indefinite_Hashed_Sets
      (Element_Type => String, Hash => Ada.Strings.Hash, Equivalent_Elements => "=");
 
+   --  Cached directory contents keyed by path.
    package Listing_Maps is new Ada.Containers.Indefinite_Hashed_Maps
      (Key_Type        => String,
       Element_Type    => Name_Sets.Set,
@@ -164,6 +191,11 @@ private
       Equivalent_Keys => "=",
       "="             => Name_Sets."=");
 
+   --  Search policy and cached metadata for icon resolution.
+   --
+   --  @field Chain Themes in priority order.
+   --  @field Bases Root directories searched for themes.
+   --  @field Formats Permitted image encodings.
    type Resolver is tagged limited record
       Chain    : Theme_Vectors.Vector;
       Bases    : Path_List;

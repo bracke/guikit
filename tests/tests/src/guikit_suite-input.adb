@@ -124,6 +124,22 @@ package body Guikit_Suite.Input is
         (Window.Mouse_X = 3 and then Window.Mouse_Y = 4, "coming back, it follows the pointer again");
    end Test_Pending_Window_Queue;
 
+   procedure Test_Long_Search (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      package TP renames Guikit.Text_Preview;
+      package DV renames Guikit.Diff_View;
+      function Line (Index : Positive) return String is
+        (if Index = 1 then [1 .. 1_000_000 => 'a', 1_000_001 => 'B'] else "");
+      Rows : constant DV.Row_Vectors.Vector := [DV.Row'(Left => 1, Right => 1, others => <>)];
+      Found : constant TP.Match_Vectors.Vector := TP.Find (1, Line'Access, "aaaab");
+      Both : constant DV.Match_Vectors.Vector := DV.Find (Rows, Line'Access, Line'Access, "aaaab");
+   begin
+      Assert (Found.Last_Index = 1 and then Found (1).First = 999_997 and then Found (1).Last = 1_000_001,
+              "long line end match");
+      Assert (Both.Last_Index = 2 and then Both (1).First = 999_996 and then Both (2).On_Right,
+              "same long match on both sides");
+   end Test_Long_Search;
+
    overriding procedure Register_Tests (T : in out Input_Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
@@ -160,6 +176,8 @@ package body Guikit_Suite.Input is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Pending_Window_Queue'Access,
          "a pending window queues typing, keys, buttons and whole scroll notches in order");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Long_Search'Access, "large preview and diff lines with overlapping prefixes");
    end Register_Tests;
 
    procedure Test_No_Modifiers (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -7,7 +7,8 @@ function Build_Submission
    Layout             : Guikit.Draw.Layout_Metrics;
    Theme              : Guikit.Draw.Theme_Kind;
    Text               : Guikit.Draw.Text_Render_Result;
-   Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
+   Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector;
+      Dynamic            : Guikit.Draw.Image_Quad := No_Dynamic_Image)
    return Submission_Batch
 is
    --  A glyph's texture coordinates from its pixel rectangle and the atlas
@@ -281,6 +282,40 @@ is
       end loop;
    end Emit_Triangles;
 
+   procedure Emit_Dynamic is
+      D : Guikit.Draw.Image_Rectangle renames Dynamic.Destination;
+      C : Guikit.Draw.Image_Rectangle renames Dynamic.Clip;
+      L : constant Wide := Wide'Max (0, Wide'Max (Wide (D.X), Wide (C.X)));
+      T : constant Wide := Wide'Max (0, Wide'Max (Wide (D.Y), Wide (C.Y)));
+      R : constant Wide := Wide'Min (Wide (Layout.Width), Wide'Min
+        (Wide (D.X) + Wide (D.Width), Wide (C.X) + Wide (C.Width)));
+      B : constant Wide := Wide'Min (Wide (Layout.Height), Wide'Min
+        (Wide (D.Y) + Wide (D.Height), Wide (C.Y) + Wide (C.Height)));
+      function U (X : Wide) return Float is (Float (X - Wide (D.X)) / Float (D.Width));
+      function V (Y : Wide) return Float is (Float (Y - Wide (D.Y)) / Float (D.Height));
+   begin
+      if D.Width = 0 or else D.Height = 0 then
+         return;
+      elsif Dynamic.Width > 8_192 or else Dynamic.Height > 8_192
+        or else Dynamic.Pixels.Length /= Dynamic.Width * Dynamic.Height * 4
+      then
+         Result.Images := Invalid_Image;
+      elsif L < R and then T < B then
+         if Dynamic.Pixels.Length > Max_Icon_Atlas_Bytes
+           or else Result.Vertices.Last_Index > Max_Batch_Vertices - 6
+         then
+            Result.Images := Image_Budget_Exceeded;
+            return;
+         end if;
+         Result.Images := Image_Ready;
+         Result.Dynamic := Dynamic;
+         Result.Dynamic_First := Result.Vertices.Last_Index + 1;
+         Result.Texture_Count := Result.Texture_Count + 1;
+         Append_Quad (Float (L), Float (T), Float (R - L), Float (B - T),
+                      U (L), V (T), U (R), V (B), Guikit.Draw.Icon_Document_Color, True, Texture_Dynamic);
+      end if;
+   end Emit_Dynamic;
+
    procedure Emit_Image (Index : Positive; Tile : Icon_Tile_Rect) is
       M : constant Mapping := Visible.Element (Index);
       D : Guikit.Draw.Image_Rectangle renames M.Target;
@@ -373,15 +408,19 @@ is
    --  after the overlay rectangles so they sit on top of the opaque panel,
    --  using the same atlas index sequence as the main icon pass.
    --  From and To count the overlay's icons, the first 1.
-   procedure Emit_Overlay_Icons (From : Positive := 1; To : Natural := Natural'Last) is
+   procedure Emit_Overlay_Icons (From, To, Layer : Natural) is
       Source_Icon_Index : Natural := 0;
       Overlay_Index     : Natural := 0;
    begin
       for Icon of All_Icons loop
+         --  Count caller icons even when an empty icon has no atlas tile.
+         --  Generated colour glyphs follow the text command's own level.
+         if Icon.Overlay and then Icon.Glyph_Level = 0 then
+            Overlay_Index := Overlay_Index + 1;
+         end if;
          if Is_Atlas_Icon (Icon) then
             if Icon.Overlay then
-               Overlay_Index := Overlay_Index + 1;
-               if Overlay_Index in From .. To then
+               if (if Icon.Glyph_Level = 0 then Overlay_Index in From .. To else Icon.Glyph_Level = Layer) then
                   declare
                      Before : constant Natural := Natural (Result.Vertices.Length);
                   begin
@@ -438,6 +477,10 @@ begin
    --  The main layer, back to front: rectangles, triangles, icons, glyphs.
    Emit_Rectangles (Rectangles, Result.Rectangle_Vertex_Count);
    Emit_Triangles;
+   Emit_Dynamic;
+   if Result.Images in Invalid_Image | Image_Budget_Exceeded then
+      return (Images => Result.Images, others => <>);
+   end if;
    if Result.Icon_Atlas_Dirty then
       Emit_Main_Icons;
       if Result.Images = Image_Budget_Exceeded then
@@ -455,12 +498,14 @@ begin
    --  at a time: each level's ends, then the rest.
    declare
       Done : Guikit.Draw.Overlay_Level;
+      Layer : Natural := 0;
 
       procedure Level (Ends : Guikit.Draw.Overlay_Level) is
       begin
+         Layer := Layer + 1;
          Emit_Rectangles (Overlay_Rectangles, Result.Overlay_Vertex_Count, Done.Rectangles + 1, Ends.Rectangles);
          if Result.Icon_Atlas_Dirty then
-            Emit_Overlay_Icons (Done.Icons + 1, Ends.Icons);
+            Emit_Overlay_Icons (Done.Icons + 1, Ends.Icons, Layer);
          end if;
          if Text.Status = Guikit.Draw.Text_Render_Success then
             Emit_Glyphs (Text.Overlay_Glyphs, Result.Overlay_Vertex_Count, Done.Glyphs + 1, Ends.Glyphs);

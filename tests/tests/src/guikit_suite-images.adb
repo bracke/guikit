@@ -139,13 +139,62 @@ package body Guikit_Suite.Images is
       end;
    end Test_Previews_Shrink;
 
+   procedure Test_Dynamic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Item : Image_Quad := Sample;
+      function Frame return Submission_Batch is
+        (Build_Submission
+           (Rectangle_Command_Vectors.Empty_Vector, Triangle_Command_Vectors.Empty_Vector,
+            Icon_Command_Vectors.Empty_Vector, Rectangle_Command_Vectors.Empty_Vector,
+            (Width => 128, Height => 128, others => <>), Theme_Dark, (others => <>),
+            Images => [Sample], Dynamic => Item));
+      Batch : constant Submission_Batch := Frame;
+   begin
+      Assert (Batch.Images = Image_Ready and then Batch.Dynamic_First = 1 and then Batch.Icon_Quad_Count = 1,
+              "separate dynamic texture alongside an icon atlas tile");
+      Assert (Batch.Dynamic.Pixels.Serial = Item.Pixels.Serial and then Batch.Vertices (1).U = 0.25
+              and then Batch.Vertices (3).V = 0.75, "retained identity and clipped UV");
+      Item.Destination.X := Integer'Last;
+      Assert (Frame.Dynamic_First = 0, "offscreen texture omitted");
+      Item.Width := Positive'Last;
+      Assert (Frame.Images = Invalid_Image, "width rejected before multiplication");
+      Item := Sample;
+      Item.Pixels := Guikit.Shared_Bytes.Empty;
+      Assert (Frame.Images = Invalid_Image, "empty payload on a visible quad");
+   end Test_Dynamic;
+
+   procedure Test_Overlay_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Text : Text_Render_Result;
+      Picture : Icon_Command :=
+        (Size => 8, Thumbnail_Width => 8, Thumbnail_Height => 4, Thumbnail_Pixels => Sample.Pixels,
+         Overlay => True, Glyph_Level => 1, others => <>);
+      Batch : Submission_Batch;
+   begin
+      Text.Overlay_Levels.Append (Overlay_Level'(Rectangles => 0, Icons => 0, Glyphs => 0));
+      Text.Colour_Icons.Append (Picture);
+      Picture.Glyph_Level := 2;
+      Text.Colour_Icons.Append (Picture);
+      Picture.Glyph_Level := 0;
+      Batch := Build_Submission
+        ([], [], [Picture], [Rectangle_Command'(0, 0, 64, 64, Main_Color)],
+         (Width => 128, Height => 128, others => <>), Theme_Dark, Text);
+      Assert (Batch.Vertices.Last_Index = 24 and then Batch.Vertices (1).Texture = Texture_Icon_Atlas
+              and then Batch.Vertices (7).Texture = Texture_None
+              and then Batch.Vertices (13).Texture = Texture_Icon_Atlas
+              and then Batch.Vertices (19).Texture = Texture_Icon_Atlas, "lower glyph, cover, icon, upper glyph");
+   end Test_Overlay_Order;
+
    overriding procedure Register_Tests (T : in out Image_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Test_Dynamic'Access, "A01-04 dynamic image independence and bounds");
       Register_Routine (T, Test_Clipping'Access, "A01-01 four-edge clip and RGBA");
       Register_Routine (T, Test_Reuse'Access, "A01-02 adjacent scaled tiles and reuse");
       Register_Routine (T, Test_Limits'Access, "A01-03 invalid and exhausted images");
       Register_Routine (T, Test_Previews_Shrink'Access, "A01-03 previews shrink beside an exact image");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Overlay_Order'Access, "colour glyphs retain their original overlay level");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

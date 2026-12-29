@@ -4,26 +4,26 @@ with A11y.Hosts;
 
 with Guikit.Draw;
 
---  The application's one screen-reader session, through A11y.Hosts: every
---  open window's frame nodes, published as one application tree, the host
---  answered from the event loop, the active window reported, and the screen
---  reader's requests handed back to the window they are for.
---
---  An application calls Start before its first window and Stop when it
---  ends; for each window Attach_Window once it exists, Publish with each
---  frame it draws (the nodes as shown: mirrored first in a right-to-left
---  layout) and Forget when it closes; and on every pass of its event loop
---  Service, Set_Active with the focused window, and Next_Request until it
---  answers False, carrying out each request in its window as the click on
---  the node's centre (Guikit.Accessibility.Centre_X/_Y) would be.
---
---  While no assistive technology listens, a window's changed nodes are
---  published at most once per Guikit.Accessibility.Quiet_Publish_Interval
---  (each window by its own interval); once one listens, every change at
---  once. Unchanged nodes build no tree.
---
---  All of it runs on the application's event-loop task.
 package Guikit.Accessibility.Session is
+   --  The application's one screen-reader session, through A11y.Hosts: every
+   --  open window's frame nodes, published as one application tree, the host
+   --  answered from the event loop, the active window reported, and the screen
+   --  reader's requests handed back to the window they are for.
+   --
+   --  An application calls Start before its first window and Stop when it
+   --  ends; for each window Attach_Window once it exists, Publish with each
+   --  frame it draws (the nodes as shown: mirrored first in a right-to-left
+   --  layout) and Forget when it closes; and on every pass of its event loop
+   --  Service, Set_Active with the focused window, and Next_Request until it
+   --  answers False, carrying out each request in its window as the click on
+   --  the node's centre (Guikit.Accessibility.Centre_X/_Y) would be.
+   --
+   --  While no assistive technology listens, a window's changed nodes are
+   --  published at most once per Guikit.Accessibility.Quiet_Publish_Interval
+   --  (each window by its own interval); once one listens, every change at
+   --  once. Unchanged nodes build no tree.
+   --
+   --  All of it runs on the application's event-loop task.
 
    --  Begin the session. Idempotent; the host registration waits for the
    --  first published tree.

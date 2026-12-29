@@ -1,7 +1,7 @@
---  Where a caret stands in laid-out text: the column a byte offset is drawn
---  at, the byte offset a click lands on, and where an arrow key moves it.
---  Guikit.Bidi's caret subprograms are these.
 private package Guikit.Bidi.Carets is
+   --  Where a caret stands in laid-out text: the column a byte offset is drawn
+   --  at, the byte offset a click lands on, and where an arrow key moves it.
+   --  Guikit.Bidi's caret subprograms are these.
 
    --  See Guikit.Bidi.Caret_Column.
    --

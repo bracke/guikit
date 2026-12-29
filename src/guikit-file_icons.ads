@@ -1,17 +1,34 @@
 with Guikit.Draw;
 
---  The icons of files and folders: a folder, a page, and a page with the
---  sign of its kind on it (an archive's zip, a note for sound, a table for
---  a spreadsheet). Every program that lists files draws these, so they are
---  defined once, here: files serves them to its listing, archive and search
---  draw them with Draw.
---
---  A definition is text in Guikit.Draw's icon format (Icon_Format_Name),
---  which Guikit.Draw.Parse_Icon_Asset reads.
---
---  Task safety: the functions are pure. Draw appends to the caller's vectors.
 package Guikit.File_Icons is
+   --  The icons of files and folders: a folder, a page, and a page with the
+   --  sign of its kind on it (an archive's zip, a note for sound, a table for
+   --  a spreadsheet). Every program that lists files draws these, so they are
+   --  defined once, here: files serves them to its listing, archive and search
+   --  draw them with Draw.
+   --
+   --  A definition is text in Guikit.Draw's icon format (Icon_Format_Name),
+   --  which Guikit.Draw.Parse_Icon_Asset reads.
+   --
+   --  Task safety: the functions are pure. Draw appends to the caller's vectors.
 
+   --  File categories used to choose a representative icon.
+   --
+   --  @enum Folder Directory with unspecified contents.
+   --  @enum Folder_Empty Known empty directory.
+   --  @enum Text Plain text file.
+   --  @enum Image Bitmap or vector image.
+   --  @enum Executable Runnable program.
+   --  @enum Link Symbolic link.
+   --  @enum Ada_Source Ada specification or body.
+   --  @enum Markdown Markdown document.
+   --  @enum Archive Compressed package or archive.
+   --  @enum Audio Audio recording.
+   --  @enum Video Video recording.
+   --  @enum Pdf PDF document.
+   --  @enum Document Word processing document.
+   --  @enum Spreadsheet Spreadsheet workbook.
+   --  @enum Unknown Fallback for unrecognized files.
    type Icon_Kind is
      (Folder,
       Folder_Empty,

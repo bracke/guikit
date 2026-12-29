@@ -1,15 +1,16 @@
 with Interfaces;
 with System;
 
---  The device memory guikit's renderers allocate, counted across every
---  renderer in the process and kept within a limit the application sets, so a
---  GPU is not filled by atlases, vertex, readback and multisample buffers past
---  what the application allows. Swapchain images are held at their size,
---  never refused. What else the driver takes for itself (pipelines, command
---  buffers, its own bookkeeping) is counted where the driver reports what the
---  process uses (VK_EXT_memory_budget, Note_Usage), as of its last report.
 package Guikit.Device_Memory is
+   --  The device memory guikit's renderers allocate, counted across every
+   --  renderer in the process and kept within a limit the application sets, so a
+   --  GPU is not filled by atlases, vertex, readback and multisample buffers past
+   --  what the application allows. Swapchain images are held at their size,
+   --  never refused. What else the driver takes for itself (pipelines, command
+   --  buffers, its own bookkeeping) is counted where the driver reports what the
+   --  process uses (VK_EXT_memory_budget, Note_Usage), as of its last report.
 
+   --  Device memory size in bytes.
    subtype Amount is Interfaces.Unsigned_64;
 
    --  No limit: the default until Set_Limit is called.
@@ -24,12 +25,18 @@ package Guikit.Device_Memory is
    --  @param Bytes The limit, or Unbounded.
    procedure Set_Limit (Bytes : Amount);
 
+   --  Read the current process-wide device memory budget.
+   --
    --  @return The limit Set_Limit last set, or Unbounded.
    function Limit return Amount;
 
+   --  Count both committed allocations and outstanding reservations.
+   --
    --  @return The bytes held or reserved now.
    function Used return Amount;
 
+   --  Estimate driver overhead from the most recent memory report.
+   --
    --  @return What the driver last reported the process using past Used:
    --    memory it took for itself. 0 until Note_Usage reports more.
    function Driver_Extra return Amount;
@@ -41,6 +48,8 @@ package Guikit.Device_Memory is
    --  @param Bytes The device memory the process uses, as the driver says.
    procedure Note_Usage (Bytes : Amount);
 
+   --  Count occupied slots in the allocation tracker.
+   --
    --  @return The blocks held or reserved now.
    function Blocks return Natural;
 

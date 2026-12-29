@@ -28,6 +28,8 @@ package body Guikit.Accessibility is
          when Guikit.Draw.Role_Tab           => A11y.Roles.Tab,
          when Guikit.Draw.Role_Static_Text   => A11y.Roles.Static_Text,
          when Guikit.Draw.Role_Text_Area     => A11y.Roles.Text_Field,
+         when Guikit.Draw.Role_Spin_Button   => A11y.Roles.Spin_Button,
+         when Guikit.Draw.Role_Slider        => A11y.Roles.Slider,
          when Guikit.Draw.Role_Progress_Bar  => A11y.Roles.Progress_Bar,
          when Guikit.Draw.Role_Document      => A11y.Roles.Document,
          when Guikit.Draw.Role_Link          => A11y.Roles.Link,
@@ -78,7 +80,8 @@ package body Guikit.Accessibility is
    function Holds_No_Nodes (Role : Guikit.Draw.Accessibility_Role) return Boolean is
      (Role in Guikit.Draw.Role_Text_Input | Guikit.Draw.Role_Text_Area | Guikit.Draw.Role_Static_Text
             | Guikit.Draw.Role_Status | Guikit.Draw.Role_Heading | Guikit.Draw.Role_Progress_Bar
-            | Guikit.Draw.Role_Combo_Box | Guikit.Draw.Role_Link | Guikit.Draw.Role_Image);
+            | Guikit.Draw.Role_Combo_Box | Guikit.Draw.Role_Link | Guikit.Draw.Role_Image
+            | Guikit.Draw.Role_Slider | Guikit.Draw.Role_Spin_Button);
 
    function Lines_Of (Lines : Guikit.Draw.Accessibility_Line_Vectors.Vector)
      return A11y.Text_Lines.Line_Vectors.Vector

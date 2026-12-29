@@ -1,7 +1,7 @@
 with Guikit.Input;
 
---  The modifier keys a window sees held now.
 package Glfw.Windows.Modifiers is
+   --  The modifier keys a window sees held now.
 
    --  Shift, Control, Alt and Super (Meta), each held on either side.
    --

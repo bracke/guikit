@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Display_Scale is
+   --  Regression tests for display scale.
 
    --  Tests for Guikit.Display_Scale: the framebuffer ratio, the content
    --  scale, and sizes scaled by them.

@@ -113,7 +113,21 @@ is
    procedure Record_Draw (Buffer : Vk.Command_Buffer_T) is
       Vertex_Buffers : aliased Buffer_Array_C (1 .. 1) := [1 => Renderer.Vertex_Buffer];
       Vertex_Offsets : aliased Buffer_Offset_Array_C (1 .. 1) := [1 => 0];
-      Sets           : aliased Descriptor_Set_Array_C (1 .. 1) := [1 => Renderer.Descriptor_Set];
+      Start : constant Natural := Renderer.Dynamic_First;
+      procedure Draw (Set : Vk.Descriptor_Set_T; Offset, Count : Natural) is
+         Sets : aliased Descriptor_Set_Array_C (1 .. 1) := [1 => Set];
+      begin
+         if Count = 0 then
+            return;
+         end if;
+         Vk.Cmd_Bind_Descriptor_Sets
+           (command_Buffer => Buffer, pipeline_Bind_Point => Vk.PIPELINE_BIND_POINT_GRAPHICS,
+            layout => Renderer.Pipeline_Layout, first_Set => 0, descriptor_Set_Count => 1,
+            p_Descriptor_Sets => Sets'Address, dynamic_Offset_Count => 0, p_Dynamic_Offsets => System.Null_Address);
+         Vk.Cmd_Draw
+           (command_Buffer => Buffer, vertex_Count => Interfaces.Unsigned_32 (Count),
+            instance_Count => 1, first_Vertex => Interfaces.Unsigned_32 (Offset), first_Instance => 0);
+      end Draw;
    begin
       if not Renderer.Descriptor_Live
         or else not Renderer.Atlases (Text_Atlas).Texture_Live
@@ -125,27 +139,20 @@ is
         (command_Buffer      => Buffer,
          pipeline_Bind_Point => Vk.PIPELINE_BIND_POINT_GRAPHICS,
          pipeline            => Renderer.Graphics_Pipeline);
-      Vk.Cmd_Bind_Descriptor_Sets
-        (command_Buffer        => Buffer,
-         pipeline_Bind_Point   => Vk.PIPELINE_BIND_POINT_GRAPHICS,
-         layout                => Renderer.Pipeline_Layout,
-         first_Set             => 0,
-         descriptor_Set_Count  => 1,
-         p_Descriptor_Sets     => Sets'Address,
-         dynamic_Offset_Count  => 0,
-         p_Dynamic_Offsets     => System.Null_Address);
+
       Vk.Cmd_Bind_Vertex_Buffers
         (command_Buffer => Buffer,
          first_Binding  => 0,
          binding_Count  => 1,
          p_Buffers      => Vertex_Buffers'Address,
          p_Offsets      => Vertex_Offsets'Address);
-      Vk.Cmd_Draw
-        (command_Buffer => Buffer,
-         vertex_Count   => Interfaces.Unsigned_32 (Vertex_Count),
-         instance_Count => 1,
-         first_Vertex   => 0,
-         first_Instance => 0);
+      if Start = 0 then
+         Draw (Renderer.Descriptor_Set, 0, Vertex_Count);
+      elsif Start <= Vertex_Count - 5 then
+         Draw (Renderer.Descriptor_Set, 0, Start - 1);
+         Draw (Renderer.Dynamic_Set, Start - 1, 6);
+         Draw (Renderer.Descriptor_Set, Start + 5, Vertex_Count - Start - 5);
+      end if;
    end Record_Draw;
 
    --  Record copying swapchain image Index into the readback buffer, and
@@ -267,31 +274,12 @@ is
          return False;
       end if;
 
-      if Renderer.Atlases (Text_Atlas).Upload_Pending
-        and then Renderer.Atlases (Text_Atlas).Texture_Live
-        and then Renderer.Atlases (Text_Atlas).Staging_Live
-      then
-         Record_Texture_Upload
-           (Buffer      => Buffer,
-            Image       => Renderer.Atlases (Text_Atlas).Image,
-            Staging     => Renderer.Atlases (Text_Atlas).Staging_Buffer,
-            Initialized => Renderer.Atlases (Text_Atlas).Initialized,
-            Width       => Renderer.Atlases (Text_Atlas).Width,
-            Height      => Renderer.Atlases (Text_Atlas).Height);
-      end if;
-
-      if Renderer.Atlases (Icon_Atlas).Upload_Pending
-        and then Renderer.Atlases (Icon_Atlas).Texture_Live
-        and then Renderer.Atlases (Icon_Atlas).Staging_Live
-      then
-         Record_Texture_Upload
-           (Buffer      => Buffer,
-            Image       => Renderer.Atlases (Icon_Atlas).Image,
-            Staging     => Renderer.Atlases (Icon_Atlas).Staging_Buffer,
-            Initialized => Renderer.Atlases (Icon_Atlas).Initialized,
-            Width       => Renderer.Atlases (Icon_Atlas).Width,
-            Height      => Renderer.Atlases (Icon_Atlas).Height);
-      end if;
+      for Texture of Renderer.Atlases loop
+         if Texture.Upload_Pending and then Texture.Texture_Live and then Texture.Staging_Live then
+            Record_Texture_Upload
+              (Buffer, Texture.Image, Texture.Staging_Buffer, Texture.Initialized, Texture.Width, Texture.Height);
+         end if;
+      end loop;
 
       Vk.Cmd_Begin_Render_Pass
         (command_Buffer      => Buffer,
@@ -326,14 +314,12 @@ begin
       end if;
    end loop;
 
-   if Renderer.Atlases (Text_Atlas).Upload_Pending then
-      Renderer.Atlases (Text_Atlas).Initialized := True;
-      Renderer.Atlases (Text_Atlas).Upload_Pending := False;
-   end if;
-   if Renderer.Atlases (Icon_Atlas).Upload_Pending then
-      Renderer.Atlases (Icon_Atlas).Initialized := True;
-      Renderer.Atlases (Icon_Atlas).Upload_Pending := False;
-   end if;
+   for Texture of Renderer.Atlases loop
+      if Texture.Upload_Pending then
+         Texture.Initialized := True;
+         Texture.Upload_Pending := False;
+      end if;
+   end loop;
 
    Renderer.Commands_Live := Renderer.Command_Buffer_Count = Renderer.Render_Target_Count;
    return Renderer.Commands_Live;

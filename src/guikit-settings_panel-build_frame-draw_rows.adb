@@ -54,21 +54,23 @@ begin
 
                Draw_Control (I, F, Row_Y);
 
-               --  (A Dropdown's node is its box: Draw_Control.)
-               if F.Kind /= Dropdown then
+               --  Other controls emit nodes at their individual hit targets.
+               if F.Kind in Number | Shortcut | Settings_Panel.Text then
                   Accessibility.Append
                     (Guikit.Draw.Accessibility_Node'
-                       (Role => (if F.Kind = Buttons then Guikit.Draw.Role_Button else Guikit.Draw.Role_Text_Input),
+                       (Role => (if F.Kind = Number then Guikit.Draw.Role_Spin_Button
+                                 elsif F.Kind = Shortcut then Guikit.Draw.Role_Button
+                                 else Guikit.Draw.Role_Text_Input),
                         X => Region_X, Y => Row_Y, Width => Region_Width, Height => Row_H,
                         Name => F.Label,
                         Description =>
                           (if Length (F.Help) > 0 then F.Help
                            elsif Length (F.Display) > 0 then F.Display
                            else F.Value),
-                        Enabled => F.Enabled, Selected => I = P.Focused,
+                        Enabled => F.Enabled, Selected => I = P.Capturing,
                         --  The keyboard is on this field while the panel has it,
                         --  which a screen reader follows and announces.
-                        Focused => Focused and then I = P.Focused));
+                        Focused => F.Enabled and then Focused and then I = P.Focused));
                end if;
             end if;
          end if;

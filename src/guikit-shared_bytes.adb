@@ -19,39 +19,62 @@ package body Guikit.Shared_Bytes is
       end Next;
    end Serials;
 
-   function To_Shared (Value : Byte_Vectors.Vector) return Bytes is
+   function Create (Size : Natural; Fill : not null access procedure (Data : out Byte_Buffer)) return Bytes is
    begin
-      if Value.Is_Empty then
+      if Size = 0 then
          return Empty;
       end if;
-      declare
-         Number : Natural;
+      return Result : Bytes do
+         Result.Ref := new Payload (Size);
+         Serials.Next (Result.Ref.Serial);
+         Fill (Result.Ref.Data);
+      end return;
+   end Create;
+
+   procedure Copy_To (Value : Bytes; Target : out Byte_Buffer) is
+   begin
+      if Target'Length /= Value.Length then
+         raise Constraint_Error;
+      elsif Target'Length > 0 then
+         Target := Value.Ref.Data;
+      end if;
+   end Copy_To;
+
+   function To_Shared (Value : Byte_Vectors.Vector) return Bytes is
+      procedure Fill (Data : out Byte_Buffer) is
       begin
-         Serials.Next (Number);
-         --  A new Atomic_Counter starts at one: this value is the only holder.
-         return (Ada.Finalization.Controlled with Ref => new Payload'(Count => <>, Serial => Number, Data => Value));
-      end;
+         for Index in Data'Range loop
+            Data (Index) := Value.Element (Index);
+         end loop;
+      end Fill;
+   begin
+      return Create (Natural (Value.Length), Fill'Access);
    end To_Shared;
 
    function To_Vector (Value : Bytes) return Byte_Vectors.Vector is
    begin
-      if Value.Ref = null then
-         return Byte_Vectors.Empty_Vector;
-      end if;
-      return Value.Ref.Data;
+      return Result : Byte_Vectors.Vector do
+         if Value.Ref /= null then
+            Result.Reserve_Capacity (Ada.Containers.Count_Type (Value.Length));
+            for B of Value.Ref.Data loop
+               Result.Append (B);
+            end loop;
+         end if;
+      end return;
    end To_Vector;
 
    function Length (Value : Bytes) return Natural is
-     (if Value.Ref = null then 0 else Natural (Value.Ref.Data.Length));
+     (if Value.Ref = null then 0 else Value.Ref.Size);
+
+   function Same_Storage (Left, Right : Bytes) return Boolean is (Left.Ref = Right.Ref);
 
    function Serial (Value : Bytes) return Natural is
      (if Value.Ref = null then 0 else Value.Ref.Serial);
 
    function Element (Value : Bytes; Index : Positive) return Interfaces.Unsigned_8 is
-     (Value.Ref.Data.Element (Index));
+     (Value.Ref.Data (Index));
 
    overriding function "=" (Left, Right : Bytes) return Boolean is
-      use type Byte_Vectors.Vector;
    begin
       if Left.Ref = Right.Ref then
          return True;

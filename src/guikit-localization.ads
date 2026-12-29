@@ -3,44 +3,53 @@ with Ada.Strings.Unbounded;
 with Humanize.Contexts;
 with Messages.Runtime;
 
---  An application's user-visible text from its message catalogues, in the
---  locale the process speaks (Guikit.Locales), with humanize's phrases in the
---  same runtime so sizes, times and counts read in CLDR's wording.
---
---  The application names its catalogues once (Configure): a base catalogue,
---  holding at least the default English messages, and optionally a folder of
---  locale shards, <Prefix>-<locale>.catalog, each loaded the first time its
---  locale is used, together with its parents (sr-Latn-RS, then sr-Latn, then
---  sr). An application with one catalogue and no shards configures the base
---  alone. A regional message wins over its language's, the language's over
---  the default English one, and a key no catalogue holds is shown as the key.
---  Which catalogue holds the key decides, never what the text says: a
---  regional value equal to the English one is still the region's own.
---
---  The wording is the application's: guikit brings the rules, the catalogues
---  bring every text. Rendered texts are cached by locale and key, so asking
---  for a label on every frame is cheap. Main-thread only, like the rest of an
---  interface: a task must not call Text.
 package Guikit.Localization is
+   --  An application's user-visible text from its message catalogues, in the
+   --  locale the process speaks (Guikit.Locales), with humanize's phrases in the
+   --  same runtime so sizes, times and counts read in CLDR's wording.
+   --
+   --  The application names its catalogues once (Configure): a base catalogue,
+   --  holding at least the default English messages, and optionally a folder of
+   --  locale shards, <Prefix>-<locale>.catalog, each loaded the first time its
+   --  locale is used, together with its parents (sr-Latn-RS, then sr-Latn, then
+   --  sr). An application with one catalogue and no shards configures the base
+   --  alone. A regional message wins over its language's, the language's over
+   --  the default English one, and a key no catalogue holds is shown as the key.
+   --  Which catalogue holds the key decides, never what the text says: a
+   --  regional value equal to the English one is still the region's own.
+   --
+   --  The wording is the application's: guikit brings the rules, the catalogues
+   --  bring every text. Rendered texts are cached by locale and key, so asking
+   --  for a label on every frame is cheap. Main-thread only, like the rest of an
+   --  interface: a task must not call Text.
 
    --  A named value a message pattern fills in: {Name} in the pattern.
+   --
+   --  @field Name Placeholder name without braces.
+   --  @field Value Substitution text.
    type Argument is record
       Name  : Ada.Strings.Unbounded.Unbounded_String;
       Value : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
+   --  Named substitutions for one translated message.
    type Argument_List is array (Positive range <>) of Argument;
 
+   --  Bind a message placeholder to its replacement text.
+   --
    --  @param Name The placeholder's name.
    --  @param Value Its value.
    --  @return The argument filling {Name} with Value.
    function Argument_Of (Name : String; Value : String) return Argument is
      ((Ada.Strings.Unbounded.To_Unbounded_String (Name), Ada.Strings.Unbounded.To_Unbounded_String (Value)));
 
+   --  Empty substitution list for messages without placeholders.
    No_Arguments : constant Argument_List (1 .. 0) := [others => <>];
 
    --  Where a skipped catalogue is reported: an application's own
    --  diagnostics log. Null reports nothing.
+   --
+   --  @param Message Diagnostic describing the skipped catalogue.
    type Trace_Procedure is access procedure (Message : String);
 
    --  Name the application's catalogues. Call before the first Text (an

@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Display_Text is
+   --  Regression tests for display text.
 
    --  Tests for Guikit.Display_Text: sizes, grouped numbers, digits, dates
    --  and relative times in English, German and Arabic, and the local

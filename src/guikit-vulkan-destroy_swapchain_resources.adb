@@ -45,6 +45,7 @@ is
             p_Allocator     => System.Null_Address);
          Renderer.Descriptor_Pool := System.Null_Address;
          Renderer.Descriptor_Set := System.Null_Address;
+         Renderer.Dynamic_Set := System.Null_Address;
       end if;
       Destroy_Descriptor_Set_Layout (Renderer.Device, Renderer.Descriptor_Set_Layout);
    end Destroy_Pipeline_And_Descriptors;
@@ -94,6 +95,7 @@ is
       Renderer.Descriptor_Set_Layout := System.Null_Address;
       Renderer.Descriptor_Pool := System.Null_Address;
       Renderer.Descriptor_Set := System.Null_Address;
+      Renderer.Dynamic_Set := System.Null_Address;
       Renderer.Vertex_Buffer := System.Null_Address;
       Renderer.Vertex_Memory := System.Null_Address;
       Renderer.Uploaded_Vertices_Valid := False;

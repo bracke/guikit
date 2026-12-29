@@ -1,0 +1,36 @@
+with "a11ykit.gpr";
+with "df_vulkan.gpr";
+with "hostkit.gpr";
+with "humanize.gpr";
+with "i18n.gpr";
+with "messages.gpr";
+with "opengl-glfw.gpr";
+with "opengl.gpr";
+with "textrender.gpr";
+with "aunit.gpr";
+
+--  Resolve imported types while limiting documentation to this repository.
+project Guikit_Docs is
+   for Source_Dirs use ("../src/**", "../tests/tests/src/**", "../examples/**", "src/**");
+   for Object_Dir use "../obj";
+
+   --  Only specifications belong to this reference. Ignore executable
+   --  bodies and the alternative platform implementations of a unit.
+   package Naming is
+      for Body_Suffix ("Ada") use ".unused";
+   end Naming;
+
+   package Documentation is
+      for Excluded_Project_Files use
+        (AUnit'Project_Dir & "aunit.gpr",
+         A11ykit'Project_Dir & "a11ykit.gpr",
+         Df_Vulkan'Project_Dir & "df_vulkan.gpr",
+         Hostkit'Project_Dir & "hostkit.gpr",
+         Humanize'Project_Dir & "humanize.gpr",
+         I18n'Project_Dir & "i18n.gpr",
+         Messages'Project_Dir & "messages.gpr",
+         OpenGL.Glfw'Project_Dir & "opengl-glfw.gpr",
+         OpenGL'Project_Dir & "opengl.gpr",
+         Textrender'Project_Dir & "textrender.gpr");
+   end Documentation;
+end Guikit_Docs;

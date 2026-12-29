@@ -1,8 +1,8 @@
 with Guikit.Input;
 
---  GLFW's keys and modifiers as guikit's own input types, so an application
---  dispatches on Guikit.Input and keeps no GLFW table of its own.
 package Glfw.Input.Keys.Codes is
+   --  GLFW's keys and modifiers as guikit's own input types, so an application
+   --  dispatches on Guikit.Input and keeps no GLFW table of its own.
 
    --  The key code a GLFW key stands for. The '+' family (=, ] and numpad +)
    --  is Key_Equal and the '-' family (-, / and numpad -) Key_Minus, so

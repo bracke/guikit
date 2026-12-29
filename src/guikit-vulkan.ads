@@ -11,10 +11,36 @@ with Guikit.Draw;
 with Guikit.Frame_Analysis;
 with Guikit.Shared_Bytes;
 
---  Vulkan renderer lifecycle backed by df_vulkan.
 package Guikit.Vulkan is
+   --  Vulkan renderer lifecycle backed by df_vulkan.
+
    use type Interfaces.Unsigned_8;
 
+   --  Outcome of the most recent renderer setup or presentation step.
+   --
+   --  @enum Vulkan_Not_Initialized No initialization attempted.
+   --  @enum Vulkan_Ready Core device resources initialized.
+   --  @enum Vulkan_Instance_Create_Failed Could not create the instance.
+   --  @enum Vulkan_Device_Create_Failed Could not create the logical device.
+   --  @enum Vulkan_Surface_Unsupported Surface cannot be used for presentation.
+   --  @enum Vulkan_Surface_Create_Failed Could not create the window surface.
+   --  @enum Vulkan_Surface_Ready Window surface initialized.
+   --  @enum Vulkan_Swapchain_Ready Presentation images available.
+   --  @enum Vulkan_Swapchain_Recreate_Needed Presentation images must be rebuilt.
+   --  @enum Vulkan_Swapchain_Create_Failed Could not allocate the swapchain.
+   --  @enum Vulkan_Swapchain_Image_Query_Failed Could not enumerate swapchain images.
+   --  @enum Vulkan_Render_Target_Create_Failed Could not prepare render targets.
+   --  @enum Vulkan_Command_Create_Failed Could not allocate command resources.
+   --  @enum Vulkan_Command_Record_Failed Could not record drawing commands.
+   --  @enum Vulkan_Pipeline_Create_Failed Could not construct the graphics pipeline.
+   --  @enum Vulkan_Vertex_Buffer_Create_Failed Could not allocate vertex storage.
+   --  @enum Vulkan_Atlas_Texture_Create_Failed Could not create the atlas texture.
+   --  @enum Vulkan_Descriptor_Create_Failed Could not prepare texture bindings.
+   --  @enum Vulkan_Sync_Create_Failed Could not create synchronization objects.
+   --  @enum Vulkan_Submit_Failed Queue submission failed.
+   --  @enum Vulkan_Presented Frame presented successfully.
+   --  @enum Vulkan_Present_Skipped Frame deferred without presentation.
+   --  @enum Vulkan_Present_Failed Presentation failed.
    type Vulkan_Status is
      (Vulkan_Not_Initialized,
       Vulkan_Ready,
@@ -40,18 +66,39 @@ package Guikit.Vulkan is
       Vulkan_Present_Skipped,
       Vulkan_Present_Failed);
 
+   --  Resources and frame state owned by one Vulkan rendering context.
    type Vulkan_Renderer is private;
 
+   --  Image sampled by a vertex during fragment shading.
+   --
+   --  @enum Texture_None Solid colour without sampling.
+   --  @enum Texture_Text_Atlas Glyph coverage texture.
+   --  @enum Texture_Icon_Atlas Icon and bitmap texture.
+   --  @enum Texture_Dynamic Independently updated image.
    type Texture_Source is
      (Texture_None,
       Texture_Text_Atlas,
-      Texture_Icon_Atlas);
+      Texture_Icon_Atlas, Texture_Dynamic);
 
+   --  Pixel storage used for an uploaded atlas.
+   --
+   --  @enum Atlas_Texture_None No atlas texture.
+   --  @enum Atlas_Texture_R8 Single eight-bit channel.
+   --  @enum Atlas_Texture_RGBA8 Four eight-bit colour and alpha channels.
    type Atlas_Texture_Format is
      (Atlas_Texture_None,
       Atlas_Texture_R8,
       Atlas_Texture_RGBA8);
 
+   --  Position, texture coordinates and colour of one triangle corner.
+   --
+   --  @field X Horizontal rendering coordinate.
+   --  @field Y Vertical rendering coordinate.
+   --  @field U Horizontal texture coordinate.
+   --  @field V Vertical texture coordinate.
+   --  @field Color Palette role used for shading.
+   --  @field Textured Whether to sample a texture.
+   --  @field Texture Sampler selected for this vertex.
    type Vertex is record
       X       : Float := 0.0;
       Y       : Float := 0.0;
@@ -62,6 +109,7 @@ package Guikit.Vulkan is
       Texture : Texture_Source := Texture_None;
    end record;
 
+   --  Triangle vertices in submission order.
    package Vertex_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Vertex);
@@ -69,9 +117,49 @@ package Guikit.Vulkan is
    --  An image frame is all or nothing. Image_Ready means all visible
    --  images fit without resampling the source texture. On either failure
    --  no partial batch is returned and Present refuses the frame.
+   --
+   --  @enum No_Images No visible image quads.
+   --  @enum Image_Ready All visible sources fit the atlas.
+   --  @enum Invalid_Image Image geometry or data is invalid.
+   --  @enum Image_Budget_Exceeded Visible sources exceed atlas capacity.
    type Image_Status is (No_Images, Image_Ready, Invalid_Image, Image_Budget_Exceeded);
 
+   --  Empty placement that omits the independently updated image.
+   No_Dynamic_Image : constant Guikit.Draw.Image_Quad :=
+     (Guikit.Shared_Bytes.Empty, 1, 1, (others => <>), (others => <>));
+
+   --  Geometry, texture sources and draw ranges prepared for one frame.
+   --
+   --  @field Dynamic_First First dynamic image vertex, one based or zero if absent.
+   --  @field Images Outcome of image validation and packing.
+   --  @field Vertices Triangle data in drawing order.
+   --  @field Palette_Theme Theme used to resolve colour roles.
+   --  @field Rectangle_Vertex_Count Vertices emitted for filled rectangles.
+   --  @field Triangle_Vertex_Count Vertices emitted for triangles.
+   --  @field Icon_Vertex_Count Vertices emitted for icons.
+   --  @field Icon_Quad_Count Number of icon quads.
+   --  @field Glyph_Vertex_Count Vertices emitted for text.
+   --  @field Overlay_Vertex_Count Vertices emitted for overlay drawing.
+   --  @field Width Target width in pixels.
+   --  @field Height Target height in pixels.
+   --  @field Atlas_Width Glyph texture width in pixels.
+   --  @field Atlas_Height Glyph texture height in pixels.
+   --  @field Atlas_Pixels Address of the text atlas data.
+   --  @field Atlas_Bytes Text atlas payload size in bytes.
+   --  @field Atlas_Dirty Whether the text atlas changed.
+   --  @field Text_Atlas_Used Whether glyphs sample the text atlas.
+   --  @field Texture_Count Number of textures referenced.
+   --  @field Uses_Separate_Text_And_Icon_Textures Whether both text and icon textures are referenced.
+   --  @field Icon_Texture_Format Channel layout of the icon texture.
+   --  @field Icon_Atlas_Width Icon texture width in pixels.
+   --  @field Icon_Atlas_Height Icon texture height in pixels.
+   --  @field Icon_Atlas_Channels Components per icon texel.
+   --  @field Icon_Atlas_Bytes Icon texture payload size in bytes.
+   --  @field Icon_Atlas_Dirty Whether the icon texture changed.
    type Submission_Batch is record
+      --  One retained RGBA image with a dedicated device texture, drawn before the ordinary atlas tiles.
+      Dynamic                : Guikit.Draw.Image_Quad := No_Dynamic_Image;
+      Dynamic_First          : Natural := 0;
       Images                 : Image_Status := No_Images;
       Vertices               : Vertex_Vectors.Vector;
       Palette_Theme          : Guikit.Draw.Theme_Kind := Guikit.Draw.Theme_Dark;
@@ -115,6 +203,41 @@ package Guikit.Vulkan is
      (Batch : Submission_Batch)
       return Atlas_Texture_Format;
 
+   --  Snapshot of renderer resources, presentation counters and framebuffer checks.
+   --
+   --  @field Device_Ready Logical device available.
+   --  @field Surface_Ready Presentation surface available.
+   --  @field Swapchain_Ready Swapchain available.
+   --  @field Swapchain_Recreate Swapchain replacement requested.
+   --  @field Render_Targets_Ready Frame render targets available.
+   --  @field Commands_Ready Command resources available.
+   --  @field Sync_Ready Synchronization objects available.
+   --  @field Pipeline_Ready Graphics pipeline available.
+   --  @field Descriptor_Ready Texture descriptors available.
+   --  @field Texture_Binding_Count Number of sampler bindings.
+   --  @field Vertex_Buffer_Ready GPU vertex storage available.
+   --  @field Atlas_Texture_Ready Glyph texture available.
+   --  @field Icon_Atlas_Texture_Ready Icon texture available.
+   --  @field Presented_Frames Frames successfully displayed.
+   --  @field Skipped_Frames Frames deferred.
+   --  @field Failed_Frames Frames ending in error.
+   --  @field Last_Vertex_Count Vertices in the last frame.
+   --  @field Last_Texture_Count Textures in the last frame.
+   --  @field Last_Used_Mixed_Textures Whether the last frame combined text and icon sampling.
+   --  @field Framebuffer_Readback_Enabled Whether capture is requested.
+   --  @field Framebuffer_Readback_Ready Whether captured pixels can be queried.
+   --  @field Last_Framebuffer_Hash Digest of the last capture.
+   --  @field Last_Framebuffer_Bytes Byte count of the last capture.
+   --  @field Last_Framebuffer_Frame Frame number of the last capture.
+   --  @field Framebuffer_Analysis Statistics from the captured pixels.
+   --  @field Framebuffer_Passed Whether captured pixels passed the structural checks.
+   --  @field Frame_Width Current framebuffer width in pixels.
+   --  @field Frame_Height Current framebuffer height in pixels.
+   --  @field Pending_Frame_Width Requested replacement width in pixels.
+   --  @field Pending_Frame_Height Requested replacement height in pixels.
+   --  @field Last_Status Most recent renderer outcome.
+   --  @field Last_Vk_Result Most recent Vulkan result code.
+   --  @field Physical_Device_Count Number of enumerated GPUs.
    type Renderer_Diagnostics is record
       Device_Ready          : Boolean := False;
       Surface_Ready         : Boolean := False;
@@ -241,7 +364,7 @@ package Guikit.Vulkan is
      (Renderer : Vulkan_Renderer)
       return Interfaces.Unsigned_32;
 
-   --  Successful icon and image atlas transfers staged since initialization.
+   --  Successful uploads staged for the icon atlas and dynamic image since initialization.
    --  Reusing a resident texture does not increase this count.
    --  @param Renderer Renderer to inspect.
    --  @return Number of transfers, saturating at Natural'Last.
@@ -363,11 +486,15 @@ package Guikit.Vulkan is
    --  @param Layout Frame layout geometry used to normalize coordinates.
    --  @param Theme Palette theme recorded on the batch for downstream color.
    --  @param Text Text render result containing glyph commands.
-   --  @param Images Quads behind chrome icons and text, above body rectangles.
+   --  @param Images Quads drawn above the dynamic image and below ordinary icons and text.
    --    Each source is at most 2048 pixels per side. Visible sources share
-   --    a 32 MiB RGBA atlas and equally bounded staging with icons. Inspect
-   --    the returned Images status before accepting an image frame.
-   --  @return Submission batch containing quad vertices.
+   --    a 32 MiB RGBA atlas and equally bounded staging with icons.
+   --  @param Dynamic One straight RGBA8 quad drawn above the body triangles and rectangles.
+   --    The source is limited to 8192 pixels per side and 32 MiB. Keep the same pixel storage
+   --    and dimensions to reuse a resident texture. Omit the quad on a later frame to release
+   --    its texture and staging buffer after the previous submission finishes.
+   --  @return Submission batch containing quad vertices. Images reports the outcome for both
+   --    image arguments. Invalid_Image and Image_Budget_Exceeded return an empty batch.
    function Build_Submission
      (Rectangles         : Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Triangles          : Guikit.Draw.Triangle_Command_Vectors.Vector;
@@ -376,7 +503,8 @@ package Guikit.Vulkan is
       Layout             : Guikit.Draw.Layout_Metrics;
       Theme              : Guikit.Draw.Theme_Kind;
       Text               : Guikit.Draw.Text_Render_Result;
-      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
+      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector;
+      Dynamic            : Guikit.Draw.Image_Quad := No_Dynamic_Image)
       return Submission_Batch;
 
    --  Enable or disable framebuffer readback diagnostics.
@@ -456,6 +584,8 @@ package Guikit.Vulkan is
    --  highest byte; 0 when there is no read-back or the pixel is outside it.
    function Readback_Pixel (Renderer : Vulkan_Renderer; X, Y : Natural) return Interfaces.Unsigned_32;
 
+   --  Query the multisampling level of the colour target.
+   --
    --  @param Renderer Renderer state to inspect.
    --  @return Samples per pixel the colour target is drawn with: 1 without
    --  multisampling.
@@ -510,18 +640,28 @@ package Guikit.Vulkan is
       return Vulkan_Status;
 
 private
+
+   --  Maximum number of presentation images tracked per renderer.
    Max_Swapchain_Images : constant Positive := 8;
 
+   --  Presentation handles indexed by swapchain slot.
    type Swapchain_Image_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Image_T;
-   type Image_View_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Image_View_T;
-   type Framebuffer_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Framebuffer_T;
-   type Command_Buffer_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Command_Buffer_T;
-   type Semaphore_Handle_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Semaphore_T;
-   --  One render-finished semaphore per swapchain image; see Present for why.
 
-   type Retained_Frame_Access is access Guikit.Frame_Analysis.Byte_Array;
+   --  Colour views paired with swapchain images.
+   type Image_View_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Image_View_T;
+
+   --  Render destinations indexed by acquired image.
+   type Framebuffer_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Framebuffer_T;
+
+   --  Recorded drawing commands for each presentation image.
+   type Command_Buffer_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Command_Buffer_T;
+
+   --  Each swapchain image has its own render-finished semaphore. See Present for the reuse rules.
+   type Semaphore_Handle_Array is array (Positive range 1 .. Max_Swapchain_Images) of Vk.Semaphore_T;
+
    --  Heap copy of the last read-back framebuffer, retained so layout-derived
    --  region checks can index it after the mapped Vulkan memory is unmapped.
+   type Retained_Frame_Access is access Guikit.Frame_Analysis.Byte_Array;
 
    --  What the atlas's descriptor binding names: nothing yet (Unwritten),
    --  the texture's own live view (Current), the text atlas's live view
@@ -530,10 +670,25 @@ private
    --  which the descriptor set must not be bound with. Whenever the text
    --  binding is Current the icon binding is Current or Fallback, so both
    --  bindings name a live view and the set may be bound.
+   --
+   --  @enum Binding_Unwritten Descriptor has not been written.
+   --  @enum Binding_Current Descriptor names its own live texture.
+   --  @enum Binding_Fallback Icon binding temporarily uses the glyph texture.
+   --  @enum Binding_Stale Referenced view was destroyed and must be replaced.
    type Atlas_Binding_State is (Binding_Unwritten, Binding_Current, Binding_Fallback, Binding_Stale);
 
-   --  A texture the shaders sample -- the text atlas or the icon atlas --
-   --  and the host-visible staging buffer its pixels are copied through.
+   --  A sampled texture and the host-visible staging buffer used to upload it.
+   --
+   --  @field Image Device image sampled by the shader.
+   --  @field Memory Device allocation backing the image.
+   --  @field View View referenced by the descriptor.
+   --  @field Sampler Texture sampling parameters.
+   --  @field Staging_Buffer Host-visible upload buffer.
+   --  @field Staging_Memory Allocation backing the upload buffer.
+   --  @field Height Live image height in pixels.
+   --  @field Format Channel layout of the live image.
+   --  @field Texture_Live Whether the image resources require destruction.
+   --  @field Staging_Live Whether staging resources require destruction.
    type Atlas_Texture is record
       Image            : Vk.Image_T := System.Null_Address;
       Memory           : Vk.Device_Memory_T := System.Null_Address;
@@ -558,12 +713,106 @@ private
       Binding          : Atlas_Binding_State := Binding_Unwritten;
    end record;
 
-   --  The two textures the shaders sample: the glyph atlas (descriptor
-   --  binding 0, one coverage byte per pixel) and the icon atlas (binding 1).
-   type Atlas_Kind is (Text_Atlas, Icon_Atlas);
+   --  Texture resources for glyphs, icons and the independent image.
+   --  The main descriptor set binds glyphs at slot 0 and icons at slot 1.
+   --  The dynamic image uses a separate descriptor set.
+   --
+   --  @enum Text_Atlas Single-channel glyph coverage.
+   --  @enum Icon_Atlas Packed icons and image tiles.
+   --  @enum Dynamic_Texture Image updated independently of both atlases.
+   type Atlas_Kind is (Text_Atlas, Icon_Atlas, Dynamic_Texture);
 
+   --  Device and upload resources indexed by texture purpose.
    type Atlas_Texture_Array is array (Atlas_Kind) of Atlas_Texture;
 
+   --  Per-window device resources, cached submissions and frame diagnostics.
+   --
+   --  @field Instance Vulkan instance owning the surface.
+   --  @field Physical_Device Adapter selected for rendering.
+   --  @field Device Logical device used for allocations.
+   --  @field Graphics_Queue Queue for drawing and presentation.
+   --  @field Surface Platform window surface.
+   --  @field Swapchain Presentation image chain.
+   --  @field Render_Pass Operations for drawing and resolving colour.
+   --  @field Color_MSAA_Image Multisampled colour attachment.
+   --  @field Color_MSAA_Memory Allocation for the multisampled attachment.
+   --  @field Color_MSAA_View View used to attach the multisampled image.
+   --  @field Color_MSAA_Live Whether the multisample resources are allocated.
+   --  @field Color_Sample_Count Samples per colour pixel.
+   --  @field Descriptor_Set_Layout Sampler interface expected by the shaders.
+   --  @field Descriptor_Pool Allocator for the texture descriptor sets.
+   --  @field Dynamic_Set Bindings for the independently updated image.
+   --  @field Dynamic_First First dynamic image vertex or zero.
+   --  @field Dynamic_Pixels Retained source for detecting image changes.
+   --  @field Descriptor_Set Bindings for the glyph and icon atlases.
+   --  @field Pipeline_Layout Descriptor and push constant interface.
+   --  @field Graphics_Pipeline Compiled drawing pipeline.
+   --  @field Command_Pool Allocator for per-image command buffers.
+   --  @field Vertex_Buffer GPU buffer containing the latest vertex stream.
+   --  @field Vertex_Memory Allocation backing the vertex buffer.
+   --  @field Uploaded_Theme Theme used to resolve uploaded vertex colours.
+   --  @field Uploaded_Vertices_Valid Whether the vertex cache matches device storage.
+   --  @field Icon_Atlas_Failed Whether the last icon upload failed.
+   --  @field Uploaded_Icon_Signature Tile identities and placements in the uploaded atlas.
+   --  @field Readback_Buffer Destination for framebuffer transfers.
+   --  @field Readback_Memory Host-readable allocation backing the capture buffer.
+   --  @field Image_Available Signal that a presentation image was acquired.
+   --  @field Render_Finished Per-image signals that rendering completed.
+   --  @field In_Flight Fence protecting resources used by the last submission.
+   --  @field Swapchain_Images Images owned by the swapchain.
+   --  @field Image_Views Colour views of the presentation images.
+   --  @field Framebuffers Render targets for the swapchain images.
+   --  @field Command_Buffers Recorded commands for each target.
+   --  @field Instance_Live Instance created successfully.
+   --  @field Device_Live Logical device created successfully.
+   --  @field Surface_Live Window surface is available.
+   --  @field Swapchain_Live Swapchain handle is valid.
+   --  @field Render_Targets_Live Framebuffer attachments are ready.
+   --  @field Descriptor_Live Texture descriptors are available.
+   --  @field Texture_Binding_Count Sampler binding count.
+   --  @field Pipeline_Live Drawing pipeline is ready.
+   --  @field Vertex_Buffer_Live Vertex storage is allocated.
+   --  @field Commands_Live Command resources are allocated.
+   --  @field Sync_Live Frame synchronization objects are ready.
+   --  @field Swapchain_Configured Presentation parameters have been applied.
+   --  @field Swapchain_Pending A swapchain update is pending.
+   --  @field Init_Attempted Initialization has been requested.
+   --  @field Surface_Attempted Surface creation has been requested.
+   --  @field Frame_Width_Value Active framebuffer width in pixels.
+   --  @field Frame_Height_Value Active framebuffer height in pixels.
+   --  @field Queue_Family_Index Selected device queue family.
+   --  @field Swapchain_Image_Count Number of acquired swapchain image handles.
+   --  @field Render_Target_Count Number of allocated render targets.
+   --  @field Command_Buffer_Count Number of allocated command buffers.
+   --  @field Current_Image_Index Index returned by image acquisition.
+   --  @field Vertex_Buffer_Capacity Number of vertices the allocation can hold.
+   --  @field Readback_Capacity Capture buffer capacity in bytes.
+   --  @field Readback_Bytes Bytes occupied by the captured frame.
+   --  @field Readback_Enabled Whether frames should be captured.
+   --  @field Readback_Pending Whether a capture awaits fence completion.
+   --  @field Readback_Ready Whether retained pixels can be queried.
+   --  @field Last_Readback_Hash Digest of the last completed capture.
+   --  @field Submitted_Frames Number of frames sent to the queue.
+   --  @field Readback_Pending_Frame Submission number awaiting capture completion.
+   --  @field Last_Readback_Frame Submission number of the retained capture.
+   --  @field Last_Frame_Metrics Structural measurements of the last capture.
+   --  @field Last_Frame_Passed Whether the captured frame passed analysis.
+   --  @field Readback_Copy Host copy kept after the device memory is unmapped.
+   --  @field Readback_Copy_Length Retained payload length in bytes.
+   --  @field Readback_Copy_Width Width of the retained frame in pixels.
+   --  @field Readback_Copy_Height Height of the retained frame in pixels.
+   --  @field Pending_Width_Value Requested framebuffer width in pixels.
+   --  @field Pending_Height_Value Requested framebuffer height in pixels.
+   --  @field Presented_Frames Successful presentations.
+   --  @field Skipped_Frames Frames deferred without presentation.
+   --  @field Failed_Frames Frames ending in error.
+   --  @field Last_Vertex_Count Number of vertices in the last batch.
+   --  @field Last_Texture_Count Number of textures in the last batch.
+   --  @field Last_Used_Mixed_Textures Whether glyphs and icons used separate textures.
+   --  @field Last_Status Most recent renderer outcome.
+   --  @field Last_Vk_Result Last Vulkan result code.
+   --  @field Last_Physical_Devices Number of adapters found during enumeration.
+   --  @field Chosen_Device_Name Display name of the selected adapter.
    type Vulkan_Renderer is record
       Instance              : Vk.Instance_T := System.Null_Address;
       Physical_Device       : Vk.Physical_Device_T := System.Null_Address;
@@ -583,6 +832,9 @@ private
       Color_Sample_Count    : Vk.Sample_Count_Flag_Bits_T := Vk.SAMPLE_COUNT_1_BIT;
       Descriptor_Set_Layout : Vk.Descriptor_Set_Layout_T := System.Null_Address;
       Descriptor_Pool       : Vk.Descriptor_Pool_T := System.Null_Address;
+      Dynamic_Set           : Vk.Descriptor_Set_T := System.Null_Address;
+      Dynamic_First         : Natural := 0;
+      Dynamic_Pixels        : Guikit.Shared_Bytes.Bytes;
       Descriptor_Set        : Vk.Descriptor_Set_T := System.Null_Address;
       Pipeline_Layout       : Vk.Pipeline_Layout_T := System.Null_Address;
       Graphics_Pipeline     : Vk.Pipeline_T := System.Null_Address;
@@ -606,7 +858,7 @@ private
       --  textures hold, cleared when a present fails.
       Uploaded_Atlas_Version  : Natural := 0;
       Uploaded_Icon_Signature : Ada.Strings.Unbounded.Unbounded_String;
-      --  The glyph atlas and the icon atlas.
+      --  The glyph atlas, icon atlas and dynamic image texture.
       Atlases               : Atlas_Texture_Array;
       Readback_Buffer      : Vk.Buffer_T := System.Null_Address;
       Readback_Memory      : Vk.Device_Memory_T := System.Null_Address;

@@ -1,8 +1,9 @@
---  Arabic joining (ArabicShaping.txt): each letter takes the presentation
---  form its neighbours call for, and lam followed by alef becomes one
---  ligature, as far as the font can draw those forms.
 private package Guikit.Bidi.Shaping is
+   --  Arabic joining (ArabicShaping.txt): each letter takes the presentation
+   --  form its neighbours call for, and lam followed by alef becomes one
+   --  ligature, as far as the font can draw those forms.
 
+   --  One shaping decision per input code point.
    type Flag_Array is array (Positive range <>) of Boolean;
 
    --  Shape the letters of one paragraph.

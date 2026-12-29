@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Segmented is
+   --  Regression tests for segmented.
 
    --  Tests for the stateless Guikit.Segmented control.
    --

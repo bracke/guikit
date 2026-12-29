@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Text is
+   --  Regression tests for text.
 
    --  Build the test suite for this section.
    --

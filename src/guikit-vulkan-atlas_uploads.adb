@@ -2,7 +2,7 @@ separate (Guikit.Vulkan)
 package body Atlas_Uploads is
 
    --  The descriptor binding each atlas is sampled through.
-   Binding : constant array (Atlas_Kind) of Interfaces.Unsigned_32 := [Text_Atlas => 0, Icon_Atlas => 1];
+   Binding : constant array (Atlas_Kind) of Interfaces.Unsigned_32 := [Text_Atlas => 0, others => 1];
 
    --  Point descriptor binding Target at the view and sampler of atlas
    --  Source's texture.
@@ -14,7 +14,8 @@ package body Atlas_Uploads is
       Write : aliased Vk.Write_Descriptor_Set_T :=
         (s_Type                => Vk.STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
          p_Next                => System.Null_Address,
-         dst_Set               => Renderer.Descriptor_Set,
+         dst_Set               =>
+           (if Source = Dynamic_Texture then Renderer.Dynamic_Set else Renderer.Descriptor_Set),
          dst_Binding           => Binding (Target),
          dst_Array_Element     => 0,
          descriptor_Count      => 1,
@@ -56,6 +57,9 @@ package body Atlas_Uploads is
       Renderer.Atlases (Kind).Binding := Binding_Current;
       if Kind = Text_Atlas then
          Fall_Back_Icon_Binding (Renderer);
+      elsif Kind = Dynamic_Texture then
+         --  Both statically used shader bindings must be valid in this set.
+         Write_Binding (Renderer, Target => Text_Atlas, Source => Kind);
       end if;
    end Bind_Descriptor;
 
@@ -77,6 +81,9 @@ package body Atlas_Uploads is
             if Renderer.Atlases (Icon_Atlas).Binding = Binding_Fallback then
                Renderer.Atlases (Icon_Atlas).Binding := Binding_Stale;
             end if;
+         when Dynamic_Texture =>
+            Renderer.Dynamic_Pixels := Guikit.Shared_Bytes.Empty;
+            Renderer.Dynamic_First := 0;
          when Icon_Atlas =>
             Fall_Back_Icon_Binding (Renderer);
       end case;

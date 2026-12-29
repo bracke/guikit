@@ -4,20 +4,25 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Layout;
 
---  A read-only preview of a text file in a box: its lines wrapped to the
---  box's width, scrolled by whole rows, and coloured as the source the
---  file's name says it is (Guikit.Code_Highlight). The caller keeps the
---  lines and the scroll offset; this wraps, measures and draws.
 package Guikit.Text_Preview is
+   --  A read-only preview of a text file in a box: its lines wrapped to the
+   --  box's width, scrolled by whole rows, and coloured as the source the
+   --  file's name says it is (Guikit.Code_Highlight). The caller keeps the
+   --  lines and the scroll offset; this wraps, measures and draws.
 
    --  One drawn row: its text, the line it is part of, and where in that
    --  line (a byte index) it starts.
+   --
+   --  @field Text Text displayed on this wrapped row.
+   --  @field Line One-based source line number.
+   --  @field First One-based starting byte in the source line.
    type Row is record
       Text  : Ada.Strings.Unbounded.Unbounded_String;
       Line  : Positive := 1;
       First : Positive := 1;
    end record;
 
+   --  Display rows in order from the top of the document.
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
 
    --  The width the rows are drawn in: the box less the room kept at its
@@ -61,12 +66,17 @@ package Guikit.Text_Preview is
 
    --  One place a search found: the line, and the bytes First .. Last of it
    --  (1 the line's first).
+   --
+   --  @field Line One-based source line number.
+   --  @field First One-based starting byte in the source line.
+   --  @field Last Inclusive final byte in the source line.
    type Match is record
       Line  : Positive := 1;
       First : Positive := 1;
       Last  : Natural := 0;
    end record;
 
+   --  Non-overlapping search results in document order.
    package Match_Vectors is new Ada.Containers.Vectors (Positive, Match);
 
    --  Every place Query is in the lines, whatever the case of either, top to
@@ -107,11 +117,16 @@ package Guikit.Text_Preview is
 
    --  A place between two characters of the text: before the byte Byte of a
    --  line, or after its last one when Byte is one past it.
+   --
+   --  @field Line One-based source line.
+   --  @field Byte One-based insertion byte, possibly one past the line.
    type Place is record
       Line : Positive := 1;
       Byte : Positive := 1;
    end record;
 
+   --  Compare insertion points in logical document order.
+   --
    --  @param Left A place.
    --  @param Right Another.
    --  @return True when Left comes first in the text.
@@ -120,6 +135,9 @@ package Guikit.Text_Preview is
 
    --  What is selected of the text: from From up to To, which is not before
    --  it. Nothing is when they are one place.
+   --
+   --  @field From First insertion point included.
+   --  @field To Exclusive end of the selected text.
    type Selection is record
       From : Place;
       To   : Place;

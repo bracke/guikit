@@ -1,50 +1,57 @@
 with Interfaces;
 
---  Structural analysis of a presented framebuffer.
---
---  This package is intentionally platform-agnostic: it depends on no GPU,
---  windowing, or Vulkan facilities and operates purely on an in-memory RGBA
---  byte buffer. It exists so the live GPU smoke test can turn a raw
---  framebuffer readback into an asserted structural verdict, and so that
---  verdict can be unit tested with synthetic in-memory buffers.
---
---  The metrics are deliberately design-independent: they survive palette,
---  margin, and layout tweaks yet still catch genuine display failures such as
---  a blank frame, a single flat color, or a whole region (toolbar, main area,
---  bottom bar) that failed to draw.
 package Guikit.Frame_Analysis is
+   --  Structural analysis of a presented framebuffer.
+   --
+   --  This package is intentionally platform-agnostic: it depends on no GPU,
+   --  windowing, or Vulkan facilities and operates purely on an in-memory RGBA
+   --  byte buffer. It exists so the live GPU smoke test can turn a raw
+   --  framebuffer readback into an asserted structural verdict, and so that
+   --  verdict can be unit tested with synthetic in-memory buffers.
+   --
+   --  The metrics are deliberately design-independent: they survive palette,
+   --  margin, and layout tweaks yet still catch genuine display failures such as
+   --  a blank frame, a single flat color, or a whole region (toolbar, main area,
+   --  bottom bar) that failed to draw.
 
+   --  Raw framebuffer bytes, one byte per colour component.
    type Byte_Array is array (Positive range <>) of Interfaces.Unsigned_8;
-   --  A raw framebuffer payload, one 8-bit component per element.
 
+   --  Channel layout of a framebuffer pixel.
+   --
+   --  @enum Pixel_Format_RGBA8 Four bytes per pixel in red, green, blue, alpha order.
    type Pixel_Format is (Pixel_Format_RGBA8);
-   --  Supported framebuffer pixel layouts. RGBA8 stores four 8-bit
-   --  components per pixel in red, green, blue, alpha order.
 
+   --  Number of horizontal strips inspected for toolbar, main area and bottom bar content.
    Band_Count : constant := 3;
-   --  Number of horizontal bands the frame is split into for per-region
-   --  content checks (top/toolbar, middle/main area, bottom/bottom-bar).
 
+   --  Strip number counted from the top of the frame.
    type Band_Index is range 1 .. Band_Count;
 
+   --  Content detection result for each horizontal strip.
    type Band_Content_Array is array (Band_Index) of Boolean;
 
+   --  Measurements used to detect blank frames and empty regions.
+   --
+   --  @field Analyzed True when the input was well formed and the measurements are valid.
+   --  @field Width Number of pixel columns.
+   --  @field Height Number of pixel rows.
+   --  @field Total_Pixels Number of pixels inspected.
+   --  @field Distinct_Colors Estimated number of quantized colours.
+   --  @field Background_Fraction Fraction of pixels sharing the most common quantized colour.
+   --  @field Ink_Pixels Number of pixels that contrast strongly with the background.
+   --  @field Ink_Fraction Share of contrasting pixels in the whole frame.
+   --  @field Band_Has_Content True for each nonuniform band or band containing contrasting pixels.
    type Frame_Metrics is record
       Analyzed            : Boolean := False;
-      --  True when the input buffer was well-formed and metrics are valid.
       Width               : Natural := 0;
       Height              : Natural := 0;
       Total_Pixels        : Natural := 0;
       Distinct_Colors     : Natural := 0;
-      --  Estimated count of distinct quantized colors present in the frame.
       Background_Fraction : Float := 1.0;
-      --  Fraction of pixels sharing the single most common quantized color.
       Ink_Pixels          : Natural := 0;
-      --  Count of pixels that differ strongly from the background color
-      --  (text, icons, borders and other drawn content).
       Ink_Fraction        : Float := 0.0;
       Band_Has_Content    : Band_Content_Array := [others => False];
-      --  Per-band flag: the band is non-uniform or holds non-background ink.
    end record;
 
    --  Analyze a raw framebuffer and return robust structural metrics.
@@ -89,12 +96,10 @@ package Guikit.Frame_Analysis is
    --  @return True when the frame passes the structural checks.
    function Passed (Metrics : Frame_Metrics) return Boolean;
 
+   --  Region_Has_Ink requires this share of contrasting pixels by default.
+   --  A low threshold tolerates changes in antialiasing and theme while
+   --  still rejecting a region filled entirely with the background.
    Default_Region_Ink_Fraction : constant Float := 0.01;
-   --  Lenient default ink-presence threshold for Region_Has_Ink: a region is
-   --  considered to hold drawn content when at least this fraction of its
-   --  pixels differ strongly from the frame background. Chosen low enough that
-   --  anti-aliasing and theme changes do not flake, yet strictly above zero so
-   --  a fully empty (background-only) region fails.
 
    --  Return the fraction of "ink" pixels inside a rectangular region.
    --

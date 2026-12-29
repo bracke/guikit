@@ -1,15 +1,17 @@
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 
---  Generic fuzzy search and ranking for a command-palette-style searchable list.
---
---  The caller builds a vector of Items -- each carrying an opaque Id plus the
---  searchable/displayable strings -- and calls Search with the query text.
---  Search returns the matching Items, scored and (for a non-empty query) ordered
---  by relevance; an empty query returns every Item in its original order. The
---  package is domain-free: it knows nothing about commands, localization, or any
---  application model. The caller maps Item.Id back to its own domain object.
 package Guikit.Palette is
+   --  Generic fuzzy search and ranking for a command-palette-style searchable list.
+   --
+   --  The caller builds a vector of Items -- each carrying an opaque Id plus the
+   --  searchable/displayable strings -- and calls Search with the query text.
+   --  Search returns the matching Items, scored and (for a non-empty query) ordered
+   --  by relevance; an empty query returns every Item in its original order. The
+   --  package is domain-free: it knows nothing about commands, localization, or any
+   --  application model. The caller maps Item.Id back to its own domain object.
+
+   --  Variable-length UTF-8 text retained by the control.
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
    --  One palette entry. Identifier, Label, Description and Shortcut are the
@@ -17,6 +19,14 @@ package Guikit.Palette is
    --  match ranks strongest, a Shortcut match weakest). Id is an opaque handle
    --  the caller uses to recover its own object; Enabled is carried through
    --  unchanged; Score is filled in by Search.
+   --
+   --  @field Id Opaque application handle.
+   --  @field Identifier Highest-priority search field.
+   --  @field Label Display caption.
+   --  @field Description Secondary searchable text.
+   --  @field Shortcut Searchable keyboard shortcut.
+   --  @field Enabled Selectability flag supplied by the caller.
+   --  @field Score Rank assigned by Search.
    type Item is record
       Id          : Natural := 0;
       Identifier  : UString;
@@ -27,6 +37,7 @@ package Guikit.Palette is
       Score       : Natural := 0;
    end record;
 
+   --  Searchable palette entries with their ranking information.
    package Item_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Item);
@@ -35,6 +46,9 @@ package Guikit.Palette is
    --  case folding (an application with locale data supplies one), or null
    --  for the toolkit's own, which folds ASCII and Latin-1 letters only.
    --  The function must keep the text UTF-8.
+   --
+   --  @param Text UTF-8 text to fold for comparison.
+   --  @return UTF-8 comparison key with case differences removed.
    type Fold_Function is access function (Text : String) return String;
 
    --  Filter and rank Items against a query.

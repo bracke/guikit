@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Utf8 is
+   --  Regression tests for UTF-8.
 
    --  Build the test suite for this section.
    --

@@ -9,6 +9,7 @@ with Guikit_Suite.Command_Palette;
 with Guikit_Suite.Settings_Panel;
 with Guikit_Suite.File_Icons;
 with Guikit_Suite.Segmented;
+with Guikit_Suite.Toggle_List;
 with Guikit_Suite.Dropdown;
 with Guikit_Suite.Item_Grid;
 with Guikit_Suite.Tree_Panel;
@@ -41,6 +42,7 @@ package body Guikit_Suite is
       Result.Add_Test (Guikit_Suite.Settings_Panel.Suite);
       Result.Add_Test (Guikit_Suite.File_Icons.Suite);
       Result.Add_Test (Guikit_Suite.Segmented.Suite);
+      Result.Add_Test (Guikit_Suite.Toggle_List.Suite);
       Result.Add_Test (Guikit_Suite.Dropdown.Suite);
       Result.Add_Test (Guikit_Suite.Item_Grid.Suite);
       Result.Add_Test (Guikit_Suite.Tree_Panel.Suite);

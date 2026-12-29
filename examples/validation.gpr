@@ -1,0 +1,4 @@
+project Validation extends "toggle_list_demo.gpr" is
+   for Main use ("render_checks.adb", "guikit_benchmark.adb");
+   for Object_Dir use "../obj/validation";
+end Validation;

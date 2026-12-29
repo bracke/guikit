@@ -1,13 +1,14 @@
 with Ada.Containers.Indefinite_Vectors;
 
---  Files the desktop asks the app to open while it runs or as it starts. On
---  macOS Finder sends them as an open-document event, for a file opened with
---  the app, dropped on its Dock icon, or the one that launched it; GLFW does
---  not pass that event on, so Install adds the handler to GLFW's application
---  delegate and the paths wait here. Elsewhere a file to open is a
---  command-line argument and nothing arrives here.
 package Glfw.Open_Requests is
+   --  Files the desktop asks the app to open while it runs or as it starts. On
+   --  macOS Finder sends them as an open-document event, for a file opened with
+   --  the app, dropped on its Dock icon, or the one that launched it; GLFW does
+   --  not pass that event on, so Install adds the handler to GLFW's application
+   --  delegate and the paths wait here. Elsewhere a file to open is a
+   --  command-line argument and nothing arrives here.
 
+   --  Ordered paths in the sequence supplied by the host.
    package Path_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, String);
 
    --  Requests past this many, not yet taken, are dropped.

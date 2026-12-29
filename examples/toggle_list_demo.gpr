@@ -1,0 +1,18 @@
+with "../guikit.gpr";
+with "../config/guikit_config.gpr";
+project Toggle_List_Demo is
+   for Main use ("toggle_list_demo.adb");
+   for Object_Dir use "../obj/toggle_list_demo";
+   for Create_Missing_Dirs use "True";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatyM120");
+   end Compiler;
+   package Linker is
+      case Guikit_Config.Alire_Host_OS is
+         when "windows" =>
+            for Default_Switches ("Ada") use ("-lvulkan-1");
+         when others =>
+            for Default_Switches ("Ada") use ("-lvulkan");
+      end case;
+   end Linker;
+end Toggle_List_Demo;

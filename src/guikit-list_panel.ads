@@ -3,14 +3,27 @@ with Ada.Strings.Unbounded;
 
 with Guikit.Draw;
 
---  A reusable floating list panel: chrome, title, empty state, and simple
---  label/detail rows. The caller supplies the row data and owns the behavior;
---  this package only paints the common panel/list geometry and accessibility
---  structure.
 package Guikit.List_Panel is
+   --  A reusable floating list panel: chrome, title, empty state, and simple
+   --  label/detail rows. The caller supplies the row data and owns the behavior;
+   --  this package only paints the common panel/list geometry and accessibility
+   --  structure.
 
+   --  Variable-length UTF-8 text retained by the control.
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
+   --  Text, state and optional colour overrides for one list entry.
+   --
+   --  @field Label Main caption.
+   --  @field Detail Secondary explanatory text.
+   --  @field Shortcut Displayed key binding.
+   --  @field Selected Whether to highlight this entry.
+   --  @field Enabled Whether the entry accepts input.
+   --  @field Label_Color Foreground role for the caption.
+   --  @field Has_Background Whether to apply a custom fill.
+   --  @field Background_Color Custom fill role.
+   --  @field Accent_Color Emphasis colour role.
+   --  @field Shortcut_Color Foreground role for the key binding.
    type List_Panel_Row is record
       Label            : Guikit.Draw.UString;
       Detail           : Guikit.Draw.UString;
@@ -24,10 +37,17 @@ package Guikit.List_Panel is
       Shortcut_Color   : Guikit.Draw.Render_Color := Guikit.Draw.Muted_Text_Color;
    end record;
 
+   --  List entries in presentation order.
    package List_Panel_Row_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => List_Panel_Row);
 
+   --  List heading, empty state and row presentation.
+   --
+   --  @field Title Panel heading.
+   --  @field Empty_State Message when the list is empty.
+   --  @field Line_Height Text line height in pixels.
+   --  @field Show_Alternate_Rows Whether to stripe alternate rows.
    type List_Panel_Configuration is record
       Title               : Guikit.Draw.UString;
       Empty_State         : Guikit.Draw.UString;

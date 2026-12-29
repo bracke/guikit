@@ -15,7 +15,7 @@ begin
                Segs      : Guikit.Segmented.Segment_Vectors.Vector;
                --  The tabs' tooltips are not shown: dropped with this local.
                S_Tips    : Guikit.Draw.Tooltip_Command_Vectors.Vector;
-               CX, CW    : Natural;
+               Base : constant Natural := Accessibility.Last_Index;
                Local_Active : constant Natural :=
                  (if P.Active in First_Ord .. Last_Ord
                   then P.Active - First_Ord + 1
@@ -36,9 +36,12 @@ begin
                   Rectangles => Rectangles, Text => Text, Tooltips => S_Tips,
                   Accessibility => Accessibility);
                for Ord in First_Ord .. Last_Ord loop
-                  Guikit.Segmented.Cell_Bounds
-                    (Segs, Content_X, Content_W, LH, Ord - First_Ord + 1, CX, CW);
-                  Add_Hit (Hit_Tab, 0, Ord, CX, Row_Y, CW, Row_H);
+                  declare
+                     Tab : Guikit.Draw.Accessibility_Node renames Accessibility (Base + (Ord - First_Ord + 1));
+                  begin
+                     Tab.Role := Guikit.Draw.Role_Tab;
+                     Add_Hit (Hit_Tab, 0, Ord, Tab.X, Row_Y, Tab.Width, Row_H);
+                  end;
                end loop;
             end;
 

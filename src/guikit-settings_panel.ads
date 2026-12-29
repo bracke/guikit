@@ -5,23 +5,25 @@ with Guikit.Draw;
 with Guikit.Dropdown;
 with Guikit.Input;
 
---  A stateful, scrollable settings/preferences form built on top of the pure
---  guikit widget tier. The caller supplies a list of typed field descriptors
---  (each: a label, a kind, a current value, and -- where it makes sense -- the
---  set of allowed values); the component renders the matching widget per field
---  (toggle, segmented choice, dropdown, number stepper, text field, button row), owns the
---  focus/scroll/hit-testing, and reports a single change back to the caller when
---  the user edits a field or presses a button. The caller decides what a change
---  means (validate it, apply it to its own model, persist it) and re-supplies
---  the fields.
---
---  This is a higher, *stateful* tier than Guikit.Widgets -- the widgets stay
---  pure; this bundles them for the common "edit a set of typed settings" case,
---  the sibling of Guikit.Command_Palette.
 package Guikit.Settings_Panel is
+   --  A stateful, scrollable settings/preferences form built on top of the pure
+   --  guikit widget tier. The caller supplies a list of typed field descriptors
+   --  (each: a label, a kind, a current value, and -- where it makes sense -- the
+   --  set of allowed values); the component renders the matching widget per field
+   --  (toggle, segmented choice, dropdown, number stepper, text field, button row), owns the
+   --  focus/scroll/hit-testing, and reports a single change back to the caller when
+   --  the user edits a field or presses a button. The caller decides what a change
+   --  means (validate it, apply it to its own model, persist it) and re-supplies
+   --  the fields.
+   --
+   --  This is a higher, *stateful* tier than Guikit.Widgets -- the widgets stay
+   --  pure; this bundles them for the common "edit a set of typed settings" case,
+   --  the sibling of Guikit.Command_Palette.
 
+   --  Variable-length UTF-8 text retained by the control.
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
+   --  Reuse dropdown label storage for both option captions and their stored values.
    package UString_Vectors renames Guikit.Dropdown.Label_Vectors;
 
    --  The kind of a form row, which selects the widget and interaction.
@@ -40,6 +42,17 @@ package Guikit.Settings_Panel is
    --  Option_Values holds the tokens/ids and Option_Labels their display labels
    --  (parallel vectors). Number uses Min/Max. Help is shown under the row while
    --  it is focused.
+   --
+   --  @field Key Application key echoed on change.
+   --  @field Label Caption beside the control.
+   --  @field Kind Editor or action to display.
+   --  @field Value Stored text or selected option token.
+   --  @field Option_Values Choice tokens or action identifiers.
+   --  @field Option_Labels Captions parallel to Option_Values.
+   --  @field Min Inclusive lower bound for numbers.
+   --  @field Max Inclusive upper bound for numbers.
+   --  @field Enabled Whether the field accepts user interaction.
+   --  @field Help Guidance shown while focused.
    type Field is record
       Key           : UString;
       Label         : UString;
@@ -56,10 +69,14 @@ package Guikit.Settings_Panel is
       Display       : UString;
    end record;
 
+   --  Settings rows in form order, including section headings.
    package Field_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Field);
 
+   --  Presentation settings for the panel and its surrounding window.
+   --
+   --  @field Line_Height Height of one text line in pixels.
    type Configuration is record
       Line_Height     : Positive := 20;
       Title           : UString;             --  panel heading
@@ -77,6 +94,7 @@ package Guikit.Settings_Panel is
       Bare            : Boolean := False;
    end record;
 
+   --  Focus, active section, edits and pending changes for one settings form.
    type Panel is private;
 
    --  Replace the presentation configuration.
@@ -302,7 +320,17 @@ package Guikit.Settings_Panel is
    --  Value_Changed carries the field Key and its new Value; Button_Pressed
    --  carries the buttons-row Key and the pressed button's id in Value. Reading a
    --  change clears it.
+   --
+   --  @enum No_Change No pending event.
+   --  @enum Value_Changed A setting acquired a new value.
+   --  @enum Button_Pressed An action button was activated.
    type Change_Kind is (No_Change, Value_Changed, Button_Pressed);
+
+   --  Event returned to the application after a field interaction.
+   --
+   --  @field Kind Event discriminator.
+   --  @field Key Key of the affected field.
+   --  @field Value New setting text or the activated button identifier.
    type Change is record
       Kind  : Change_Kind := No_Change;
       Key   : UString;
@@ -373,6 +401,13 @@ private
       Hit_Dropdown,     --  open the list of a Dropdown (Field_Index)
       Hit_Tab);         --  switch to section Option (the section-switcher cells)
 
+   --  One clickable region of the most recently drawn form.
+   --
+   --  @field Kind Action associated with the region.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field W Hit width in pixels.
+   --  @field H Hit height in pixels.
    type Hit_Rect is record
       Kind        : Hit_Kind := Hit_Focus;
       Field_Index : Natural  := 0;   --  1-based index into Fields (0 for Hit_Close)
@@ -380,10 +415,22 @@ private
       X, Y, W, H  : Natural  := 0;
    end record;
 
+   --  Hit regions recorded by the last panel layout.
    package Hit_Rect_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Hit_Rect);
 
+   --  State retained across settings frames.
+   --
+   --  @field Config Panel presentation options.
+   --  @field Fields Current rows including section headers.
+   --  @field Caret_Field Field owning the stored caret offset.
+   --  @field Pending Change waiting for the application.
+   --  @field Listed Index of the open dropdown or zero.
+   --  @field Box_X Left edge of the dropdown anchor in pixels.
+   --  @field Box_Y Top of the anchor in pixels.
+   --  @field Box_W Anchor width in pixels.
+   --  @field Box_H Anchor height in pixels.
    type Panel is record
       Config        : Configuration;
       Fields        : Field_Vectors.Vector;

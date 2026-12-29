@@ -326,5 +326,7 @@ jobs:
         shell: bash
         working-directory: guikit
         run: |
+          alr --non-interactive install gnatdoc=25.2.0
+          export PATH="$HOME/.alire/bin:$PATH"
           (cd tools && alr --non-interactive build)
           tools/bin/check_all

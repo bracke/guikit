@@ -8,10 +8,10 @@ applications; the `launcher` app is its second consumer.
 ## What's inside
 
 - **`Guikit.Draw`** — the renderer-agnostic draw-command model (rectangles,
-  triangles, text, icons, borders, carets), colors/palette, `Layout_Metrics`,
+  triangles, text, icons, image quads, borders, carets), colors/palette, `Layout_Metrics`,
   text-render result types, and the accessibility-node model.
 - **`Guikit.Accessibility`** — screen-reader support: the frame's accessibility
-  nodes (which the widgets append themselves) as the tree a screen reader reads,
+  nodes from components and the application as the tree a screen reader reads,
   in the `a11y` crate's `A11y` vocabulary — roles and states (`Role_Of`,
   `States_Of`), nesting by geometry (`Tree_Of`), several windows combined into
   one application tree and a request routed back to its window (`Combine`,
@@ -63,6 +63,16 @@ applications; the `launcher` app is its second consumer.
   - *controls* — labelled button, toggle switch, number stepper, segmented selector;
   - *composites* — palette result row (background + selection accent + label,
     shortcut and description).
+- **`Guikit.Toggle_List`** — a compact horizontal row of independent checkboxes.
+  Keep a `List_State` initialized with `Create` (four unchecked boxes by default)
+  or `Create (Count => 6, On_Change => Changed'Access)`. The optional library-level
+  procedure `Changed (Values : Guikit.Toggle_List.Selection)` receives the full
+  selection once per change. Use `Set_On_Change (List, Changed'Access)` to
+  replace it or `Set_On_Change (List, null)` to detach it. Call `Build_Frame` each frame and forward each click
+  once to `Click`, which returns the one-based box index or zero for a miss.
+  Read the Boolean array with `Status` and replace it with `Set_Status`.
+  `Get_Checked` and `Set_Checked` work on one box. See the [interactive
+  demo](#toggle-list-demo) for labels, tooltips and keyboard navigation.
 - **`Guikit.Dropdown`** — a dropdown for a choice among many options: a box with the
   chosen one (`Draw_Box`) and a scrolling list over everything else (`Draw_List`) that
   opens where there is room, driven by keys, typed letters, wheel and pointer through a
@@ -138,23 +148,78 @@ applications; the `launcher` app is its second consumer.
   list of names sorts by, in every script and however accents are stored;
   beside **`Guikit.Unicode_Folding`**, which folds for matching.
 
-The packages carry no dependency on any host application: `Guikit.*` builds
-standalone (`alr build` → `libGuikit.a`). It depends only on the rendering crates
-(`df_vulkan`, `openglada_glfw`, `textrender`) and the localization crates
-(`hostkit`, `messages`, `i18n`, `humanize`), never on a consumer. The host owns
-all policy — it supplies
-the domain data, computes geometry, resolves state colours, brings its catalogue
-of words and fits label text, and registers its own hit regions and accessibility nodes; the
-widgets only emit rectangles and text into the command vectors it passes in
-(`in out`). That boundary keeps the toolkit reusable and lets the host layer it
-however it likes (e.g. overlay vs. base layer). The overlay can hold stacking
-levels (`Text_Render_Result.Overlay_Levels`), each drawn whole -- rectangles,
-icons, glyphs -- over the ones below it.
+## What the application owns
+
+GuiKit builds independently of its consumers. The application supplies data
+and localized labels, routes input, publishes the frame's accessibility tree
+and decides what to do when a user activates a control.
+
+With the drawing primitives in `Guikit.Widgets`, the caller supplies geometry
+and interaction state, handles hit testing and adds accessibility nodes.
+Higher-level components can handle those tasks themselves. For example,
+`Guikit.Toggle_List.Build_Frame` records click targets and appends a
+`Role_Check_Box` node for each visible box. Its `Selected` flag reflects
+the check state. Forward clicks to `Click` and publish the resulting nodes
+once per frame. `Guikit.Settings_Panel` also emits nodes for its controls,
+including `Role_Combo_Box` for dropdowns and `Role_Spin_Button` for numbers.
+
+For custom document views, use `Role_Document` with `Role_Static_Text`
+children in reading order. Give links and images meaningful names using
+`Role_Link` and `Role_Image`.
+
+## Toggle list demo
+
+From the repository root with a graphical session and Vulkan available, run
+
+```sh
+alr exec -- gprbuild -P examples/toggle_list_demo.gpr
+obj/toggle_list_demo/toggle_list_demo
+```
+
+Hover over a box or its label for a tooltip. Click either to toggle the box.
+Use the arrows, Home or End to move focus and Space to toggle. SMS is disabled.
+D disables or enables the whole row. Escape closes the demo. Pass `--smoke`
+to check that clicking a checkbox changes its rendered fill and exit.
+
+When embedding the widget, pass `Box_Size` (minimum 8, default 16) and
+`Spacing` (default 3) to `Create` to customize the row. Both scale with
+`Line_Height`. Use `Set_Label` for captions and tooltip text. Pass aliased
+text and tooltip vectors to `Build_Frame` using `Text => Texts'Access` and
+`Tooltips => Tips'Access`, along with `Hover_X` and `Hover_Y`. The app draws
+the tooltip from the returned region.
+
+Measure the row with `Natural_Width` and `Natural_Height` after setting labels.
+The row centers boxes and captions using the taller of the box and line heights.
+If you omit the text vector, pass `Include_Labels => False` to both measurements.
+Labels still name the boxes for screen readers and take up no clickable space.
+
+A click focuses its box. Call `Set_Focus` when the row gains or loses keyboard
+focus through the app's focus traversal. Forward key presses to `Handle_Key`.
+After the first frame, keyboard navigation stays within the visible boxes.
+If a resize hides the focused box, focus moves to the last visible enabled
+box or clears when none remain.
+`Set_Enabled` accepts either a row or an individual index. Disabled boxes
+ignore user input and retain their state. The app can still update them.
+
+## Settings files
+
+`Guikit.Settings_File.Set` locks a sibling `settings.lock` file while it
+reads and replaces the settings file. A failed lock or a read error cancels
+the save. Use a regular file for `settings`. Symbolic links are skipped.
+`Set` and `Serialize` raise `Constraint_Error` for empty keys, keys containing
+`=`, or line breaks in either a key or a value. Values may contain `=`.
 
 ## Build
 
-This repository must be built and validated with Alire GNAT 15. The root, tests,
-and tools crates pin `gnat_native = "=15.2.1"`. Confirm with:
+The library and tests require sibling checkouts of `../textrender`,
+`../hostkit`, `../messages`, `../i18n`, `../humanize` and `../a11ykit`
+(the `a11y` crate). Applications using GuiKit need the same pins in their
+root manifest because Alire only applies pins from the root crate.
+Alire resolves the Vulkan and GLFW bindings from its index.
+
+The project checks additionally require `../project_tools` beside GuiKit
+and GNATdoc on `PATH`. The library, tests and tools pin Alire
+`gnat_native` to `15.2.1`. Verify the compiler before building.
 
 ```sh
 alr exec -- gnatls --version
@@ -167,46 +232,91 @@ commands so PATH cannot select a different GNAT installation.
 ```sh
 alr build          # compile the library (style is enforced at compile time)
 alr test           # run the AUnit suite in tests/
-alr exec -- gprbuild -P tools/guikit_check_all.gpr
+alr install gnatdoc=25.2.0  # once, with the Alire bin directory on PATH
+(cd tools && alr exec -- gprbuild -P guikit_check_all.gpr)
 tools/bin/check_all
 ```
 
-Requires sibling checkouts of `../textrender`, `../hostkit`, `../messages`,
-`../i18n` and `../humanize` (pinned in `alire.toml`; an application building
-guikit pins them too, as Alire takes pins from the root crate alone); the
-Vulkan/GLFW crates resolve from the Alire index.
+### API documentation
+
+Run `tools/bin/check_all --only GNATdoc` from the repository root to check
+public and private declarations in library, example, test and tool specifications.
+The command generates the HTML reference
+in `obj/gnatdoc/html/index.html`. The check uses the tests crate to resolve
+AUnit and the library dependencies. It fails on GNATdoc warnings and skipped
+units. The library build itself does not require GNATdoc.
+
+Use leading comments on declarations. Put package descriptions immediately
+after `package … is` when the spec has a context clause. Describe parameters
+with `@param`, function results with `@return` and documented failure cases
+with `@exception`. GNATdoc also accepts `@field` and `@enum` or comments
+beside individual components and literals. Document generic formals with
+`@formal`. Check exception contracts during review since GNATdoc cannot
+infer which exceptions propagate to callers.
+
+### Optional performance and rendering checks
+
+```sh
+alr exec -- gprbuild -P examples/validation.gpr
+obj/validation/guikit_benchmark
+obj/validation/render_checks
+```
+
+The headless benchmark reports seconds per operation for palette ranking,
+long-line search, segmented controls and icon atlas construction and reuse.
+Compare runs using the same build profile and machine.
+
+The rendering check opens a GLFW window and requires Vulkan framebuffer
+readback. It checks overlay ordering with a synthetic colour glyph, dynamic
+image updates and removal, atlas reuse and resizing. It exits automatically.
+
+For display-independent tests on drivers offering `VK_EXT_headless_surface`,
+`Initialize_Headless` creates a device, surface and swapchain without GLFW.
+Use `Set_Readback_Enabled`, `Present_Frame`, `Settle_Readback` and
+`Readback_Pixel` to inspect the rendered pixels. Window creation and input
+still require separate testing.
+
+## Rendering images with Vulkan
+
+`Guikit.Vulkan.Build_Submission` accepts two optional image arguments.
+Both use `Guikit.Draw.Image_Quad` with immutable, top-down RGBA8 pixels,
+straight alpha and exactly `Width * Height * 4` bytes per source.
+
+| Argument | Use | Source limits |
+| --- | --- | --- |
+| `Images` | A vector of tiles or pictures packed with ordinary icons | 2,048 pixels per side. The 32 MiB atlas includes icons and packing gaps. Staging has a separate 32 MiB limit. |
+| `Dynamic` | One frequently updated picture with its own texture and staging buffer | 8,192 pixels per side and 32 MiB of pixel data. Both limits apply. |
+
+`Destination` places the full image and `Clip` limits the visible area.
+Both use half-open framebuffer rectangles with signed origins. An empty
+clip hides the image. The renderer draws body rectangles and triangles
+first, then the dynamic image, atlas images, ordinary icons and text.
+Each level in `Text_Render_Result.Overlay_Levels` draws its rectangles,
+icons and glyphs over the preceding level.
+
+When panning, keep the same `Guikit.Shared_Bytes.Bytes` allocation and
+change only the placement. The atlas can be reused while the visible tiles
+and icons stay the same. A resident dynamic texture also skips upload when
+its source dimensions and pixel allocation are unchanged. Supply a new
+buffer to update its pixels independently of the icon atlas. Omit
+`Dynamic` or pass `Guikit.Vulkan.No_Dynamic_Image` on a later frame to
+release the texture and staging buffer after the previous submission finishes.
+See [the rendering check](examples/render_checks.adb) for a working example.
+
+Check `Submission_Batch.Images` for the combined result before presenting.
+
+- `No_Images` means no image is visible, including when all are clipped.
+- `Image_Ready` means the visible sources fit at full source resolution.
+- `Invalid_Image` indicates an invalid source dimension or byte count.
+- `Image_Budget_Exceeded` means the frame exceeded a resource limit.
+  Reduce the visible working set or the source dimensions.
+
+Both error statuses return an empty batch. Check the result of
+`Present_Frame` as well, since uploading can still fail.
+`Atlas_Transfer_Count` counts successful staging operations for the icon
+atlas and dynamic image. Reusing resident textures leaves it unchanged.
+`Shutdown` resets the count.
 
 ## License
 
 MIT OR Apache-2.0 WITH LLVM-exception.
-
-### Clipped image quads
-
-Pass `Guikit.Draw.Image_Quad_Vectors.Vector` as Images to Vulkan.Build_Submission.
-Each source is shared immutable top-down straight RGBA8, up to 2048 by 2048.
-Destination and Clip are half-open framebuffer rectangles. Signed origins allow
-offscreen panning. A zero clip draws nothing. Images draw above body rectangles
-and triangles, behind controls, glyphs and overlays. Keep the same Shared_Bytes
-object when only placement changes. The atlas signature excludes the destination
-and clip, so panning with the same set of images reuses the upload.
-
-The exact-image path uses the bounded icon texture, nearest sampling and the
-existing in-flight fence before texture replacement. The 32 MiB atlas limit
-includes shelf padding and ordinary icons. Staging is bounded separately to
-32 MiB. Check the returned Images field. No_Images includes wholly clipped
-frames. Image_Ready means that all visible quads fit at full source resolution.
-Invalid_Image and Image_Budget_Exceeded return an empty submission. Reduce the
-visible working set after exhaustion. An upload failure on a frame requiring
-images fails presentation. Ordinary icon-only frames retain their fallback.
-
-Accessibility nodes can identify document containers, links and images with
-Role_Document, Role_Link and Role_Image. Use ordered Role_Static_Text children
-for reading content and a meaningful alternative for an image.
-
-For display-independent tests on drivers offering VK_EXT_headless_surface,
-Initialize_Headless creates a device, surface and swapchain without GLFW. Use
-Set_Readback_Enabled, Present_Frame, Settle_Readback and Readback_Pixel to
-check the rendered pixels. Atlas_Transfer_Count counts staging operations
-for the image and icon texture during the device lifetime. Shutdown releases
-the surface and resets the count. Window creation and input still require
-separate testing.

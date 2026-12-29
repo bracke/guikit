@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Bidi is
+   --  Regression tests for bidirectional text.
 
    --  Build the test suite for this section.
    --

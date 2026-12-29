@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Command_Palette is
+   --  Regression tests for command palette.
 
    --  Tests for the stateful Guikit.Command_Palette component.
    --

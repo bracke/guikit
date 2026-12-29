@@ -7,27 +7,28 @@ with A11y.States;
 
 with Guikit.Draw;
 
---  Screen-reader support for a guikit application: what a frame shows, as the
---  accessibility nodes its widgets and the application appended while drawing
---  it (Guikit.Draw.Accessibility_Node), made into the tree a screen reader
---  reads, in the a11y crate's A11y vocabulary.
---
---  The rules here are pure -- roles, states, nesting by geometry, combining
---  the trees of several windows and routing a request back to its window --
---  so they can be tested without a host service. Guikit.Accessibility.Session
---  holds the application's one screen-reader session: it publishes each
---  window's nodes, keeps the host answered and hands back what the screen
---  reader asked for.
---
---  What a node means stays the application's: it appends the nodes (a widget
---  appends its own), names them in its own catalogue's words, and carries out
---  a request as it would the click it stands for.
 package Guikit.Accessibility is
+   --  Screen-reader support for a guikit application: what a frame shows, as the
+   --  accessibility nodes its widgets and the application appended while drawing
+   --  it (Guikit.Draw.Accessibility_Node), made into the tree a screen reader
+   --  reads, in the a11y crate's A11y vocabulary.
+   --
+   --  The rules here are pure -- roles, states, nesting by geometry, combining
+   --  the trees of several windows and routing a request back to its window --
+   --  so they can be tested without a host service. Guikit.Accessibility.Session
+   --  holds the application's one screen-reader session: it publishes each
+   --  window's nodes, keeps the host answered and hands back what the screen
+   --  reader asked for.
+   --
+   --  What a node means stays the application's: it appends the nodes (a widget
+   --  appends its own), names them in its own catalogue's words, and carries out
+   --  a request as it would the click it stands for.
 
    --  An application's window, as the session knows it: any number the
    --  application keeps unique among its open windows. No_Window is none.
    type Window_Id is new Natural;
 
+   --  Sentinel for an absent window or an unresolved node.
    No_Window : constant Window_Id := 0;
 
    --  The A11y role a frame node is published as.
@@ -72,21 +73,30 @@ package Guikit.Accessibility is
       return A11y.Hosts.Tree;
 
    --  One window's tree, for Combine.
+   --
+   --  @field Window Identifier used to route requests.
+   --  @field Tree Accessibility hierarchy of this window.
    type Window_Tree is record
       Window : Window_Id := No_Window;
       Tree   : A11y.Hosts.Tree;
    end record;
 
+   --  Per-window trees in application reading order.
    package Window_Tree_Vectors is new Ada.Containers.Vectors (Positive, Window_Tree);
 
    --  Where one window's nodes stand in a combined tree: after Offset nodes,
    --  Count of them.
+   --
+   --  @field Window Owner of this range.
+   --  @field Offset Number of nodes preceding this window.
+   --  @field Count Number of nodes contributed by this window.
    type Window_Span is record
       Window : Window_Id := No_Window;
       Offset : Natural := 0;
       Count  : Natural := 0;
    end record;
 
+   --  Ranges for routing combined node indices back to individual windows.
    package Window_Span_Vectors is new Ada.Containers.Vectors (Positive, Window_Span);
 
    --  The application's tree: every window's tree side by side, in the
@@ -142,11 +152,18 @@ package Guikit.Accessibility is
    --  @return The centre's X.
    function Centre_X (Item : A11y.Hosts.Request) return Natural;
 
+   --  Locate the vertical midpoint of the node for pointer activation.
+   --
    --  @param Item The request.
    --  @return The centre's Y (see Centre_X).
    function Centre_Y (Item : A11y.Hosts.Request) return Natural;
 
    --  A rectangle in framebuffer pixels, as a frame node holds one.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
    type Pixel_Box is record
       X      : Natural := 0;
       Y      : Natural := 0;

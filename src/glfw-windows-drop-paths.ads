@@ -2,12 +2,13 @@ with Ada.Containers.Indefinite_Vectors;
 with Ada.Exceptions;
 with Interfaces.C.Strings;
 
---  Dropped paths for an app's windows, as Ada strings: the C callback, its
---  path array and the window it fired for are handled here once for every
---  app. A window watched for drops hands what is dropped on it to its
---  Receiver.
 package Glfw.Windows.Drop.Paths is
+   --  Dropped paths for an app's windows, as Ada strings: the C callback, its
+   --  path array and the window it fired for are handled here once for every
+   --  app. A window watched for drops hands what is dropped on it to its
+   --  Receiver.
 
+   --  Ordered paths in the sequence supplied by the host.
    package Path_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, String);
 
    --  What a window does with the paths dropped on it.

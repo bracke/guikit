@@ -111,6 +111,7 @@ package body Guikit_Suite.Accessibility is
       Assert (GA.Role_Of (Guikit.Draw.Role_Text_Input) = A11y.Roles.Text_Field, "a text input is a text field");
       Assert (GA.Role_Of (Guikit.Draw.Role_Pane) = A11y.Roles.Group, "a pane is a group");
       Assert (GA.Role_Of (Guikit.Draw.Role_Document) = A11y.Roles.Document, "document container");
+      Assert (GA.Role_Of (Guikit.Draw.Role_Slider) = A11y.Roles.Slider, "adjustable slider");
       Assert (GA.Role_Of (Guikit.Draw.Role_Link) = A11y.Roles.Link, "link action");
       Assert (GA.Role_Of (Guikit.Draw.Role_Image) = A11y.Roles.Image, "image alternative");
       Assert (GA.Role_Of (Guikit.Draw.Role_Table_Row) = A11y.Roles.Row, "a table row is a row");

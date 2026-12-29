@@ -2,8 +2,8 @@ with Vk;
 with Interfaces;
 with System;
 
---  Vulkan helpers for GLFW windows.
 package Glfw.Windows.Vulkan is
+   --  Vulkan helpers for GLFW windows.
 
    --  Return whether GLFW reports Vulkan support.
    --

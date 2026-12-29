@@ -42,6 +42,28 @@ package body Guikit_Suite.Segmented is
       return AUnit.Format ("guikit segmented control");
    end Name;
 
+   procedure Test_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Segs : constant SG.Segment_Vectors.Vector := Sample;
+      R : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text : Guikit.Draw.Text_Command_Vectors.Vector;
+      Tips : Guikit.Draw.Tooltip_Command_Vectors.Vector;
+      Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      X, W : Natural;
+   begin
+      for Width in 0 .. 64 loop
+         Nodes.Clear;
+         SG.Build_Frame (Segs, 1, 5, 0, Width, 20, 100, 20, 20, -1, -1, -1, R, Text, Tips, Nodes);
+         for I in 1 .. Segs.Last_Index loop
+            SG.Cell_Bounds (Segs, 5, Width, 20, I, X, W);
+            Assert (Nodes (I).X = X and then Nodes (I).Width = W, "one geometry");
+            for Pixel in X .. X + W - 1 loop
+               Assert (SG.Cell_At (Segs, 5, Width, 20, Pixel) = I, "cell hit");
+            end loop;
+         end loop;
+      end loop;
+   end Test_Boundaries;
+
    overriding procedure Register_Tests (T : in out Seg_Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
@@ -52,6 +74,8 @@ package body Guikit_Suite.Segmented is
         (T, Test_Line_Height_Scaling'Access, "a cell's padding and its label's inset scale with the line height");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Pictured'Access, "a pictured cell is a picture wide, sets no label and keeps its name");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Boundaries'Access, "measured, drawn and clickable boundaries always agree");
    end Register_Tests;
 
    procedure Test_Cell_At (T : in out AUnit.Test_Cases.Test_Case'Class) is

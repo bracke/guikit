@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite is
+   --  Aggregate all GuiKit test groups for the AUnit runner.
 
    --  Return the complete guikit AUnit suite.
    --

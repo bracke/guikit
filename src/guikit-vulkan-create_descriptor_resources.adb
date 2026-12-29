@@ -25,19 +25,19 @@ is
    Pool_Size : aliased Descriptor_Pool_Size_Array (1 .. 1) :=
      [1 =>
         (type_F           => Vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-         descriptor_Count => Interfaces.Unsigned_32 (Binding'Length))];
+         descriptor_Count => 4)];
    Pool_Info : aliased Vk.Descriptor_Pool_Create_Info_T :=
      (s_Type          => Vk.STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
       p_Next          => System.Null_Address,
       flags           => 0,
-      max_Sets        => 1,
+      max_Sets        => 2,
       pool_Size_Count => 1,
       p_Pool_Sizes    => Pool_Size'Address);
    Layout_Handle : aliased Vk.Descriptor_Set_Layout_T := System.Null_Address;
    Pool_Handle   : aliased Vk.Descriptor_Pool_T := System.Null_Address;
-   Set_Layouts   : aliased Descriptor_Set_Layout_Array_C (1 .. 1);
+   Set_Layouts   : aliased Descriptor_Set_Layout_Array_C (1 .. 2);
    Allocate_Info : aliased Vk.Descriptor_Set_Allocate_Info_T;
-   Sets          : aliased Descriptor_Set_Array_C (1 .. 1);
+   Sets          : aliased Descriptor_Set_Array_C (1 .. 2);
    Result        : Vk.Result_T;
 begin
    Result :=
@@ -63,12 +63,12 @@ begin
       return False;
    end if;
 
-   Set_Layouts := [1 => Layout_Handle];
+   Set_Layouts := [others => Layout_Handle];
    Allocate_Info :=
      (s_Type                => Vk.STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
       p_Next                => System.Null_Address,
       descriptor_Pool       => Pool_Handle,
-      descriptor_Set_Count  => 1,
+      descriptor_Set_Count  => 2,
       p_Set_Layouts         => Set_Layouts'Address);
    Result :=
      Vk.Allocate_Descriptor_Sets
@@ -76,7 +76,7 @@ begin
         p_Allocate_Info     => Allocate_Info'Address,
         p_Descriptor_Sets   => Sets'Address);
 
-   if Result /= Vk.SUCCESS or else Sets (1) = System.Null_Address then
+   if Result /= Vk.SUCCESS or else (for some S of Sets => S = System.Null_Address) then
       Vk.Destroy_Descriptor_Pool (Renderer.Device, Pool_Handle, System.Null_Address);
       Vk.Destroy_Descriptor_Set_Layout (Renderer.Device, Layout_Handle, System.Null_Address);
       return False;
@@ -85,6 +85,7 @@ begin
    Renderer.Descriptor_Set_Layout := Layout_Handle;
    Renderer.Descriptor_Pool := Pool_Handle;
    Renderer.Descriptor_Set := Sets (1);
+   Renderer.Dynamic_Set := Sets (2);
    Renderer.Descriptor_Live := True;
    Renderer.Texture_Binding_Count := Binding'Length;
    return True;

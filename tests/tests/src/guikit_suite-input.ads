@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Input is
+   --  Regression tests for input.
 
    --  Build the test suite for this section.
    --

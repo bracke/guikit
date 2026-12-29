@@ -43,6 +43,9 @@ begin
    Icon.Thumbnail_Width := Colour.Width;
    Icon.Thumbnail_Height := Colour.Height;
    Icon.Overlay := Overlay;
+   if Overlay then
+      Icon.Glyph_Level := Result.Overlay_Levels.Last_Index + 1;
+   end if;
 
    --  The same emoji twice is the same picture, so it is one tile.
    Icon.Shared_Tile_Id :=

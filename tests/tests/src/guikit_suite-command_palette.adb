@@ -64,6 +64,36 @@ package body Guikit_Suite.Command_Palette is
       return AUnit.Format ("guikit command palette component");
    end Name;
 
+   function Identity (Value : String) return String is (Value);
+
+   procedure Test_Ranking_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P : CP.Palette;
+   begin
+      CP.Set_Commands (P, Sample);
+      CP.Set_Query (P, "firefox");
+      CP.Set_Folding (P, Identity'Access);
+      Assert (CP.Result_Count (P) = 0 and then CP.Selected_Index (P) = 0, "selection lost with match");
+      CP.Set_Folding (P, null);
+      Assert (CP.Selected_Id (P) = 10, "new match selected");
+      CP.Set_Query (P, "");
+      CP.Move_Selection (P, Integer'Last);
+      Assert (CP.Selected_Index (P) = 3, "clamp high");
+      CP.Move_Selection (P, Integer'First);
+      Assert (CP.Selected_Index (P) = 1, "clamp low");
+      CP.Set_Configuration (P, (Wrap_Selection => True, others => <>));
+      for Delta_Rows in Integer range -100 .. 100 loop
+         CP.Select_First (P);
+         CP.Move_Selection (P, Delta_Rows);
+         Assert (CP.Selected_Index (P) = Delta_Rows mod 3 + 1, "modular movement");
+      end loop;
+      CP.Select_Last (P);
+      CP.Move_Selection (P, Integer'Last);
+      Assert (CP.Selected_Index (P) = 1, "wrap high");
+      CP.Move_Selection (P, Integer'First);
+      Assert (CP.Selected_Index (P) = 2, "wrap low");
+   end Test_Ranking_Bounds;
+
    overriding procedure Register_Tests (T : in out Palette_Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
@@ -99,6 +129,8 @@ package body Guikit_Suite.Command_Palette is
          "Handle_Key: arrows, Home/End and the page keys move the highlight; Ctrl+Backspace deletes a word");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Paste'Access, "Paste appends the first line of the text, without control characters");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Ranking_Bounds'Access, "folding and navigation preserve valid indices");
    end Register_Tests;
 
    procedure Test_Set_Icon (T : in out AUnit.Test_Cases.Test_Case'Class) is

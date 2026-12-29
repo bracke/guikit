@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.File_Icons is
+   --  Regression tests for file icons.
 
    --  Tests for Guikit.File_Icons, the icons of files and folders.
    --

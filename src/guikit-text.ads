@@ -6,14 +6,15 @@ with Guikit.Draw;
 
 private with Ada.Finalization;
 
---  Text rendering for guikit apps: load a monospace primary font plus a fallback
---  chain into a shared glyph atlas, then rasterize a frame's text commands into
---  positioned glyph quads the Vulkan backend uploads. This is the toolkit's text
---  layer -- an application supplies the font paths and the text commands and gets
---  back a Guikit.Draw.Text_Render_Result; per-glyph fallback, monospace cell
---  advance, box-fitted scaling and pixel snapping all happen here.
 package Guikit.Text is
+   --  Text rendering for guikit apps: load a monospace primary font plus a fallback
+   --  chain into a shared glyph atlas, then rasterize a frame's text commands into
+   --  positioned glyph quads the Vulkan backend uploads. This is the toolkit's text
+   --  layer -- an application supplies the font paths and the text commands and gets
+   --  back a Guikit.Draw.Text_Render_Result; per-glyph fallback, monospace cell
+   --  advance, box-fitted scaling and pixel snapping all happen here.
 
+   --  Font file names in fallback order.
    package Font_Path_Vectors is new Ada.Containers.Indefinite_Vectors
      (Index_Type   => Positive,
       Element_Type => String);
@@ -175,9 +176,17 @@ package Guikit.Text is
 
 private
 
+   --  Owned alpha pixels of a combined font atlas.
    type Pixels_Access is access Textrender.Alpha_Buffer;
 
    --  Two renderers' atlases side by side, and the versions they had.
+   --
+   --  @field Pixels Contiguous coverage data.
+   --  @field Version Revision of the combined pixels.
+   --  @field Of_Plain Revision of the normal-size source.
+   --  @field Of_Zoomed Revision of the enlarged source.
+   --  @field Width Combined width in pixels.
+   --  @field Height Combined height in pixels.
    type Joined_Atlas is new Ada.Finalization.Limited_Controlled with record
       Pixels        : Pixels_Access;
       Version       : Natural := 0;
@@ -186,8 +195,20 @@ private
       Width, Height : Natural := 0;
    end record;
 
+   --  Free the combined glyph texture when its owner leaves scope.
+   --
+   --  @param Atlas Combined texture storage to release.
    overriding procedure Finalize (Atlas : in out Joined_Atlas);
 
+   --  Font resources and cached glyph measurements.
+   --
+   --  @field Backend Rasterizer and font state.
+   --  @field Is_Loaded Whether font loading succeeded.
+   --  @field Cell_Width Advance per cell in pixels.
+   --  @field Cell_Height Height of a text row in pixels.
+   --  @field Atlas_Width Glyph texture width in pixels.
+   --  @field Atlas_Height Glyph texture height in pixels.
+   --  @field Joined Cached two-size glyph texture.
    type Renderer is limited record
       Backend      : Textrender.Renderer;
       Is_Loaded    : Boolean := False;

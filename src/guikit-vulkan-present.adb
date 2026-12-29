@@ -76,6 +76,47 @@ is
       return False;
    end Ready_To_Draw;
 
+   --  The previous draw has retired before this is called. Retain the pixels
+   --  so the identity used to suppress an upload cannot be recycled.
+   function Upload_Dynamic return Boolean is
+      Image : Guikit.Draw.Image_Quad renames Batch.Dynamic;
+      Texture : Atlas_Texture renames Renderer.Atlases (Dynamic_Texture);
+      Bytes : constant Natural := Image.Pixels.Length;
+      procedure Fill (Target : Byte_Array_Conversions.Object_Pointer) is
+      begin
+         Guikit.Shared_Bytes.Copy_To (Image.Pixels, Target.all (1 .. Bytes));
+      end Fill;
+   begin
+      if Batch.Dynamic_First = 0 then
+         if Texture.Texture_Live or else Texture.Staging_Live then
+            Atlas_Uploads.Release_Staging (Renderer, Dynamic_Texture);
+            Atlas_Uploads.Release_Texture (Renderer, Dynamic_Texture);
+         end if;
+         Renderer.Dynamic_Pixels := Guikit.Shared_Bytes.Empty;
+         return True;
+      elsif Batch.Dynamic_First > Batch.Vertices.Last_Index - 5
+        or else Image.Width > 8_192 or else Image.Height > 8_192
+        or else Bytes /= Image.Width * Image.Height * 4 or else Bytes > Max_Icon_Atlas_Bytes
+      then
+         return False;
+      end if;
+      if not Texture.Texture_Live or else Texture.Width /= Image.Width or else Texture.Height /= Image.Height
+        or else not Guikit.Shared_Bytes.Same_Storage (Renderer.Dynamic_Pixels, Image.Pixels)
+      then
+         if not Atlas_Uploads.Upload
+           (Renderer, Dynamic_Texture, Image.Width, Image.Height, Atlas_Texture_RGBA8, Bytes, Fill'Access)
+         then
+            return False;
+         end if;
+         Renderer.Dynamic_Pixels := Image.Pixels;
+         if Renderer.Atlas_Transfers < Natural'Last then
+            Renderer.Atlas_Transfers := Renderer.Atlas_Transfers + 1;
+         end if;
+      end if;
+      Renderer.Dynamic_First := Batch.Dynamic_First;
+      return True;
+   end Upload_Dynamic;
+
    --  Wait for the last frame's submit, then upload this frame's atlases,
    --  vertices and read-back buffer. False, with Last_Status set, when a
    --  step the frame cannot be drawn without fails. An icon atlas that
@@ -103,7 +144,7 @@ is
          Capture_Completed_Readback (Renderer);
       end if;
       Renderer.Last_Vk_Result := -10_020;
-      if not Upload_Atlas (Renderer, Batch) then
+      if not Upload_Atlas (Renderer, Batch) or else not Upload_Dynamic then
          Renderer.Last_Status := Vulkan_Atlas_Texture_Create_Failed;
          return False;
       end if;
@@ -114,7 +155,7 @@ is
       --  draw it with its images hidden.
       Renderer.Icon_Atlas_Failed :=
         Batch.Icon_Atlas_Dirty and then not Upload_Icon_Atlas (Renderer, Batch);
-      if Batch.Images = Image_Ready
+      if Batch.Images = Image_Ready and then (Batch.Dynamic_First = 0 or else Batch.Icon_Atlas_Dirty)
         and then (Renderer.Icon_Atlas_Failed
                   or else Renderer.Atlases (Icon_Atlas).Binding /= Binding_Current)
       then

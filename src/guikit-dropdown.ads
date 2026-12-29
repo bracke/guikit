@@ -4,21 +4,23 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Input;
 
---  A dropdown: a box showing the chosen option and an arrow, which opens a
---  scrolling list of all of them. For a choice among more options than fit
---  side by side (Guikit.Segmented shows those).
---
---  The box is drawn by Draw_Box wherever the caller has it. The open list is
---  a List_State, one for each box that can be open: it holds the highlight and
---  the scroll and remembers where Draw_List put it, for Click. The caller
---  keeps the options and which of them is chosen, draws the list last, so it
---  lies over the rest, and offers the open list its keys, typed text, wheel
---  and clicks first. An Outcome of Chosen means that the highlighted option
---  was picked and the list is closed.
 package Guikit.Dropdown is
+   --  A dropdown: a box showing the chosen option and an arrow, which opens a
+   --  scrolling list of all of them. For a choice among more options than fit
+   --  side by side (Guikit.Segmented shows those).
+   --
+   --  The box is drawn by Draw_Box wherever the caller has it. The open list is
+   --  a List_State, one for each box that can be open: it holds the highlight and
+   --  the scroll and remembers where Draw_List put it, for Click. The caller
+   --  keeps the options and which of them is chosen, draws the list last, so it
+   --  lies over the rest, and offers the open list its keys, typed text, wheel
+   --  and clicks first. An Outcome of Chosen means that the highlighted option
+   --  was picked and the list is closed.
 
+   --  Variable-length UTF-8 text retained by the control.
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
+   --  Option captions in list order.
    package Label_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => UString,
@@ -31,6 +33,7 @@ package Guikit.Dropdown is
       Chosen,      --  the option Highlighted names was picked; closed
       Dismissed);  --  closed without a choice
 
+   --  Open state, highlight, scroll offset and last drawn geometry for one dropdown.
    type List_State is private;
 
    --  Open the list, the chosen option highlighted and in view.
@@ -45,15 +48,21 @@ package Guikit.Dropdown is
    --  @param List List to close.
    procedure Close (List : in out List_State);
 
+   --  Check whether the dropdown is displaying its options.
+   --
    --  @param List List to query.
    --  @return True while the list is open.
    function Is_Open (List : List_State) return Boolean;
 
+   --  Identify the option that a confirmation would select.
+   --
    --  @param List List to query.
    --  @return The highlighted option, 1-based, also just after it was chosen;
    --    0 when the list was never open.
    function Highlighted (List : List_State) return Natural;
 
+   --  Count the options hidden above the list viewport.
+   --
    --  @param List List to query.
    --  @return How many options are scrolled off above the open list's first.
    function Scroll_Offset (List : List_State) return Natural;
@@ -191,6 +200,17 @@ package Guikit.Dropdown is
 
 private
 
+   --  Interaction and geometry retained between dropdown frames.
+   --
+   --  @field Opened Whether the popup is active.
+   --  @field Count Total options available.
+   --  @field Highlight One-based highlighted option or zero.
+   --  @field Seen_X Last observed horizontal pointer coordinate.
+   --  @field Seen_Y Last observed vertical pointer coordinate.
+   --  @field Row_H Height of an option in pixels.
+   --  @field Bar_W Scrollbar width in pixels.
+   --  @field Thumb_Y Top of the thumb in pixels.
+   --  @field Thumb_H Thumb height in pixels.
    type List_State is record
       Opened    : Boolean := False;
       Count     : Natural := 0;
@@ -212,8 +232,22 @@ private
       Thumb_H   : Natural := 0;
    end record;
 
+   --  Check whether the dropdown is displaying its options.
+   --
+   --  @param List Dropdown state to inspect.
+   --  @return True while options are visible.
    function Is_Open (List : List_State) return Boolean is (List.Opened);
+
+   --  Identify the option that a confirmation would select.
+   --
+   --  @param List Dropdown state to inspect.
+   --  @return One-based highlight index or zero for no highlight.
    function Highlighted (List : List_State) return Natural is (List.Highlight);
+
+   --  Count the options hidden above the list viewport.
+   --
+   --  @param List Dropdown state to inspect.
+   --  @return Number of options above the visible area.
    function Scroll_Offset (List : List_State) return Natural is (List.First);
 
 end Guikit.Dropdown;

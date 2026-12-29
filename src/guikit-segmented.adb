@@ -48,6 +48,12 @@ package body Guikit.Segmented is
       return Prefix_Width (Segments, Line_Height, Natural (Segments.Length));
    end Natural_Width;
 
+   --  Convert one cumulative width to its pixel boundary. Adjacent cells
+   --  share the same rounded boundary, including in very narrow regions.
+   function Boundary (Offset, Total, Region_Width : Natural) return Natural is
+     (if Total = 0 then 0
+      else Natural (Long_Long_Integer (Offset) * Long_Long_Integer (Region_Width) / Long_Long_Integer (Total)));
+
    procedure Cell_Bounds
      (Segments     : Segment_Vectors.Vector;
       Region_X     : Natural;
@@ -60,12 +66,6 @@ package body Guikit.Segmented is
       Count : constant Natural := Natural (Segments.Length);
       Total : constant Natural := Prefix_Width (Segments, Line_Height, Count);
 
-      --  Desired-width offset scaled onto the region, in 64-bit so a large
-      --  region width cannot overflow the product.
-      function Scaled (Offset : Natural) return Natural is
-        (if Total = 0 then 0
-         else Natural (Long_Long_Integer (Offset) * Long_Long_Integer (Region_Width)
-                       / Long_Long_Integer (Total)));
    begin
       if Cell > Count then
          X := Region_X;
@@ -73,8 +73,8 @@ package body Guikit.Segmented is
          return;
       end if;
       declare
-         Left  : constant Natural := Scaled (Prefix_Width (Segments, Line_Height, Cell - 1));
-         Right : constant Natural := Scaled (Prefix_Width (Segments, Line_Height, Cell));
+         Left  : constant Natural := Boundary (Prefix_Width (Segments, Line_Height, Cell - 1), Total, Region_Width);
+         Right : constant Natural := Boundary (Prefix_Width (Segments, Line_Height, Cell), Total, Region_Width);
       begin
          X := Guikit.Layout.Saturating_Add (Region_X, Left);
          Width := Right - Left;
@@ -89,14 +89,15 @@ package body Guikit.Segmented is
       X            : Integer)
       return Natural
    is
-      CX, CW : Natural;
+      Total : constant Natural := Natural_Width (Segments, Line_Height);
+      Sum : Natural := 0;
    begin
-      if X < Region_X or else X >= Region_X + Region_Width then
+      if X < Region_X or else X - Region_X >= Region_Width then
          return 0;
       end if;
       for Cell in 1 .. Natural (Segments.Length) loop
-         Cell_Bounds (Segments, Region_X, Region_Width, Line_Height, Cell, CX, CW);
-         if X >= CX and then X < CX + CW then
+         Sum := Guikit.Layout.Saturating_Add (Sum, Desired_Width (Segments (Cell), Line_Height));
+         if X - Region_X < Boundary (Sum, Total, Region_Width) then
             return Cell;
          end if;
       end loop;
@@ -125,6 +126,10 @@ package body Guikit.Segmented is
    is
       Count : constant Natural := Natural (Segments.Length);
 
+      Total : constant Natural := Natural_Width (Segments, Line_Height);
+      Base : constant Natural := Accessibility.Last_Index;
+      Sum, Right : Natural := 0;
+
       --  Append one rectangle clamped to the drawable clip rectangle.
       procedure Add_Rect (X, Y, W, H : Natural; Color : Guikit.Draw.Render_Color) is
          RW : constant Natural := Guikit.Widgets.Clipped_Size (X, W, Clip_Width);
@@ -150,13 +155,16 @@ package body Guikit.Segmented is
       for Cell in 1 .. Count loop
          declare
             S      : constant Segment := Segments.Element (Cell);
-            CX, CW : Natural;
+            Left : constant Natural := Right;
+            CX : constant Natural := Guikit.Layout.Saturating_Add (Region_X, Left);
          begin
-            Cell_Bounds (Segments, Region_X, Region_Width, Line_Height, Cell, CX, CW);
+            Sum := Guikit.Layout.Saturating_Add (Sum, Desired_Width (S, Line_Height));
+            Right := Boundary (Sum, Total, Region_Width);
             declare
+               CW : constant Natural := Right - Left;
                Hovered : constant Boolean :=
-                 Hover_X >= CX and then Hover_X < CX + CW
-                 and then Hover_Y >= Region_Y and then Hover_Y < Region_Y + Region_Height;
+                 Hover_X >= CX and then Hover_X - CX < CW
+                 and then Hover_Y >= Region_Y and then Hover_Y - Region_Y < Region_Height;
                Fill : constant Guikit.Draw.Render_Color :=
                  (if Cell = Active then Guikit.Draw.Selection_Color
                   elsif Hovered then Guikit.Draw.Hover_Color
@@ -173,7 +181,7 @@ package body Guikit.Segmented is
                Label_X : constant Natural :=
                  (if Centred then Guikit.Layout.Saturating_Add (CX, (CW - Text_W) / 2)
                   else Guikit.Layout.Saturating_Add (CX, Inner));
-               Label_Y : constant Natural := Region_Y + Inset;
+               Label_Y : constant Natural := Guikit.Layout.Saturating_Add (Region_Y, Inset);
                Label_W : constant Natural :=
                  (if Centred then Text_W
                   elsif CW > 2 * Inner then CW - 2 * Inner else 0);
@@ -208,20 +216,20 @@ package body Guikit.Segmented is
       --  A single one-pixel divider on each interior cell boundary, drawn over
       --  the fills so adjacent cells share one line rather than abutting borders.
       for Cell in 2 .. Count loop
-         declare
-            CX, CW : Natural;
-         begin
-            Cell_Bounds (Segments, Region_X, Region_Width, Line_Height, Cell, CX, CW);
-            Add_Rect (CX, Region_Y, 1, Region_Height, Guikit.Draw.Border_Color);
-         end;
+         Add_Rect (Accessibility (Base + Cell).X, Region_Y, 1, Region_Height,
+                   Guikit.Draw.Border_Color);
       end loop;
 
       --  One outer border framing the whole control.
       if Count > 0 and then Region_Width > 0 and then Region_Height > 0 then
-         Add_Rect (Region_X, Region_Y, Region_Width, 1, Guikit.Draw.Border_Color);
-         Add_Rect (Region_X, Region_Y + Region_Height - 1, Region_Width, 1, Guikit.Draw.Border_Color);
-         Add_Rect (Region_X, Region_Y, 1, Region_Height, Guikit.Draw.Border_Color);
-         Add_Rect (Region_X + Region_Width - 1, Region_Y, 1, Region_Height, Guikit.Draw.Border_Color);
+         Add_Rect (Region_X, Region_Y, Region_Width, 1,
+                   Guikit.Draw.Border_Color);
+         Add_Rect (Region_X, Guikit.Layout.Saturating_Add (Region_Y, Region_Height - 1), Region_Width, 1,
+                   Guikit.Draw.Border_Color);
+         Add_Rect (Region_X, Region_Y, 1, Region_Height,
+                   Guikit.Draw.Border_Color);
+         Add_Rect (Guikit.Layout.Saturating_Add (Region_X, Region_Width - 1), Region_Y, 1, Region_Height,
+                   Guikit.Draw.Border_Color);
       end if;
    end Build_Frame;
 

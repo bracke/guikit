@@ -1,31 +1,32 @@
 with Guikit.Draw;
 with Guikit.Mirroring;
 
---  A single-line text field's view of its text: how much of the start is
---  scrolled off so the caret stays inside the field, where the caret is
---  drawn, and which byte offset a click puts the caret at. The one rule
---  every field shares -- the command palette's query, the item grid's
---  rename field, the settings panel's text values, and an application's
---  own fields -- so drawing and click-to-caret mapping agree.
---
---  Positions are pixels from the field's left edge in the frame as drawn
---  before mirroring. In a mirrored frame (Mirrored, which defaults to
---  Guikit.Mirroring.Mirrored_Layout) the text keeps its reading order and
---  stands against the field's other edge, so a caret and a click are
---  counted back from the end of the drawn text
---  (Guikit.Mirroring.Reflect_Column) -- the whole characters that fit, as
---  Guikit.Text.Build_Glyphs sizes a box aligned to its end -- and the
---  caret's rectangle is placed so that, once mirrored, it starts where the
---  boundary it marks is drawn, as it does in an unmirrored frame.
---
---  Text that needs bidi layout (Guikit.Bidi.Needs_Layout) is not scrolled by
---  dropping leading bytes -- what is left would be laid out differently --
---  but by display cells of the whole laid-out text: the field draws all of
---  it with View.Cut_Columns cells cut off its left
---  (Guikit.Draw.Text_Command.Cut_Columns), and a click is mapped back with
---  the same cut.
 package Guikit.Text_Fields is
+   --  A single-line text field's view of its text: how much of the start is
+   --  scrolled off so the caret stays inside the field, where the caret is
+   --  drawn, and which byte offset a click puts the caret at. The one rule
+   --  every field shares -- the command palette's query, the item grid's
+   --  rename field, the settings panel's text values, and an application's
+   --  own fields -- so drawing and click-to-caret mapping agree.
+   --
+   --  Positions are pixels from the field's left edge in the frame as drawn
+   --  before mirroring. In a mirrored frame (Mirrored, which defaults to
+   --  Guikit.Mirroring.Mirrored_Layout) the text keeps its reading order and
+   --  stands against the field's other edge, so a caret and a click are
+   --  counted back from the end of the drawn text
+   --  (Guikit.Mirroring.Reflect_Column) -- the whole characters that fit, as
+   --  Guikit.Text.Build_Glyphs sizes a box aligned to its end -- and the
+   --  caret's rectangle is placed so that, once mirrored, it starts where the
+   --  boundary it marks is drawn, as it does in an unmirrored frame.
+   --
+   --  Text that needs bidi layout (Guikit.Bidi.Needs_Layout) is not scrolled by
+   --  dropping leading bytes -- what is left would be laid out differently --
+   --  but by display cells of the whole laid-out text: the field draws all of
+   --  it with View.Cut_Columns cells cut off its left
+   --  (Guikit.Draw.Text_Command.Cut_Columns), and a click is mapped back with
+   --  the same cut.
 
+   --  Visible text range and caret geometry for one single-line field.
    type View is record
       --  Leading bytes of the text not drawn: whole characters, at least
       --  the columns Guikit.Layout.Input_Scroll_Columns asks for. Always 0

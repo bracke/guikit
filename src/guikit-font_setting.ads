@@ -3,10 +3,10 @@ with Ada.Strings.Unbounded;
 with Guikit.Fonts;
 with Guikit.Settings_Panel;
 
---  The font setting an app's settings offer: Automatic, or an installed
---  monospaced family (the text is laid out in fixed cells). The families are
---  found once; whether a chosen font loads is asked once per font.
 package Guikit.Font_Setting is
+   --  The font setting an app's settings offer: Automatic, or an installed
+   --  monospaced family (the text is laid out in fixed cells). The families are
+   --  found once; whether a chosen font loads is asked once per font.
 
    --  The key the font field carries.
    Key : constant String := "font";
@@ -46,6 +46,7 @@ package Guikit.Font_Setting is
 
 private
 
+   --  Variable-length text used to assemble font options.
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
 end Guikit.Font_Setting;

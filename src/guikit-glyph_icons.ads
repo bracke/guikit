@@ -1,18 +1,44 @@
 with Guikit.Draw;
 
---  The line glyphs of a toolbar: back, forward, up, a plus, a bin, a menu's
---  three bars, the three pictures of a view switcher, and the signs of what
---  is done to a document (open, new, reload, save, extract, verify, the side
---  panel, undo, whitespace) and to a preview (open it outside, full screen,
---  its own size). Each
---  is drawn in thin strokes on a 64-unit grid, in one colour.
---  files serves them to its toolbar; archive draws them with Draw.
---
---  A definition is text in Guikit.Draw's icon format (Icon_Format_Name).
---
---  Task safety: the functions are pure. Draw appends to the caller's vector.
 package Guikit.Glyph_Icons is
+   --  The line glyphs of a toolbar: back, forward, up, a plus, a bin, a menu's
+   --  three bars, the three pictures of a view switcher, and the signs of what
+   --  is done to a document (open, new, reload, save, extract, verify, the side
+   --  panel, undo, whitespace) and to a preview (open it outside, full screen,
+   --  its own size). Each
+   --  is drawn in thin strokes on a 64-unit grid, in one colour.
+   --  files serves them to its toolbar; archive draws them with Draw.
+   --
+   --  A definition is text in Guikit.Draw's icon format (Icon_Format_Name).
+   --
+   --  Task safety: the functions are pure. Draw appends to the caller's vector.
 
+   --  Toolbar and action symbols drawn from geometric primitives.
+   --
+   --  @enum Menu Open the application menu.
+   --  @enum Home Go to the home location.
+   --  @enum Back Return to the previous location.
+   --  @enum Forward Advance through navigation history.
+   --  @enum Parent Go to the containing location.
+   --  @enum Down Expand a list below the control.
+   --  @enum Create Create an item.
+   --  @enum Delete Remove an item.
+   --  @enum View_Small Show small icons.
+   --  @enum View_Large Show large icons.
+   --  @enum View_Details Show detail columns.
+   --  @enum Open Open an item.
+   --  @enum New_Document Start an empty document.
+   --  @enum Reload Refresh the current view.
+   --  @enum Save Write pending changes.
+   --  @enum Extract Unpack an archive.
+   --  @enum Verify Check the contents.
+   --  @enum Side_Panel Toggle the side panel.
+   --  @enum Open_Outside Launch an external viewer.
+   --  @enum Full_Screen Use the full monitor.
+   --  @enum Full_Size Display at original size.
+   --  @enum Print Send to a printer.
+   --  @enum Undo Reverse the last edit.
+   --  @enum Whitespace Toggle visible whitespace.
    type Glyph_Kind is
      (Menu,
       Home,

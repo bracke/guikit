@@ -2,21 +2,21 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Layout;
 
---  Domain-free drawing of simple, self-contained widgets.
---
---  Each procedure draws pixels for one visual widget by appending draw
---  commands to caller-supplied Guikit.Draw command vectors. Everything a
---  widget needs -- geometry (in pixels), clip bounds, and semantic colors --
---  is passed explicitly, so this package has no dependency on any file-manager
---  domain package (model, settings, localization, rendering, ...). Callers own
---  all policy: they compute geometry, resolve theme colors, decide visibility,
---  and register hit regions or accessibility nodes. The widget only emits the
---  rectangles and text.
---
---  Coordinates and sizes are window pixels. Clip_Width and Clip_Height give
---  the drawable window bounds; each emitted rectangle or text run is clipped to
---  them and dropped when it would be empty, matching the renderer's primitives.
 package Guikit.Widgets is
+   --  Domain-free drawing of simple, self-contained widgets.
+   --
+   --  Each procedure draws pixels for one visual widget by appending draw
+   --  commands to caller-supplied Guikit.Draw command vectors. Everything a
+   --  widget needs -- geometry (in pixels), clip bounds, and semantic colors --
+   --  is passed explicitly, so this package has no dependency on any file-manager
+   --  domain package (model, settings, localization, rendering, ...). Callers own
+   --  all policy: they compute geometry, resolve theme colors, decide visibility,
+   --  and register hit regions or accessibility nodes. The widget only emits the
+   --  rectangles and text.
+   --
+   --  Coordinates and sizes are window pixels. Clip_Width and Clip_Height give
+   --  the drawable window bounds; each emitted rectangle or text run is clipped to
+   --  them and dropped when it would be empty, matching the renderer's primitives.
 
    --  The visible extent of a run [Start, Start + Size) clamped to [0, Limit),
    --  as the renderer clips: zero for a run that is empty or starts at or past

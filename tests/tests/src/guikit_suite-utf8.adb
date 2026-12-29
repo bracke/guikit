@@ -54,6 +54,29 @@ package body Guikit_Suite.Utf8 is
       return AUnit.Format ("guikit utf8 display-width measurement");
    end Name;
 
+   procedure Test_Edit_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Guikit.Utf8.Editing;
+      type Codes is array (Positive range <>) of Natural;
+      Samples : constant Codes := [16#61#, 16#E5#, 16#754C#, 16#1F600#];
+      Base : constant String := "left right";
+      Result : Ada.Strings.Unbounded.Unbounded_String;
+      Cursor : Natural;
+   begin
+      for Code of Samples loop
+         for Offset in 0 .. Base'Length loop
+            declare
+               Unit : constant String := Guikit.Utf8.Encode (Code);
+               Edited : constant String := Insert_At (Base, Offset, Unit);
+            begin
+               Assert (Next_Boundary (Edited, Offset) = Offset + Unit'Length, "one encoded character");
+               Delete_At (Edited, Offset + Unit'Length, True, False, Result, Cursor);
+               Assert (Ada.Strings.Unbounded.To_String (Result) = Base and then Cursor = Offset, "delete inverse");
+            end;
+         end loop;
+      end loop;
+   end Test_Edit_Roundtrip;
+
    overriding procedure Register_Tests (T : in out Utf8_Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
@@ -88,6 +111,8 @@ package body Guikit_Suite.Utf8 is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Column_Offsets_And_Validity'Access,
          "a display column maps back to its byte offset; well-formed UTF-8 is told from malformed");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Edit_Roundtrip'Access, "encoded character insertions and deletions round trip");
    end Register_Tests;
 
    procedure Test_Ascii_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is

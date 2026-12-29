@@ -32,6 +32,8 @@ package Guikit.Mirroring is
    --  @param On Whether frames are mirrored.
    procedure Set_Mirrored_Layout (On : Boolean);
 
+   --  Query the current horizontal reflection policy.
+   --
    --  @return Whether frames are mirrored (Set_Mirrored_Layout).
    function Mirrored_Layout return Boolean;
 
@@ -59,14 +61,20 @@ package Guikit.Mirroring is
      (if Half_Column >= 2 * Shown then 0 else 2 * Shown - Half_Column - 1)
      with Pre => Shown <= Natural'Last / 2;
 
+   --  Reflect filled boxes across the frame.
+   --
    --  @param Items Rectangles to reflect.
    --  @param Width Frame width in pixels.
    procedure Mirror (Items : in out Rectangle_Command_Vectors.Vector; Width : Natural);
 
+   --  Reflect triangle vertices across the frame.
+   --
    --  @param Items Triangles to reflect.
    --  @param Width Frame width in pixels.
    procedure Mirror (Items : in out Triangle_Command_Vectors.Vector; Width : Natural);
 
+   --  Reflect text boxes and directional symbols across the frame.
+   --
    --  @param Items Text boxes to reflect; Align_End is toggled, and a box
    --  marked as a symbol (Mirror_Glyph) holding one mirrorable character
    --  ('>') takes its mirror image ('<'). Other text, one character or more,
@@ -74,10 +82,14 @@ package Guikit.Mirroring is
    --  @param Width Frame width in pixels.
    procedure Mirror (Items : in out Text_Command_Vectors.Vector; Width : Natural);
 
+   --  Reflect tooltip trigger areas across the frame.
+   --
    --  @param Items Tooltips to reflect.
    --  @param Width Frame width in pixels.
    procedure Mirror (Items : in out Tooltip_Command_Vectors.Vector; Width : Natural);
 
+   --  Reflect icon placements across the frame.
+   --
    --  @param Items Icons to move; their pictures are not flipped, nor cut.
    --  An icon wholly past the right edge, which the unmirrored frame does
    --  not show, is not shown mirrored either; nor is one sticking out past
@@ -89,11 +101,15 @@ package Guikit.Mirroring is
    --  @param Width Frame width in pixels.
    procedure Mirror (Items : in out Icon_Command_Vectors.Vector; Width : Natural);
 
+   --  Reflect screen-reader bounds across the frame.
+   --
    --  @param Items Accessibility nodes to reflect, so a screen reader is
    --  told where each one is shown.
    --  @param Width Frame width in pixels.
    procedure Mirror (Items : in out Accessibility_Node_Vectors.Vector; Width : Natural);
 
+   --  Reflect pane origins across the frame.
+   --
    --  @param Layout Metrics whose pane origins are reflected.
    procedure Mirror (Layout : in out Layout_Metrics);
 

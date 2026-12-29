@@ -1,18 +1,43 @@
 with Ada.Containers.Vectors;
 
---  Right-to-left text: the Unicode Bidirectional Algorithm (UAX #9) for one
---  paragraph, Arabic joining (UAX #9's companion, ArabicShaping.txt) through
---  the presentation forms fonts carry, and the mapping between where a
---  character is stored and where it is drawn.
---
---  Each text guikit draws is one paragraph whose direction is that of its
---  first strong character, so a Hebrew name reads right to left and a Latin
---  sentence with a Hebrew word in it stays left to right. The text is laid
---  out in display cells exactly as before -- only their order and, for
---  Arabic, the glyph each one shows change -- so every width already measured
---  with Guikit.Utf8 still holds.
 package Guikit.Bidi is
+   --  Right-to-left text: the Unicode Bidirectional Algorithm (UAX #9) for one
+   --  paragraph, Arabic joining (UAX #9's companion, ArabicShaping.txt) through
+   --  the presentation forms fonts carry, and the mapping between where a
+   --  character is stored and where it is drawn.
+   --
+   --  Each text guikit draws is one paragraph whose direction is that of its
+   --  first strong character, so a Hebrew name reads right to left and a Latin
+   --  sentence with a Hebrew word in it stays left to right. The text is laid
+   --  out in display cells exactly as before -- only their order and, for
+   --  Arabic, the glyph each one shows change -- so every width already measured
+   --  with Guikit.Utf8 still holds.
 
+   --  Unicode directional property used by the bidirectional algorithm.
+   --
+   --  @enum L Left-to-right letter.
+   --  @enum R Right-to-left letter.
+   --  @enum AL Arabic letter.
+   --  @enum EN European number.
+   --  @enum ES European separator.
+   --  @enum ET European terminator.
+   --  @enum AN Arabic number.
+   --  @enum CS Common separator.
+   --  @enum NSM Nonspacing mark.
+   --  @enum BN Boundary neutral.
+   --  @enum B Paragraph separator.
+   --  @enum S Segment separator.
+   --  @enum WS Whitespace.
+   --  @enum ON Other neutral.
+   --  @enum LRE Left-to-right embedding.
+   --  @enum LRO Left-to-right override.
+   --  @enum RLE Right-to-left embedding.
+   --  @enum RLO Right-to-left override.
+   --  @enum PDF Pop directional formatting.
+   --  @enum LRI Left-to-right isolate.
+   --  @enum RLI Right-to-left isolate.
+   --  @enum FSI First strong isolate.
+   --  @enum PDI Pop directional isolate.
    type Bidi_Class is
      (L, R, AL, EN, ES, ET, AN, CS, NSM, BN, B, S, WS, ON,
       LRE, LRO, RLE, RLO, PDF, LRI, RLI, FSI, PDI);
@@ -29,10 +54,20 @@ package Guikit.Bidi is
    --  @return Its mirrored counterpart, or Codepoint itself when it has none.
    function Mirror_Of (Codepoint : Natural) return Natural;
 
+   --  Policy for choosing the paragraph embedding level.
+   --
+   --  @enum Auto Infer direction from the first strong character.
+   --  @enum Left_To_Right Force base level zero.
+   --  @enum Right_To_Left Force base level one.
    type Paragraph_Direction is (Auto, Left_To_Right, Right_To_Left);
 
+   --  Unicode scalar values in paragraph order.
    type Codepoint_Array is array (Positive range <>) of Natural;
+
+   --  Embedding level for each input position, including Removed entries.
    type Level_Array is array (Positive range <>) of Natural;
+
+   --  Positions in the logical text listed in visual order.
    type Index_Array is array (Positive range <>) of Positive;
 
    --  The level of a character rule X9 removes (embedding and override
@@ -83,10 +118,15 @@ package Guikit.Bidi is
       Ligature : Boolean := False;
    end record;
 
+   --  Display clusters ordered from the left edge of the line.
    package Cluster_Vectors is new Ada.Containers.Vectors (Positive, Cluster);
+
+   --  Shaped glyph code points referenced by display clusters.
    package Codepoint_Vectors is new Ada.Containers.Vectors (Positive, Natural);
 
    --  A paragraph laid out for drawing.
+   --
+   --  @field Right_To_Left True for a paragraph with an odd base level.
    type Line is record
       Right_To_Left : Boolean := False;
       --  Left to right as drawn.

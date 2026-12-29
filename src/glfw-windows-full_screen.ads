@@ -4,6 +4,11 @@
 package Glfw.Windows.Full_Screen is
 
    --  Where a window was before it went full screen, to put it back.
+   --
+   --  @field X Left edge in screen coordinates.
+   --  @field Y Top edge in screen coordinates.
+   --  @field Width Width in screen coordinates.
+   --  @field Height Height in screen coordinates.
    type Windowed_Place is record
       X      : Integer := 0;
       Y      : Integer := 0;
@@ -11,6 +16,8 @@ package Glfw.Windows.Full_Screen is
       Height : Natural := 0;
    end record;
 
+   --  Check whether the window is attached to a monitor in full-screen mode.
+   --
    --  @param Window GLFW window to inspect.
    --  @return True when the window covers a monitor.
    function Is_Full_Screen (Window : not null access Glfw.Windows.Window) return Boolean;

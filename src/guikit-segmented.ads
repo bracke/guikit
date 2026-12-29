@@ -3,19 +3,23 @@ with Ada.Strings.Unbounded;
 
 with Guikit.Draw;
 
---  A stateless horizontal segmented control: a row of cells that pick one of a
---  small fixed set (e.g. a view-mode switcher). The caller supplies the cells
---  and which one is active; the component lays them out variable-width (each
---  cell proportional to its label's measured pixel width, together filling the
---  region), renders them as a button group (active cell highlighted, hover
---  feedback), emits per-cell hover tooltips and accessibility nodes, and
---  hit-tests a click back to a cell index. Labels are measured internally, so a
---  click always lands on the cell that was drawn. It owns no state -- the active
---  selection lives in the caller's model.
 package Guikit.Segmented is
+   --  A stateless horizontal segmented control: a row of cells that pick one of a
+   --  small fixed set (e.g. a view-mode switcher). The caller supplies the cells
+   --  and which one is active; the component lays them out variable-width (each
+   --  cell proportional to its label's measured pixel width, together filling the
+   --  region), renders them as a button group (active cell highlighted, hover
+   --  feedback), emits per-cell hover tooltips and accessibility nodes, and
+   --  hit-tests a click back to a cell index. Labels are measured internally, so a
+   --  click always lands on the cell that was drawn. It owns no state -- the active
+   --  selection lives in the caller's model.
 
+   --  Variable-length UTF-8 text retained by the control.
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
+   --  One labelled choice in a mutually exclusive group.
+   --
+   --  @field Enabled Whether the user may choose this cell.
    type Segment is record
       Label   : UString;   --  shown in the cell (fitted)
       Tooltip : UString;   --  hover tooltip; none when empty
@@ -26,6 +30,7 @@ package Guikit.Segmented is
       Pictured : Boolean := False;
    end record;
 
+   --  Choices ordered from the first cell to the last.
    package Segment_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Segment);

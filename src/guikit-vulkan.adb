@@ -194,8 +194,7 @@ package body Guikit.Vulkan is
 
    package Gpu_Vertex_Buffer_Conversions is new System.Address_To_Access_Conversions (Gpu_Vertex_Buffer_Array);
 
-   type Byte_Array is array (Positive range 1 .. Max_Icon_Atlas_Bytes) of aliased Interfaces.Unsigned_8
-     with Convention => C;
+   subtype Byte_Array is Guikit.Shared_Bytes.Byte_Buffer (1 .. Max_Icon_Atlas_Bytes);
 
    package Byte_Array_Conversions is new System.Address_To_Access_Conversions (Byte_Array);
 
@@ -1328,7 +1327,8 @@ package body Guikit.Vulkan is
       Layout             : Guikit.Draw.Layout_Metrics;
       Theme              : Guikit.Draw.Theme_Kind;
       Text               : Guikit.Draw.Text_Render_Result;
-      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
+      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector;
+      Dynamic            : Guikit.Draw.Image_Quad := No_Dynamic_Image)
       return Submission_Batch is separate;
 
    --  A frame was abandoned after its image was acquired: the acquire left

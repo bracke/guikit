@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Accessibility is
+   --  Regression tests for accessibility.
 
    --  Tests for Guikit.Accessibility and its session: roles and states as a
    --  screen reader hears them, frame nodes nested by geometry, windows

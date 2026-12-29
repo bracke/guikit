@@ -4,19 +4,23 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Layout;
 
---  A reusable item grid: the file-listing surface shared by a file manager and
---  similar list/grid views. This is the geometry and hit-testing foundation;
---  rendering and rename-field editing are layered on in later revisions.
---
---  The grid owns no selection or rename state -- the consumer passes the current
---  state in and the grid reports which item a pointer lands on. Layout is a plain
---  table of per-item rectangles (Item_Layout) that both the renderer and the
---  hit-tests read, so a click always resolves to the item that was drawn.
 package Guikit.Item_Grid is
+   --  A reusable item grid: the file-listing surface shared by a file manager and
+   --  similar list/grid views. This is the geometry and hit-testing foundation;
+   --  rendering and rename-field editing are layered on in later revisions.
+   --
+   --  The grid owns no selection or rename state -- the consumer passes the current
+   --  state in and the grid reports which item a pointer lands on. Layout is a plain
+   --  table of per-item rectangles (Item_Layout) that both the renderer and the
+   --  hit-tests read, so a click always resolves to the item that was drawn.
 
    --  How the grid arranges items: a compact single-line icon+label row
    --  (Icons_Small), a large centred icon over a wrapped label (Icons_Large),
    --  or a multi-column table (Details).
+   --
+   --  @enum Icons_Small Compact cells with labels beside icons.
+   --  @enum Icons_Large Large cells with labels below icons.
+   --  @enum Details Rows with aligned metadata columns.
    type View_Kind is (Icons_Small, Icons_Large, Details);
 
    --  The grid's spacing in pixels, for a consumer that lays out or hit-tests
@@ -24,9 +28,17 @@ package Guikit.Item_Grid is
    --  label, above and below a details row's text, and inside a details
    --  column.
    Main_Grid_Gap          : constant Natural := 8;
+
+   --  Inset of the cell contents at the reference line height, in pixels.
    Item_Content_Padding   : constant Natural := 4;
+
+   --  Space between an icon and its label at the reference line height, in pixels.
    Item_Icon_Text_Gap     : constant Natural := 6;
+
+   --  Vertical inset of a details row at the reference line height, in pixels.
    Details_Row_Padding    : constant Natural := 4;
+
+   --  Horizontal inset of a details column at the reference line height, in pixels.
    Details_Column_Padding : constant Natural := 6;
 
    --  The width of a small-icons cell at Guikit.Layout.Reference_Line_Height:
@@ -42,22 +54,32 @@ package Guikit.Item_Grid is
    --  @return The scaled spacing.
    function Grid_Gap (Line_Height : Positive) return Natural is
      (Guikit.Layout.Scaled (Main_Grid_Gap, Line_Height));
+   --  Scale the inset inside each item cell to the current text size.
+   --
    --  @param Line_Height The line height in use.
    --  @return The padding inside a cell.
    function Content_Padding (Line_Height : Positive) return Natural is
      (Guikit.Layout.Scaled (Item_Content_Padding, Line_Height));
+   --  Scale the spacing between the icon and label.
+   --
    --  @param Line_Height The line height in use.
    --  @return The gap between an icon and its label.
    function Icon_Text_Gap (Line_Height : Positive) return Natural is
      (Guikit.Layout.Scaled (Item_Icon_Text_Gap, Line_Height));
+   --  Scale the padding inside a details row.
+   --
    --  @param Line_Height The line height in use.
    --  @return The padding above and below a details row's text.
    function Row_Padding (Line_Height : Positive) return Natural is
      (Guikit.Layout.Scaled (Details_Row_Padding, Line_Height));
+   --  Scale the padding inside a details column.
+   --
    --  @param Line_Height The line height in use.
    --  @return The padding inside a details column.
    function Column_Padding (Line_Height : Positive) return Natural is
      (Guikit.Layout.Scaled (Details_Column_Padding, Line_Height));
+   --  Size the small-icon cell to preserve space for its label.
+   --
    --  @param Line_Height The line height in use.
    --  @return The width of a small-icons cell, grown with the text like its
    --  padding and icon so the label keeps the same number of characters.
@@ -66,9 +88,17 @@ package Guikit.Item_Grid is
 
    --  The range an icon zoom (Cell_Metrics_For) is held to, in percent.
    Min_Icon_Zoom : constant := 50;
+
+   --  Upper bound on icon scaling, in percent.
    Max_Icon_Zoom : constant := 300;
+
    --  The size of one item cell in a given view: the cell box, the icon box
    --  inside it, and whether this is a "large" (icon-above-label) cell.
+   --
+   --  @field Width Cell width in pixels.
+   --  @field Height Cell height in pixels.
+   --  @field Icon_Size Icon side in pixels.
+   --  @field Large Whether the label sits below the icon.
    type Cell_Metrics is record
       Width     : Natural := 0;
       Height    : Natural := 0;
@@ -117,6 +147,30 @@ package Guikit.Item_Grid is
    --  box, the primary text box, and -- in a details view -- each column's x and
    --  width. Visible_Index is the one-based index into the consumer's visible
    --  item list, or 0 for a non-selectable row such as a group header.
+   --
+   --  @field Visible_Index One-based index into the visible item model.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Icon_X Left edge of the icon in pixels.
+   --  @field Icon_Y Top edge of the icon in pixels.
+   --  @field Icon_Size Side length of the icon in pixels.
+   --  @field Text_X Left edge of the text in pixels.
+   --  @field Text_Y Top edge of the text in pixels.
+   --  @field Text_Width Width of the text in pixels.
+   --  @field Name_X Left edge of the name column in pixels.
+   --  @field Name_Width Width of the name column in pixels.
+   --  @field Modified_X Left edge of the modification date column in pixels.
+   --  @field Modified_Width Width of the modification date column in pixels.
+   --  @field Size_X Left edge of the size column in pixels.
+   --  @field Size_Width Width of the size column in pixels.
+   --  @field Filetype_X Left edge of the file type column in pixels.
+   --  @field Filetype_Width Width of the file type column in pixels.
+   --  @field Created_X Left edge of the creation date column in pixels.
+   --  @field Created_Width Width of the creation date column in pixels.
+   --  @field Permissions_X Left edge of the permissions column in pixels.
+   --  @field Permissions_Width Width of the permissions column in pixels.
    type Item_Layout is record
       Visible_Index     : Natural := 0;
       X                 : Natural := 0;
@@ -143,6 +197,7 @@ package Guikit.Item_Grid is
       Permissions_Width : Natural := 0;
    end record;
 
+   --  Screen geometry for items in display order.
    package Item_Layout_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Item_Layout);
@@ -150,25 +205,42 @@ package Guikit.Item_Grid is
    --  A neutral per-item input to layout: its one-based visible index (0 for a
    --  non-selectable group-header row), whether it is a group header, and its
    --  label (measured for large-icon text centring).
+   --
+   --  @field Visible_Index One-based index in the visible model.
+   --  @field Group_Header Whether this row introduces a group.
+   --  @field Label Caption used during layout.
    type Layout_Item is record
       Visible_Index : Natural := 0;
       Group_Header  : Boolean := False;
       Label         : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
+   --  Items and group headings supplied to the layout engine.
    package Layout_Item_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Layout_Item);
 
    --  The details-view columns in their fixed logical order.
+   --
+   --  @enum Name_Column Item name.
+   --  @enum Modified_Column Last modification time.
+   --  @enum Size_Column Content size.
+   --  @enum Filetype_Column File type.
+   --  @enum Created_Column Creation time.
+   --  @enum Permissions_Column Access permissions.
    type Detail_Column is
      (Name_Column, Modified_Column, Size_Column, Filetype_Column, Created_Column, Permissions_Column);
 
+   --  Horizontal extent of a details column.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Width Width in pixels.
    type Column_Bounds is record
       X     : Natural := 0;
       Width : Natural := 0;
    end record;
 
+   --  Horizontal extents indexed by column identity.
    type Detail_Column_Bounds is array (Detail_Column) of Column_Bounds;
 
    --  Lay every item into its cell (icon views) or row (Details) rectangle,
@@ -307,6 +379,9 @@ package Guikit.Item_Grid is
    --  position First + I - 1. Every other position has no area, as in
    --  Calculate_Layout, but gets no entry: a frame over a large folder
    --  neither allocates nor walks the items scrolled out of view.
+   --
+   --  @field First One-based position of the first placed item.
+   --  @field Cells Cell geometry in consecutive position order.
    type Placed_Layout is record
       First : Positive := 1;
       Cells : Item_Layout_Vectors.Vector;
@@ -374,6 +449,12 @@ package Guikit.Item_Grid is
 
    --  Which background an item cell shows. In the caller's priority order a cell
    --  is at most one of these; No_Background leaves the cell bare.
+   --
+   --  @enum No_Background Leave the surface untouched.
+   --  @enum Alternate Stripe for alternating rows.
+   --  @enum Hovered Pointer over an item.
+   --  @enum Selected Selected item fill.
+   --  @enum Drop_Target Highlight for a potential drop.
    type Background_Kind is (No_Background, Alternate, Hovered, Selected, Drop_Target);
 
    --  Paint one item cell's background into Rectangles: the plain fill for

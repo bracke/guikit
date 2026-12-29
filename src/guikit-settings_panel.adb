@@ -102,6 +102,7 @@ package body Guikit.Settings_Panel is
          P.Active := 1;
          return;
       end if;
+      P.Hits.Clear;
       P.Active    := Natural'Max (1, Natural'Min (Ordinal, Count));
       P.Offset    := 0;
       P.Focused   := 0;
@@ -123,27 +124,38 @@ package body Guikit.Settings_Panel is
    end Set_Configuration;
 
    procedure Set_Fields (P : in out Panel; Fields : Field_Vectors.Vector) is
+      use type Field_Vectors.Vector;
+      use type UString_Vectors.Vector;
       Count : Natural;
+
+      function Still_Active (Index : Natural; Kind : Field_Kind) return Boolean is
+        (Index in 1 .. Fields.Last_Index and then Index <= P.Fields.Last_Index
+         and then Fields (Index).Enabled and then Fields (Index).Kind = Kind
+         and then Fields (Index).Key = P.Fields (Index).Key
+         and then Fields (Index).Option_Values = P.Fields (Index).Option_Values
+         and then Fields (Index).Option_Labels = P.Fields (Index).Option_Labels);
    begin
-      P.Fields := Fields;
-      --  Capture is deliberately preserved across a re-supply: the caller
-      --  rebuilds the field list every frame, and the armed field keeps its
-      --  index (the field list is stable while capturing). Capture is ended
-      --  explicitly instead -- on commit, cancel, focus move, or tab switch.
-      if P.Capturing > Natural (P.Fields.Length)
-        or else (P.Capturing > 0 and then P.Fields.Element (P.Capturing).Kind /= Shortcut)
-      then
-         P.Capturing := 0;
-      end if;
-      --  An open list stays open across a re-supply as well, while its field
-      --  is still a Dropdown.
-      if P.Listed > Natural (P.Fields.Length)
-        or else (P.Listed > 0 and then P.Fields.Element (P.Listed).Kind /= Dropdown)
-      then
-         Close_List (P);
+      if Fields /= P.Fields then
+         P.Hits.Clear;
+         if P.Capturing /= 0 and then not Still_Active (P.Capturing, Shortcut) then
+            Cancel_Capture (P);
+         end if;
+         if P.Listed /= 0 and then not Still_Active (P.Listed, Dropdown) then
+            Close_List (P);
+         end if;
+         if P.Caret_Field /= 0 and then not Still_Active (P.Caret_Field, Text) then
+            P.Caret_Field := 0;
+         end if;
+         P.Fields := Fields;
       end if;
       Count := Section_Count (P);
       P.Active := (if Count = 0 then 1 else Natural'Max (1, Natural'Min (P.Active, Count)));
+      if P.Capturing /= 0 and then not Field_Is_Visible (P, P.Capturing) then
+         Cancel_Capture (P);
+      end if;
+      if P.Listed /= 0 and then not Field_Is_Visible (P, P.Listed) then
+         Close_List (P);
+      end if;
       if P.Focused > Natural (P.Fields.Length) then
          P.Focused := 0;
       end if;
@@ -291,20 +303,18 @@ package body Guikit.Settings_Panel is
       N    : constant Natural := Natural (P.Fields.Length);
       Step : constant Integer := (if Delta_Rows >= 0 then 1 else -1);
       I    : Integer := (if P.Focused = 0 then (if Step > 0 then 0 else N + 1) else P.Focused);
+      Original : constant Natural := P.Focused;
    begin
-      if N = 0 then
-         return;
-      end if;
-      for Unused in 1 .. Integer'Max (1, abs Delta_Rows) loop
+      for Unused in 1 .. abs Long_Long_Integer (Delta_Rows) loop
          loop
             I := I + Step;
             exit when I < 1 or else I > N;
             exit when Field_Is_Visible (P, I);
          end loop;
          exit when I < 1 or else I > N;
+         P.Focused := I;
       end loop;
-      if I in 1 .. N and then Field_Is_Visible (P, I) then
-         P.Focused   := I;
+      if P.Focused /= Original then
          P.Caret_Field := 0;  --  the newly focused field's caret starts at its end
          P.Capturing := 0;   --  moving focus cancels any in-progress capture
          Close_List (P);
@@ -359,7 +369,11 @@ package body Guikit.Settings_Panel is
       declare
          Cur  : constant Integer := To_Int (F.Value, F.Min);
          Next : constant Integer :=
-           Integer'Max (F.Min, Integer'Min (F.Max, Cur + (if Up then 1 else -1)));
+           (if Cur < F.Min then F.Min
+            elsif Cur > F.Max then F.Max
+            elsif Up and then Cur < F.Max then Cur + 1
+            elsif not Up and then Cur > F.Min then Cur - 1
+            else Cur);
       begin
          if Next /= Cur then
             F.Value := To_Unbounded_String (Ada.Strings.Fixed.Trim (Integer'Image (Next), Ada.Strings.Left));
@@ -373,7 +387,7 @@ package body Guikit.Settings_Panel is
       Ok : Boolean;
       F  : Field := Focused_Field (P, Ok);
    begin
-      if not Ok or else F.Kind /= Settings_Panel.Text then
+      if not Ok or else not F.Enabled or else F.Kind /= Settings_Panel.Text then
          return;
       end if;
       F.Value := To_Unbounded_String (Text);
@@ -385,7 +399,7 @@ package body Guikit.Settings_Panel is
       Ok : Boolean;
       F  : constant Field := Focused_Field (P, Ok);
    begin
-      if not Ok or else F.Kind /= Settings_Panel.Text then
+      if not Ok or else not F.Enabled or else F.Kind /= Settings_Panel.Text then
          return 0;
       end if;
       declare
@@ -402,7 +416,7 @@ package body Guikit.Settings_Panel is
       Ok : Boolean;
       F  : constant Field := Focused_Field (P, Ok);
    begin
-      if not Ok or else F.Kind /= Settings_Panel.Text then
+      if not Ok or else not F.Enabled or else F.Kind /= Settings_Panel.Text then
          return;
       end if;
       declare
@@ -441,6 +455,10 @@ package body Guikit.Settings_Panel is
       declare
          F : Field := P.Fields.Element (P.Capturing);
       begin
+         if not F.Enabled or else F.Kind /= Shortcut then
+            Cancel_Capture (P);
+            return;
+         end if;
          F.Value := To_Unbounded_String (Text);
          P.Fields.Replace_Element (P.Capturing, F);
          P.Capturing := 0;
@@ -490,7 +508,8 @@ package body Guikit.Settings_Panel is
                declare
                   F : Field := P.Fields.Element (Index);
                begin
-                  if Option in 1 .. Natural (F.Option_Values.Length)
+                  if F.Enabled and then F.Kind = Dropdown
+                    and then Option in 1 .. Natural (F.Option_Values.Length)
                     and then F.Option_Values.Element (Option) /= F.Value
                   then
                      F.Value := F.Option_Values.Element (Option);
@@ -554,13 +573,13 @@ package body Guikit.Settings_Panel is
       Rows       : constant Natural := Visible_Field_Count (P);
       Max_Scroll : constant Natural :=
         (if Rows > P.Visible_Rows then Rows - P.Visible_Rows else 0);
-      Next : constant Integer := Integer (P.Offset) + Lines;
+      Next : constant Long_Long_Integer := Long_Long_Integer (P.Offset) + Long_Long_Integer (Lines);
    begin
       if List_Is_Open (P) then
          Guikit.Dropdown.Scroll (P.List, Lines);
          return;
       end if;
-      P.Offset := Natural (Integer'Max (0, Integer'Min (Next, Max_Scroll)));
+      P.Offset := Natural (Long_Long_Integer'Max (0, Long_Long_Integer'Min (Next, Long_Long_Integer (Max_Scroll))));
    end Scroll;
 
    function Scroll_Offset (P : Panel) return Natural is
@@ -576,55 +595,59 @@ package body Guikit.Settings_Panel is
       --  Latest first: a control's box (toggle, choice cell, stepper) is
       --  registered after the row it sits in and must win over that row's
       --  focus hit, or a click on the control only focuses the row.
-      for H of reverse P.Hits loop
-         if X >= H.X and then X < H.X + H.W and then Y >= H.Y and then Y < H.Y + H.H then
-            if H.Kind = Hit_Tab then
-               Set_Active_Section (P, H.Option);
+      for Position in reverse 1 .. P.Hits.Last_Index loop
+         declare
+            H : constant Hit_Rect := P.Hits.Element (Position);
+         begin
+            if X >= H.X and then X < H.X + H.W and then Y >= H.Y and then Y < H.Y + H.H then
+               if H.Kind = Hit_Tab then
+                  Set_Active_Section (P, H.Option);
+                  return True;
+               elsif H.Field_Index in 1 .. Natural (P.Fields.Length) then
+                  declare
+                     F : Field := P.Fields.Element (H.Field_Index);
+                  begin
+                     P.Focused := H.Field_Index;
+                     P.Caret_Field := 0;
+                     --  Any click disarms a pending capture; a click on a Shortcut
+                     --  row re-arms it below (the row-level Hit_Focus is the reliable
+                     --  hit, since it shadows any control-box hit within the row).
+                     P.Capturing := 0;
+                     case H.Kind is
+                        when Hit_Focus =>
+                           if F.Enabled and then F.Kind = Shortcut then
+                              P.Capturing := H.Field_Index;
+                           end if;
+                        when Hit_Toggle =>
+                           if F.Enabled then
+                              F.Value := To_Unbounded_String (if Is_True (F.Value) then "false" else "true");
+                              P.Fields.Replace_Element (H.Field_Index, F);
+                              Emit_Value (P, F.Key, F.Value);
+                           end if;
+                        when Hit_Choice =>
+                           if F.Enabled and then H.Option in 1 .. Natural (F.Option_Values.Length) then
+                              F.Value := F.Option_Values.Element (H.Option);
+                              P.Fields.Replace_Element (H.Field_Index, F);
+                              Emit_Value (P, F.Key, F.Value);
+                           end if;
+                        when Hit_Dropdown =>
+                           Open_List (P);
+                        when Hit_Step_Down =>
+                           Step_Number (P, Up => False);
+                        when Hit_Step_Up =>
+                           Step_Number (P, Up => True);
+                        when Hit_Button =>
+                           if F.Enabled and then H.Option in 1 .. Natural (F.Option_Values.Length) then
+                              Emit_Button (P, F.Key, F.Option_Values.Element (H.Option));
+                           end if;
+                        when Hit_Tab =>
+                           null;  --  handled above, before the field-index branch
+                     end case;
+                  end;
+               end if;
                return True;
-            elsif H.Field_Index in 1 .. Natural (P.Fields.Length) then
-               declare
-                  F : Field := P.Fields.Element (H.Field_Index);
-               begin
-                  P.Focused := H.Field_Index;
-                  P.Caret_Field := 0;
-                  --  Any click disarms a pending capture; a click on a Shortcut
-                  --  row re-arms it below (the row-level Hit_Focus is the reliable
-                  --  hit, since it shadows any control-box hit within the row).
-                  P.Capturing := 0;
-                  case H.Kind is
-                     when Hit_Focus =>
-                        if F.Enabled and then F.Kind = Shortcut then
-                           P.Capturing := H.Field_Index;
-                        end if;
-                     when Hit_Toggle =>
-                        if F.Enabled then
-                           F.Value := To_Unbounded_String (if Is_True (F.Value) then "false" else "true");
-                           P.Fields.Replace_Element (H.Field_Index, F);
-                           Emit_Value (P, F.Key, F.Value);
-                        end if;
-                     when Hit_Choice =>
-                        if F.Enabled and then H.Option in 1 .. Natural (F.Option_Values.Length) then
-                           F.Value := F.Option_Values.Element (H.Option);
-                           P.Fields.Replace_Element (H.Field_Index, F);
-                           Emit_Value (P, F.Key, F.Value);
-                        end if;
-                     when Hit_Dropdown =>
-                        Open_List (P);
-                     when Hit_Step_Down =>
-                        Step_Number (P, Up => False);
-                     when Hit_Step_Up =>
-                        Step_Number (P, Up => True);
-                     when Hit_Button =>
-                        if F.Enabled and then H.Option in 1 .. Natural (F.Option_Values.Length) then
-                           Emit_Button (P, F.Key, F.Option_Values.Element (H.Option));
-                        end if;
-                     when Hit_Tab =>
-                        null;  --  handled above, before the field-index branch
-                  end case;
-               end;
             end if;
-            return True;
-         end if;
+         end;
       end loop;
       return False;
    end Click;

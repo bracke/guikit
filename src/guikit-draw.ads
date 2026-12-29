@@ -22,6 +22,55 @@ package Guikit.Draw is
    --  (Guikit.Shared_Bytes) into a draw command.
    package Byte_Vectors renames Guikit.Shared_Bytes.Byte_Vectors;
 
+   --  Semantic colour slots resolved by the active palette at draw time.
+   --
+   --  @enum Canvas_Color Outer canvas background.
+   --  @enum Toolbar_Color Toolbar surface.
+   --  @enum Bottom_Bar_Color Bottom bar surface.
+   --  @enum Main_Color Main content background.
+   --  @enum Alternate_Row_Color Stripe behind alternate rows.
+   --  @enum Pane_Color Auxiliary pane surface.
+   --  @enum Input_Color Editable field surface.
+   --  @enum Input_Error_Color Field with invalid input.
+   --  @enum Selection_Color Selected range background.
+   --  @enum Selected_Item_Color Selected item fill.
+   --  @enum Hover_Color Pointer hover feedback.
+   --  @enum Hovered_Item_Color Item under the pointer.
+   --  @enum Pressed_Color Control held down.
+   --  @enum Border_Color Outline and separator strokes.
+   --  @enum Text_Color Normal foreground.
+   --  @enum Muted_Text_Color Secondary text.
+   --  @enum Error_Text_Color Error message foreground.
+   --  @enum Disabled_Text_Color Unavailable control caption.
+   --  @enum Icon_Folder_Color Folder icon tint.
+   --  @enum Icon_Document_Color Document icon tint.
+   --  @enum Icon_Program_Color Executable icon tint.
+   --  @enum Icon_Generic_Color Fallback icon tint.
+   --  @enum Accent_Gold_Color Gold accent.
+   --  @enum Accent_Red_Color Red accent.
+   --  @enum Accent_Orange_Color Orange accent.
+   --  @enum Accent_Yellow_Color Yellow accent.
+   --  @enum Accent_Green_Color Green accent.
+   --  @enum Accent_Blue_Color Blue accent.
+   --  @enum Accent_Purple_Color Purple accent.
+   --  @enum Accent_Gray_Color Neutral grey accent.
+   --  @enum Marquee_Color Drag selection rectangle.
+   --  @enum Modal_Backdrop_Color Dimming layer behind a modal.
+   --  @enum Shadow_Color Shadow around raised content.
+   --  @enum Overlay_Color Floating panel surface.
+   --  @enum Diff_Removed_Strong_Color Emphasis within removed text.
+   --  @enum Diff_Added_Color Inserted line background.
+   --  @enum Diff_Added_Strong_Color Emphasis within inserted text.
+   --  @enum Syntax_Text_Color Unclassified source text.
+   --  @enum Syntax_Keyword_Color Reserved words.
+   --  @enum Syntax_Comment_Color Source comments.
+   --  @enum Syntax_Literal_Color String and character literals.
+   --  @enum Syntax_Number_Color Numeric tokens.
+   --  @enum Syntax_Tag_Color Markup names.
+   --  @enum Syntax_Failure_Color Errors in highlighted output.
+   --  @enum Syntax_Caution_Color Warnings in highlighted output.
+   --  @enum Syntax_Selection_Color Selected source range.
+   --  @enum Syntax_Match_Color Search hit in highlighted text.
    type Render_Color is
      (Canvas_Color,
       Toolbar_Color,
@@ -87,9 +136,18 @@ package Guikit.Draw is
    --  Selectable color palettes. Theme_Dark is the default. Theme_High_Contrast
    --  uses a dedicated dark, strongly separated palette and takes precedence
    --  over Theme_Light when both preferences are enabled.
+   --
+   --  @enum Theme_Dark Dark surfaces with light foregrounds.
+   --  @enum Theme_Light Light surfaces with dark foregrounds.
+   --  @enum Theme_High_Contrast Palette favouring maximum contrast.
    type Theme_Kind is (Theme_Dark, Theme_Light, Theme_High_Contrast);
 
    --  Resolved sRGB color with straight alpha. Channels are in 0.0 .. 1.0.
+   --
+   --  @field R Red intensity.
+   --  @field G Green intensity.
+   --  @field B Blue intensity.
+   --  @field A Opacity from transparent to opaque.
    type Palette_Color is record
       R : Float := 0.0;
       G : Float := 0.0;
@@ -123,6 +181,13 @@ package Guikit.Draw is
    --  The color schemes a text preview can be drawn in: the application
    --  theme's own colors, or a well-known scheme with a page of its own,
    --  whatever the theme around it.
+   --
+   --  @enum Application_Colors Inherit the active application palette.
+   --  @enum Solarized_Dark Solarized on a dark background.
+   --  @enum Solarized_Light Solarized on a light background.
+   --  @enum Monokai Monokai syntax palette.
+   --  @enum Github_Dark GitHub dark syntax palette.
+   --  @enum Github_Light GitHub light syntax palette.
    type Syntax_Theme is
      (Application_Colors, Solarized_Dark, Solarized_Light, Monokai, Github_Dark, Github_Light);
 
@@ -146,12 +211,25 @@ package Guikit.Draw is
       Theme : Theme_Kind := Theme_Dark)
       return Palette_Color;
 
+   --  Palette entries available to shapes in an icon definition.
+   --
+   --  @enum Icon_Asset_Base Main fill selected by the command.
+   --  @enum Icon_Asset_Accent Contrasting highlight.
+   --  @enum Icon_Asset_Border Outline colour.
+   --  @enum Icon_Asset_Muted Secondary low-emphasis fill.
    type Icon_Asset_Color_Role is
      (Icon_Asset_Base,
       Icon_Asset_Accent,
       Icon_Asset_Border,
       Icon_Asset_Muted);
 
+   --  Filled rectangle in the icon's logical grid.
+   --
+   --  @field Grid_X Left edge in grid units.
+   --  @field Grid_Y Top edge in grid units.
+   --  @field Grid_W Horizontal span in grid units.
+   --  @field Grid_H Vertical span in grid units.
+   --  @field Role Fill colour role.
    type Icon_Asset_Rect is record
       Grid_X : Natural := 0;
       Grid_Y : Natural := 0;
@@ -160,21 +238,38 @@ package Guikit.Draw is
       Role   : Icon_Asset_Color_Role := Icon_Asset_Base;
    end record;
 
+   --  Rectangular shapes in asset drawing order.
    package Icon_Asset_Rect_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Icon_Asset_Rect);
 
    --  A filled triangle in grid units, for diagonals the rectangles cannot draw
    --  (folded corners, folder tabs, pointed shapes). Vertices lie on 0 .. Grid.
+   --
+   --  @field X1 Horizontal coordinate of vertex 1 in grid units.
+   --  @field Y1 Vertical coordinate of vertex 1 in grid units.
+   --  @field X2 Horizontal coordinate of vertex 2 in grid units.
+   --  @field Y2 Vertical coordinate of vertex 2 in grid units.
+   --  @field X3 Horizontal coordinate of vertex 3 in grid units.
+   --  @field Y3 Vertical coordinate of vertex 3 in grid units.
+   --  @field Role Fill role from the icon palette.
    type Icon_Asset_Tri is record
       X1, Y1, X2, Y2, X3, Y3 : Natural := 0;
       Role                   : Icon_Asset_Color_Role := Icon_Asset_Base;
    end record;
 
+   --  Triangular shapes in asset drawing order.
    package Icon_Asset_Tri_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Icon_Asset_Tri);
 
+   --  Parsed vector icon definition and its grid dimensions.
+   --
+   --  @field Valid Whether parsing produced a drawable asset.
+   --  @field Name Asset identifier.
+   --  @field Grid Logical grid size.
+   --  @field Rectangles Filled rectangles in grid coordinates.
+   --  @field Triangles Filled triangles in grid coordinates.
    type Icon_Asset is record
       Valid      : Boolean := False;
       Name       : UString;
@@ -204,6 +299,10 @@ package Guikit.Draw is
    --  A source of icon shape definitions supplied by the host (e.g. reading its
    --  bundled icon files from disk). It returns the definition for
    --  (Icon_Id, Theme_Name) or "" when it has none.
+   --
+   --  @param Icon_Id Host identifier of the requested asset.
+   --  @param Theme_Name Requested icon theme.
+   --  @return Definition text or an empty string for a missing asset.
    type Icon_Asset_Source is access function
      (Icon_Id    : String;
       Theme_Name : String)
@@ -223,6 +322,13 @@ package Guikit.Draw is
      (Content : String)
       return Icon_Asset;
 
+   --  Fill an axis-aligned box in framebuffer coordinates.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Color Palette entry for the primitive.
    type Rectangle_Command is record
       X      : Natural := 0;
       Y      : Natural := 0;
@@ -231,10 +337,20 @@ package Guikit.Draw is
       Color  : Render_Color := Canvas_Color;
    end record;
 
+   --  Filled boxes in submission order.
    package Rectangle_Command_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Rectangle_Command);
 
+   --  Fill a triangle specified by its three framebuffer vertices.
+   --
+   --  @field X1 Horizontal coordinate of vertex 1 in pixels.
+   --  @field Y1 Vertical coordinate of vertex 1 in pixels.
+   --  @field X2 Horizontal coordinate of vertex 2 in pixels.
+   --  @field Y2 Vertical coordinate of vertex 2 in pixels.
+   --  @field X3 Horizontal coordinate of vertex 3 in pixels.
+   --  @field Y3 Vertical coordinate of vertex 3 in pixels.
+   --  @field Color Palette entry for the primitive.
    type Triangle_Command is record
       X1    : Float := 0.0;
       Y1    : Float := 0.0;
@@ -245,6 +361,7 @@ package Guikit.Draw is
       Color : Render_Color := Canvas_Color;
    end record;
 
+   --  Filled triangles in submission order.
    package Triangle_Command_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Triangle_Command);
@@ -256,6 +373,16 @@ package Guikit.Draw is
    --  it. A command with Width 0 draws nothing (Guikit.Text.Build_Glyphs
    --  skips it): an application that draws some text itself still gives
    --  the box its real width when Build_Glyphs is to draw it.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Available line width in pixels.
+   --  @field Height Available line height in pixels.
+   --  @field Text UTF-8 content to render.
+   --  @field Color Foreground palette entry.
+   --  @field Truncated Whether the content was shortened to fit.
+   --  @field Scale_To_Box Scale the text to the destination box.
+   --  @field Italic Request an italic face.
    type Text_Command is record
       X      : Natural := 0;
       Y      : Natural := 0;
@@ -295,10 +422,18 @@ package Guikit.Draw is
       Zoomed : Boolean := False;
    end record;
 
+   --  Text runs awaiting layout and glyph generation.
    package Text_Command_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Text_Command);
 
+   --  Text to display when the pointer lies inside a trigger rectangle.
+   --
+   --  @field X Left edge of the trigger in pixels.
+   --  @field Y Top edge of the trigger in pixels.
+   --  @field Width Trigger width in pixels.
+   --  @field Height Trigger height in pixels.
+   --  @field Text Help text shown on hover.
    type Tooltip_Command is record
       X      : Natural := 0;
       Y      : Natural := 0;
@@ -307,6 +442,7 @@ package Guikit.Draw is
       Text   : UString;
    end record;
 
+   --  Tooltip triggers collected while building a frame.
    package Tooltip_Command_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Tooltip_Command);
@@ -316,9 +452,16 @@ package Guikit.Draw is
    --  pixels it carries. A Placed_Icon the consumer has already drawn itself
    --  (with rectangles and triangles): the command only records where the
    --  icon is, and the backend neither rasterizes nor draws it.
+   --
+   --  @enum Atlas_Icon Sample an atlas tile for this icon.
+   --  @enum Placed_Icon Record a placement already drawn by the caller.
    type Icon_Class is (Atlas_Icon, Placed_Icon);
 
    --  An opaque 8-bit sRGB colour, as the backend rasterizes asset icons in.
+   --
+   --  @field R Red byte.
+   --  @field G Green byte.
+   --  @field B Blue byte.
    type Icon_Rgb is record
       R : Interfaces.Unsigned_8 := 0;
       G : Interfaces.Unsigned_8 := 0;
@@ -345,6 +488,11 @@ package Guikit.Draw is
 
    --  A half-open rectangle in framebuffer pixels. An image may extend
    --  outside the framebuffer on any side. An empty clip draws nothing.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
    type Image_Rectangle is record
       X, Y          : Integer := 0;
       Width, Height : Natural := 0;
@@ -354,6 +502,12 @@ package Guikit.Draw is
    --  full image maps to Destination. Clip and framebuffer bounds trim
    --  that mapping without changing its scale. Reuse Pixels when moving
    --  an image to retain its upload identity.
+   --
+   --  @field Pixels Shared top-down RGBA8 pixels.
+   --  @field Width Source width in pixels.
+   --  @field Height Source height in pixels.
+   --  @field Destination Unclipped framebuffer placement.
+   --  @field Clip Visible framebuffer region.
    type Image_Quad is record
       Pixels        : Guikit.Shared_Bytes.Bytes;
       Width, Height : Positive;
@@ -361,8 +515,19 @@ package Guikit.Draw is
       Clip          : Image_Rectangle;
    end record;
 
+   --  Clipped bitmap placements in drawing order.
    package Image_Quad_Vectors is new Ada.Containers.Vectors (Positive, Image_Quad);
 
+   --  Placement and source of an icon, thumbnail or colour glyph.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Size Default side length in pixels.
+   --  @field Icon_Id Asset name for icon lookup.
+   --  @field Theme_Name Theme passed to the icon provider.
+   --  @field Thumbnail_Width Source bitmap width in pixels.
+   --  @field Thumbnail_Height Source bitmap height in pixels.
+   --  @field Draw_Height Destination height in pixels, zero to use Size.
    type Icon_Command is record
       X          : Natural := 0;
       Y          : Natural := 0;
@@ -396,14 +561,46 @@ package Guikit.Draw is
       --  When not 0, the frame row the icon stops at: it is cut there, as
       --  Text_Command.Clip_Bottom cuts text.
       Clip_Bottom      : Natural := 0;
+      --  Generated overlay glyphs belong to the level of their text command.
+      --  Zero for regular icons, whose order follows Overlay_Level.Icons.
+      Glyph_Level      : Natural := 0;
    end record;
 
+   --  Icon placements in frame order.
    package Icon_Command_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Icon_Command);
 
    --  What a node is, in the terms a screen reader speaks; Guikit.Accessibility
    --  maps each to an A11y role. A Text_Area is a multi-line text input.
+   --
+   --  @enum Role_Window Top-level application window.
+   --  @enum Role_Toolbar Group of frequently used actions.
+   --  @enum Role_Button Activatable command.
+   --  @enum Role_Text_Input Single-line editor.
+   --  @enum Role_List Collection of selectable entries.
+   --  @enum Role_List_Item One entry in a list.
+   --  @enum Role_Table Data arranged in columns and rows.
+   --  @enum Role_Table_Row One horizontal group of cells.
+   --  @enum Role_Pane Distinct region of a window.
+   --  @enum Role_Dialog Secondary interaction window.
+   --  @enum Role_Heading Section title.
+   --  @enum Role_Status Application status message.
+   --  @enum Role_Check_Box Independent on or off choice.
+   --  @enum Role_Menu_Bar Top-level menu group.
+   --  @enum Role_Menu Collection of menu commands.
+   --  @enum Role_Menu_Item Individual menu command.
+   --  @enum Role_Tab_List Group of page selectors.
+   --  @enum Role_Tab Selector for one page.
+   --  @enum Role_Static_Text Read-only label.
+   --  @enum Role_Text_Area Multiline editor.
+   --  @enum Role_Progress_Bar Completion indicator.
+   --  @enum Role_Combo_Box Field with a list of choices.
+   --  @enum Role_Document Readable document content.
+   --  @enum Role_Link Navigable reference.
+   --  @enum Role_Image Non-text graphic.
+   --  @enum Role_Slider Value controlled along a track.
+   --  @enum Role_Spin_Button Numeric value with increment and decrement controls.
    type Accessibility_Role is
      (Role_Window,
       Role_Toolbar,
@@ -429,7 +626,9 @@ package Guikit.Draw is
       Role_Combo_Box,
       Role_Document,
       Role_Link,
-      Role_Image);
+      Role_Image,
+      Role_Slider,
+      Role_Spin_Button);
 
    --  A region a frame shows, for the screen reader: its role, its rectangle
    --  in framebuffer pixels, its name and description, and its state.
@@ -437,6 +636,17 @@ package Guikit.Draw is
    --  button, a ticked check box, or a combo box whose list is open; Focused
    --  marks the node holding the keyboard focus (the first such node is the
    --  tree's focus).
+   --
+   --  @field Role Semantic control type.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Horizontal extent in pixels.
+   --  @field Height Vertical extent in pixels.
+   --  @field Name Label announced by a screen reader.
+   --  @field Description Supplementary explanation.
+   --  @field Enabled Whether the control accepts input.
+   --  @field Selected Whether the control is selected or checked.
+   --  @field Focused Whether the control has keyboard focus.
    type Accessibility_Node is record
       Role        : Accessibility_Role := Role_Pane;
       X           : Natural := 0;
@@ -450,9 +660,29 @@ package Guikit.Draw is
       Focused     : Boolean := False;
    end record;
 
+   --  Visible controls in screen-reader traversal order.
    package Accessibility_Node_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Accessibility_Node);
+
+   --  One line of accessible text and its bounds in the frame.
+   --
+   --  @field First Character offset of the start of this line.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   type Accessibility_Line is record
+      First  : Natural := 0;
+      X, Y   : Integer := 0;
+      Width  : Natural := 0;
+      Height : Natural := 0;
+   end record;
+
+   --  Line boxes in reading order within accessible content.
+   package Accessibility_Line_Vectors is new Ada.Containers.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Accessibility_Line);
 
    --  What a screen reader reads of a node beyond its name, kept beside the
    --  nodes (detail N belongs to node N) so a node's aggregate stays as it
@@ -461,19 +691,14 @@ package Guikit.Draw is
    --  none) and a selected run [Selection_First, Selection_Last) (empty:
    --  none); a heading's level (1 outermost, 0 none); and the value a
    --  setting shows.
-   --  A line a node's text is laid out in: the character it starts at, and
-   --  where it is drawn, as a node's X, Y, Width and Height are.
-   type Accessibility_Line is record
-      First  : Natural := 0;
-      X, Y   : Integer := 0;
-      Width  : Natural := 0;
-      Height : Natural := 0;
-   end record;
-
-   package Accessibility_Line_Vectors is new Ada.Containers.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Accessibility_Line);
-
+   --
+   --  @field Has_Content Whether Content is supplied.
+   --  @field Content Readable UTF-8 text.
+   --  @field Caret Character offset or -1 for no caret.
+   --  @field Selection_First First selected character offset.
+   --  @field Selection_Last Exclusive end of selection.
+   --  @field Level Heading depth, zero for no level.
+   --  @field Value Current setting as readable text.
    type Accessibility_Detail is record
       Has_Content     : Boolean := False;
       Content         : UString;
@@ -487,10 +712,26 @@ package Guikit.Draw is
       Lines           : Accessibility_Line_Vectors.Vector;
    end record;
 
+   --  Optional extended information indexed like the frame's nodes.
    package Accessibility_Detail_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Accessibility_Detail);
 
+   --  Destination box and texture coordinates for a rasterized character.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field U0 Normalized left texture coordinate at layout time.
+   --  @field V0 Normalized top texture coordinate at layout time.
+   --  @field U1 Normalized right texture coordinate at layout time.
+   --  @field V1 Normalized bottom texture coordinate at layout time.
+   --  @field Color Palette entry for the primitive.
+   --  @field Codepoint Unicode character represented by this glyph.
+   --  @field Atlas_Y Top row in the glyph atlas, in pixels.
+   --  @field Atlas_W Glyph width in atlas pixels.
+   --  @field Atlas_H Glyph height in atlas pixels.
    type Glyph_Command is record
       X         : Float := 0.0;
       Y         : Float := 0.0;
@@ -511,6 +752,7 @@ package Guikit.Draw is
       Atlas_H   : Natural := 0;
    end record;
 
+   --  Positioned glyphs in drawing order.
    package Glyph_Command_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Glyph_Command);
@@ -520,6 +762,20 @@ package Guikit.Draw is
    --  Pure pixel measurements (widths, heights, and pane origins) with no
    --  dependency on any application domain type, so a rendering backend can
    --  normalize frame coordinates without coupling to Files.Rendering.
+   --
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Toolbar_Height Height of the toolbar in pixels.
+   --  @field Bottom_Bar_Height Height of the bottom bar in pixels.
+   --  @field Main_X Left edge of the main content area in pixels.
+   --  @field Main_Y Top edge of the main content area in pixels.
+   --  @field Main_Width Width of the main content area in pixels.
+   --  @field Main_Height Height of the main content area in pixels.
+   --  @field Info_Pane_Width Width of the info pane in pixels.
+   --  @field Command_X Left edge of the command area in pixels.
+   --  @field Command_Y Top edge of the command area in pixels.
+   --  @field Command_Width Width of the command area in pixels.
+   --  @field Command_Height Height of the command area in pixels.
    type Layout_Metrics is record
       Width             : Natural := 0;
       Height            : Natural := 0;
@@ -540,6 +796,11 @@ package Guikit.Draw is
    end record;
 
    --  Outcome of rasterizing a frame's text through the textrender backend.
+   --
+   --  @enum Text_Render_Success Glyph layout completed.
+   --  @enum Text_Render_Font_Load_Failed Loading the requested font failed.
+   --  @enum Text_Render_Font_Not_Loaded No font is available for layout.
+   --  @enum Text_Render_Glyph_Failed A glyph could not be produced.
    type Text_Render_Status is
      (Text_Render_Success,
       Text_Render_Font_Load_Failed,
@@ -563,11 +824,27 @@ package Guikit.Draw is
    --  Where a stacking level of the overlay ends: how many of the overlay's
    --  rectangles, icons (those with Overlay set, in order) and glyphs come
    --  before the next level's.
+   --
+   --  @field Rectangles Rectangle boundary for this layer.
+   --  @field Icons Ordinary icon boundary for this layer.
+   --  @field Glyphs Glyph boundary for this layer.
    type Overlay_Level is record
       Rectangles, Icons, Glyphs : Natural := 0;
    end record;
+   --  Boundaries separating successive overlay layers.
    package Overlay_Level_Vectors is new Ada.Containers.Vectors (Positive, Overlay_Level);
 
+   --  Positioned text and the atlas data needed to render it.
+   --
+   --  @field Status Outcome of text generation.
+   --  @field Glyphs Positioned body text.
+   --  @field Overlay_Glyphs Positioned overlay text.
+   --  @field Missing_Glyph_Count Characters without an available glyph.
+   --  @field Atlas_Width Text texture width in pixels.
+   --  @field Atlas_Height Text texture height in pixels.
+   --  @field Atlas_Pixels Address of the glyph texture data.
+   --  @field Atlas_Bytes Size of the texture payload in bytes.
+   --  @field Atlas_Dirty Whether the text texture has changed.
    type Text_Render_Result is record
       Status       : Text_Render_Status := Text_Render_Font_Not_Loaded;
       Glyphs       : Glyph_Command_Vectors.Vector;

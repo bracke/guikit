@@ -4,19 +4,32 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.List_Panel;
 
---  Reusable tree-aware list panel: shared list geometry plus optional
---  indentation-guide rendering for hierarchical rows.
 package Guikit.Tree_Panel is
+   --  Reusable tree-aware list panel: shared list geometry plus optional
+   --  indentation-guide rendering for hierarchical rows.
 
+   --  A list entry together with its indentation depth.
+   --
+   --  @field Row Content and state of the visible entry.
+   --  @field Depth Indentation level within the tree.
    type Tree_Panel_Row is record
       Row   : Guikit.List_Panel.List_Panel_Row;
       Depth : Natural := 0;
    end record;
 
+   --  Flattened tree nodes in display order.
    package Tree_Panel_Row_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Tree_Panel_Row);
 
+   --  Tree heading, indentation and row presentation options.
+   --
+   --  @field Title Panel heading.
+   --  @field Empty_State Message for an empty tree.
+   --  @field Line_Height Text line height in pixels.
+   --  @field Show_Alternate_Rows Whether to stripe alternate rows.
+   --  @field Indent_In_Columns Display columns per depth level.
+   --  @field Show_Indent_Guides Whether to draw vertical hierarchy guides.
    type Tree_Panel_Configuration is record
       Title               : Guikit.Draw.UString;
       Empty_State         : Guikit.Draw.UString;

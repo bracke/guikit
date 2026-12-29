@@ -12,10 +12,19 @@ with Ada.Containers.Vectors;
 
 package Guikit.Layout is
 
+   --  Inset around bottom bar contents in reference pixels.
    Bottom_Bar_Padding : constant Natural := 4;
+
+   --  Inset around sort menu entries in reference pixels.
    Sort_Menu_Padding : constant Natural := 8;
+
+   --  Space between a text field border and its contents in reference pixels.
    Input_Field_Padding : constant Natural := 8;
+
+   --  Width allocated to one toolbar button in reference pixels.
    Toolbar_Button_Width : constant Natural := 32;
+
+   --  Number of buttons in the standard toolbar.
    Toolbar_Button_Count : constant Natural := 7;
 
    --  The line height the fixed chrome sizes above were drawn for: a 16 px
@@ -39,7 +48,10 @@ package Guikit.Layout is
              Long_Long_Integer (Base) * Long_Long_Integer (Positive'Max (Line_Height, Reference_Line_Height))
                / Long_Long_Integer (Reference_Line_Height))));
 
+   --  Interior margin of the settings pane in reference pixels.
    Settings_Pane_Padding : constant Natural := 14;
+
+   --  Vertical space between settings rows in reference pixels.
    Settings_Row_Gap      : constant Natural := 8;
 
    --  Return whether a horizontal coordinate lies inside a rectangle span.
@@ -109,6 +121,12 @@ package Guikit.Layout is
    function Close_Button_Reserve (Line_Height : Positive) return Natural;
 
    --  A panel's top-right close (X) button: a line-height square.
+   --
+   --  @field Visible Whether this region should be drawn.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
    type Close_Button_Layout is record
       Visible : Boolean := False;
       X       : Natural := 0;
@@ -304,6 +322,14 @@ package Guikit.Layout is
      (Line_Height : Positive := 20)
       return Natural;
 
+   --  Horizontal bounds of the three toolbar groups.
+   --
+   --  @field Left_X Left edge of the left toolbar group in pixels.
+   --  @field Left_Width Width of the left toolbar group in pixels.
+   --  @field Middle_X Left edge of the middle toolbar group in pixels.
+   --  @field Middle_Width Width of the middle toolbar group in pixels.
+   --  @field Right_X Left edge of the right toolbar group in pixels.
+   --  @field Right_Width Width of the right toolbar group in pixels.
    type Toolbar_Layout is record
       Left_X       : Natural := 0;
       Left_Width   : Natural := 0;
@@ -320,6 +346,12 @@ package Guikit.Layout is
    --  section; the filter input field is narrowed to end before it. Visible is
    --  False when the right section is too narrow to host the chip alongside a
    --  usable input field, in which case the chip is neither drawn nor hit-tested.
+   --
+   --  @field Visible Whether this region should be drawn.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
    type Scope_Chip_Region is record
       Visible : Boolean := False;
       X       : Natural := 0;
@@ -377,6 +409,16 @@ package Guikit.Layout is
       Line_Height : Positive := 20)
       return Natural;
 
+   --  Horizontal bounds of view controls and information areas.
+   --
+   --  @field View_Mode_X Left edge of the view selector in pixels.
+   --  @field View_Mode_Width Width of the view selector in pixels.
+   --  @field Sort_Button_X Left edge of the sort button in pixels.
+   --  @field Sort_Button_Width Width of the sort button in pixels.
+   --  @field Info_X Left edge of the information area in pixels.
+   --  @field Info_Width Width of the information area in pixels.
+   --  @field Info_Pane_X Left edge of the info pane in pixels.
+   --  @field Info_Pane_Width Width of the info pane in pixels.
    type Bottom_Bar_Layout is record
       View_Mode_X          : Natural := 0;
       View_Mode_Width      : Natural := 0;
@@ -388,6 +430,14 @@ package Guikit.Layout is
       Info_Pane_Width      : Natural := 0;
    end record;
 
+   --  Positions of the add and remove buttons and their combined extent.
+   --
+   --  @field Add_Button_X Left edge of the add button in pixels.
+   --  @field Add_Button_Width Width of the add button in pixels.
+   --  @field Remove_Button_X Left edge of the remove button in pixels.
+   --  @field Remove_Button_Width Width of the remove button in pixels.
+   --  @field Total_X Left edge of the combined button area in pixels.
+   --  @field Total_Width Width of the combined button area in pixels.
    type Settings_Entry_Button_Layout is record
       Add_Button_X       : Natural := 0;
       Add_Button_Width   : Natural := 0;
@@ -397,6 +447,14 @@ package Guikit.Layout is
       Total_Width        : Natural := 0;
    end record;
 
+   --  Positions of two settings actions and their combined extent.
+   --
+   --  @field First_Button_X Left edge of the first button in pixels.
+   --  @field First_Button_Width Width of the first button in pixels.
+   --  @field Second_Button_X Left edge of the second button in pixels.
+   --  @field Second_Button_Width Width of the second button in pixels.
+   --  @field Total_X Left edge of the combined button area in pixels.
+   --  @field Total_Width Width of the combined button area in pixels.
    type Settings_Action_Button_Layout is record
       First_Button_X       : Natural := 0;
       First_Button_Width   : Natural := 0;
@@ -406,6 +464,15 @@ package Guikit.Layout is
       Total_Width          : Natural := 0;
    end record;
 
+   --  Settings panel bounds and the inset area available for text.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Text_X Left edge of the text in pixels.
+   --  @field Text_Y Top edge of the text in pixels.
+   --  @field Text_Width Width of the text in pixels.
    type Settings_Pane_Layout is record
       X          : Natural := 0;
       Y          : Natural := 0;
@@ -453,6 +520,14 @@ package Guikit.Layout is
 
    --  Where a toolbar button's parts are: the box it shows while it is
    --  pointed at, pressed or on, and its glyph's square.
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Icon_X Left edge of the icon in pixels.
+   --  @field Icon_Y Top edge of the icon in pixels.
+   --  @field Icon_Size Side length of the icon in pixels.
    type Toolbar_Button_Area is record
       X, Y, Width, Height       : Natural := 0;
       Icon_X, Icon_Y, Icon_Size : Natural := 0;
@@ -567,6 +642,8 @@ package Guikit.Layout is
    --  Inner padding of a command-palette-style overlay panel, and the vertical
    --  padding inside each result row.
    Palette_Padding            : constant Natural := 8;
+
+   --  Inset around a palette result in reference pixels.
    Palette_Result_Row_Padding : constant Natural := 4;
 
    --  The title band a titled palette reserves above its search box: one
@@ -580,6 +657,20 @@ package Guikit.Layout is
    --  Geometry of a searchable palette overlay: the outer panel, the search
    --  input box, the scrollable results region, and the height of one result
    --  row (which fits two text lines plus padding).
+   --
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Search_X Left edge of the search field in pixels.
+   --  @field Search_Y Top edge of the search field in pixels.
+   --  @field Search_Width Width of the search field in pixels.
+   --  @field Search_Height Height of the search field in pixels.
+   --  @field Results_X Left edge of the results list in pixels.
+   --  @field Results_Y Top edge of the results list in pixels.
+   --  @field Results_Width Width of the results list in pixels.
+   --  @field Results_Height Height of the results list in pixels.
+   --  @field Row_Height Height of the row in pixels.
    type Palette_Layout is record
       X              : Natural := 0;
       Y              : Natural := 0;
@@ -598,6 +689,14 @@ package Guikit.Layout is
 
    --  One laid-out result row: its one-based Result_Index into the full result
    --  list, its rectangle, and whether it is the highlighted / enabled row.
+   --
+   --  @field Result_Index One-based index in the ranked results.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Selected Whether this entry is selected.
+   --  @field Enabled Whether this entry accepts input.
    type Palette_Result_Row is record
       Result_Index : Natural := 0;
       X            : Natural := 0;
@@ -608,10 +707,12 @@ package Guikit.Layout is
       Enabled      : Boolean := False;
    end record;
 
+   --  Bounds and interaction state of visible results.
    package Palette_Result_Row_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Palette_Result_Row);
 
+   --  Selectability flags in result order.
    package Palette_Enabled_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Boolean);

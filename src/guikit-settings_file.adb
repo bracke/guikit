@@ -1,6 +1,7 @@
 with Ada.Directories;
 with Ada.Strings.Unbounded;
-with Ada.Text_IO;
+with GNAT.OS_Lib;
+with Hostkit.Locks;
 
 with Hostkit.Fs;
 
@@ -49,37 +50,49 @@ package body Guikit.Settings_File is
       return Result;
    end Parse;
 
+   procedure Validate (Key, Value : String) is
+   begin
+      if Key = "" or else (for some C of Key => C in '=' | ASCII.CR | ASCII.LF)
+        or else (for some C of Value => C in ASCII.CR | ASCII.LF)
+      then
+         raise Constraint_Error with "settings require a nonempty key without '=' and single-line data";
+      end if;
+   end Validate;
+
    function Serialize (Values : Value_Maps.Map) return String is
       Text : Unbounded_String;
    begin
       for C in Values.Iterate loop
+         Validate (Value_Maps.Key (C), Value_Maps.Element (C));
          Append (Text, Value_Maps.Key (C) & "=" & Value_Maps.Element (C) & ASCII.LF);
       end loop;
       return To_String (Text);
    end Serialize;
 
-   function Load (App : String) return Value_Maps.Map is
-      File_Path : constant String := Path (App);
-      File      : Ada.Text_IO.File_Type;
-      Text      : Unbounded_String;
+   procedure Read_Settings (Dir : String; Values : out Value_Maps.Map; Ok : out Boolean) is
+      Text : Unbounded_String;
+      Outcome : Hostkit.Fs.Read_Beneath_Outcome;
    begin
-      if File_Path = "" or else not Ada.Directories.Exists (File_Path) then
-         return Value_Maps.Empty_Map;
+      Values.Clear;
+      Hostkit.Fs.Read_Beneath (Dir, "settings", Natural'Last, Text, Outcome);
+      case Outcome is
+         when Hostkit.Fs.Read_Done =>
+            Values := Parse (To_String (Text));
+            Ok := True;
+         when Hostkit.Fs.Read_Missing => Ok := True;
+         when others => Ok := False;
+      end case;
+   end Read_Settings;
+
+   function Load (App : String) return Value_Maps.Map is
+      Dir : constant String := Folder (App);
+      Values : Value_Maps.Map;
+      Ok : Boolean;
+   begin
+      if Dir /= "" then
+         Read_Settings (Dir, Values, Ok);
       end if;
-      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, File_Path);
-      while not Ada.Text_IO.End_Of_File (File) loop
-         Append (Text, Ada.Text_IO.Get_Line (File) & ASCII.LF);
-      end loop;
-      Ada.Text_IO.Close (File);
-      return Parse (To_String (Text));
-   exception
-      when others =>
-         --  A file that cannot be read gives no values: the app then uses
-         --  its defaults, as on a first start.
-         if Ada.Text_IO.Is_Open (File) then
-            Ada.Text_IO.Close (File);
-         end if;
-         return Value_Maps.Empty_Map;
+      return Values;
    end Load;
 
    function Value (App : String; Key : String) return String is
@@ -88,41 +101,77 @@ package body Guikit.Settings_File is
       return (if Values.Contains (Key) then Values.Element (Key) else "");
    end Value;
 
-   procedure Set (App : String; Key : String; Value : String) is
-      File_Path : constant String := Path (App);
-      Temp      : constant String := File_Path & ".tmp";
-      Values    : Value_Maps.Map := Load (App);
-      File      : Ada.Text_IO.File_Type;
+   --  Only rename a complete, successfully closed file. Exclusive creation
+   --  leaves any temporary file from an interrupted writer alone.
+   procedure Replace (Target, Content : String) is
+      use GNAT.OS_Lib;
+      Base : constant String := Target & ".tmp." & Pid_To_Integer (Current_Process_Id)'Image;
+      FD : File_Descriptor;
+      Written : Integer;
+      Closed, Deleted : Boolean;
    begin
-      if File_Path = "" then
+      for Attempt in 1 .. 100 loop
+         declare
+            Temp : constant String := Base & "." & Attempt'Image;
+         begin
+            FD := Create_New_File (Temp, Binary);
+            if FD /= Invalid_FD then
+               Written := Write (FD, Content'Address, Content'Length);
+               Close (FD, Closed);
+               if not Closed or else Written /= Content'Length
+                 or else not Hostkit.Fs.Replace_File (Temp, Target)
+               then
+                  Delete_File (Temp, Deleted);
+               end if;
+               return;
+            end if;
+         end;
+      end loop;
+   end Replace;
+
+   procedure Set (App : String; Key : String; Value : String) is
+      use Hostkit.Locks;
+      Dir : constant String := Folder (App);
+      Guard : Lock;
+      Values : Value_Maps.Map;
+      Ok : Boolean;
+   begin
+      Validate (Key, Value);
+      if Dir = "" then
          return;
       end if;
-      Values.Include (Key, Value);
-      Ada.Directories.Create_Path (Folder (App));
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Temp, Form => "shared=no");
-      Ada.Text_IO.Put (File, Serialize (Values));
-      Ada.Text_IO.Close (File);
-      if not Hostkit.Fs.Replace_File (Source => Temp, Target => File_Path)
-        and then Ada.Directories.Exists (Temp)
-      then
-         Ada.Directories.Delete_File (Temp);
-      end if;
-   exception
-      when others =>
-         --  A folder that cannot be written keeps the old file: the choice
-         --  still applies until the app ends, it is only not kept.
-         if Ada.Text_IO.Is_Open (File) then
-            Ada.Text_IO.Close (File);
-         end if;
+      declare
+         Target : constant String := Hostkit.Fs.Join (Dir, "settings");
+      begin
          begin
-            if Ada.Directories.Exists (Temp) then
-               Ada.Directories.Delete_File (Temp);
-            end if;
+            Ada.Directories.Create_Path (Dir);
          exception
-            when others =>
-               --  A stray temporary file is left for the next save to replace.
-               null;
+            when Ada.Directories.Use_Error =>
+               --  Another writer may have created the directory concurrently.
+               if not Ada.Directories.Exists (Dir)
+                 or else Ada.Directories.Kind (Dir) not in Ada.Directories.Directory
+               then
+                  raise;
+               end if;
          end;
+         --  The sibling lock survives replacement of the settings inode.
+         if Acquire (Target & ".lock", Lock_Exclusive, Wait => True, Item => Guard) /= Lock_Ok then
+            return;
+         end if;
+         Read_Settings (Dir, Values, Ok);
+         if Ok then
+            Values.Include (Key, Value);
+            Replace (Target, Serialize (Values));
+         end if;
+         Release (Guard);
+      exception
+         when others =>
+            Release (Guard);
+            raise;
+      end;
+   exception
+      when Ada.Directories.Use_Error | Ada.Directories.Name_Error =>
+         null;  --  An unwritable configuration directory leaves settings unchanged.
    end Set;
 
 end Guikit.Settings_File;

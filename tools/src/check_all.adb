@@ -558,11 +558,38 @@ procedure Check_All is
          raise;
    end Check_GNATdoc_In_Tree;
 
+   --  GNATdoc reports missing documentation as warnings with a successful
+   --  exit status. Check both streams, including failures to resolve a unit.
+   procedure Check_GNATdoc_Coverage is
+      use Project_Tools.Processes;
+      Result : constant Captured_Process := Capture_Command
+        (Alr, Arguments
+           ([Argument ("--chdir=" & Root & "/tests"), Argument ("exec"), Argument ("--"),
+             Argument ("gnatdoc"), Argument ("--style"), Argument ("leading"), Argument ("--warnings"),
+             Argument ("--generate"), Argument ("private"), Argument ("-P"), Argument ("../tools/guikit_docs.gpr"),
+             Argument ("-O"), Argument ("../obj/gnatdoc/html")]),
+         Err_To_Out => True);
+      Log : constant String := To_String (Result.Output);
+   begin
+      if Result.Status /= 0 or else Contains (Log, ": warning:") or else Contains (Log, ": error:")
+        or else Contains (Log, "ignore file") or else Contains (Log, "is not found")
+      then
+         Put_Line (Standard_Error, Log);
+         Put_Line (Standard_Error, "GNATdoc coverage check failed");
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+         raise Program_Error;
+      end if;
+   end Check_GNATdoc_Coverage;
+
    procedure Check_GNATdoc_Comments is
    begin
       Check_GNATdoc_In_Tree (Root & "/src");
       Check_GNATdoc_In_Tree (Root & "/tests/tests/src");
       Check_GNATdoc_In_Tree (Root & "/tools/src");
+      Check_GNATdoc_In_Tree (Root & "/examples");
+      Require_Command ("gnatdoc");
+      Ada.Directories.Create_Path (Root & "/obj/gnatdoc");
+      Check_GNATdoc_Coverage;
    end Check_GNATdoc_Comments;
 
    procedure Check_Ada_Keyword_Identifier_In_File (Path : String) is
@@ -1383,6 +1410,12 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Text_Preview"),
           To_Unbounded_String ("Guikit.Utf8"),
+          To_Unbounded_String ("Guikit.Widgets")]);
+      Require_Layer
+        ("guikit-toggle_list",
+         [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Input"),
+          To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Widgets")]);
       Require_Layer
         ("guikit-segmented",

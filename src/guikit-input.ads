@@ -9,6 +9,11 @@ package Guikit.Input is
 
    --  A discrete movement direction produced by directional keys, used to
    --  drive selection, caret, and settings-field navigation.
+   --
+   --  @enum Move_Left Step toward the left.
+   --  @enum Move_Right Step toward the right.
+   --  @enum Move_Up Step to the preceding row.
+   --  @enum Move_Down Step to the following row.
    type Navigation_Direction is
      (Move_Left,
       Move_Right,
@@ -17,6 +22,11 @@ package Guikit.Input is
 
    --  A keyboard modifier key. Modifier state is tracked per key rather than
    --  as an opaque mask so platform bindings can map each key independently.
+   --
+   --  @enum Shift_Key Shift modifier.
+   --  @enum Control_Key Control modifier.
+   --  @enum Alt_Key Alternate modifier.
+   --  @enum Meta_Key System or command modifier.
    type Modifier_Key is
      (Shift_Key,
       Control_Key,
@@ -30,6 +40,74 @@ package Guikit.Input is
    No_Modifiers : constant Modifier_Set := [others => False];
 
    --  A logical keyboard key, abstracted from platform-specific scan codes.
+   --
+   --  @enum Key_Unknown Key outside the toolkit mapping.
+   --  @enum Key_0 0 key.
+   --  @enum Key_1 1 key.
+   --  @enum Key_2 2 key.
+   --  @enum Key_3 3 key.
+   --  @enum Key_4 4 key.
+   --  @enum Key_A A key.
+   --  @enum Key_B B key.
+   --  @enum Key_C C key.
+   --  @enum Key_D D key.
+   --  @enum Key_F F key.
+   --  @enum Key_I I key.
+   --  @enum Key_L L key.
+   --  @enum Key_N N key.
+   --  @enum Key_P P key.
+   --  @enum Key_R R key.
+   --  @enum Key_S S key.
+   --  @enum Key_V V key.
+   --  @enum Key_X X key.
+   --  @enum Key_Z Z key.
+   --  @enum Key_Comma Comma key.
+   --  @enum Key_Equal Positive zoom key family, including keypad plus.
+   --  @enum Key_Minus Negative zoom key family, including keypad minus.
+   --  @enum Key_Backspace Backspace key.
+   --  @enum Key_Delete Delete key.
+   --  @enum Key_F2 F2 key.
+   --  @enum Key_F5 F5 key.
+   --  @enum Key_Escape Escape key.
+   --  @enum Key_Return Enter or keypad Enter.
+   --  @enum Key_Left Left key.
+   --  @enum Key_Right Right key.
+   --  @enum Key_Up Up key.
+   --  @enum Key_Down Down key.
+   --  @enum Key_Home Home key.
+   --  @enum Key_End End key.
+   --  @enum Key_Page_Up Page Up key.
+   --  @enum Key_Page_Down Page Down key.
+   --  @enum Key_Space Space key.
+   --  @enum Key_5 5 key.
+   --  @enum Key_6 6 key.
+   --  @enum Key_7 7 key.
+   --  @enum Key_8 8 key.
+   --  @enum Key_9 9 key.
+   --  @enum Key_E E key.
+   --  @enum Key_G G key.
+   --  @enum Key_H H key.
+   --  @enum Key_J J key.
+   --  @enum Key_K K key.
+   --  @enum Key_M M key.
+   --  @enum Key_O O key.
+   --  @enum Key_Q Q key.
+   --  @enum Key_T T key.
+   --  @enum Key_U U key.
+   --  @enum Key_W W key.
+   --  @enum Key_Y Y key.
+   --  @enum Key_F1 F1 key.
+   --  @enum Key_F3 F3 key.
+   --  @enum Key_F4 F4 key.
+   --  @enum Key_F6 F6 key.
+   --  @enum Key_F7 F7 key.
+   --  @enum Key_F8 F8 key.
+   --  @enum Key_F9 F9 key.
+   --  @enum Key_F10 F10 key.
+   --  @enum Key_F11 F11 key.
+   --  @enum Key_F12 F12 key.
+   --  @enum Key_Tab Tab key.
+   --  @enum Key_Insert Insert key.
    type Key_Code is
      (Key_Unknown,
       Key_0,
@@ -79,8 +157,18 @@ package Guikit.Input is
    --  direction (an arrow), the first or the last row (Home, End), or a page
    --  (Page Up, Page Down). One mapping for every list the keys move through,
    --  in every application: a file grid, a menu, a command palette.
+   --
+   --  @enum No_Grid_Move Leave selection unchanged.
+   --  @enum Grid_Step Move in the specified direction.
+   --  @enum Grid_First Select the first item.
+   --  @enum Grid_Last Select the last item.
+   --  @enum Grid_Page_Up Move back one page.
+   --  @enum Grid_Page_Down Move forward one page.
    type Grid_Move is (No_Grid_Move, Grid_Step, Grid_First, Grid_Last, Grid_Page_Up, Grid_Page_Down);
 
+   --  Grid movement requested by a keyboard event.
+   --
+   --  @field Move Operation to apply to the current selection.
    type Grid_Navigation is record
       Move      : Grid_Move := No_Grid_Move;
       --  The step's direction; meaningful for Grid_Step only.

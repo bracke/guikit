@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Localization is
+   --  Regression tests for localization.
 
    --  Tests for Guikit.Locales and Guikit.Localization: locale names
    --  normalized and spelled back, the process's locales read from the

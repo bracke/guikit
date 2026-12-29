@@ -3,20 +3,21 @@ with Ada.Strings.Unbounded;
 
 with Guikit.Text;
 
---  Font discovery for guikit apps: the monospace primary and the per-glyph
---  fallback chain an application hands Guikit.Text.Initialize. One list of
---  known font locations (Linux paths, and file names looked for in the host's
---  font folders on Windows and macOS), one loadability test (the font must
---  load and draw ordinary text, or be a colour emoji font with the glyphs it
---  exists for), and one coverage score for picking the broadest font a folder
---  scan turns up when no known one is present.
---
---  Where the host keeps its fonts is the caller's to say: an application with
---  a platform layer passes its own folders (on Windows the Fonts known folder
---  need not be C:\Windows\Fonts); Default_Font_Directories is the portable
---  guess from the environment for one without.
 package Guikit.Fonts is
+   --  Font discovery for guikit apps: the monospace primary and the per-glyph
+   --  fallback chain an application hands Guikit.Text.Initialize. One list of
+   --  known font locations (Linux paths, and file names looked for in the host's
+   --  font folders on Windows and macOS), one loadability test (the font must
+   --  load and draw ordinary text, or be a colour emoji font with the glyphs it
+   --  exists for), and one coverage score for picking the broadest font a folder
+   --  scan turns up when no known one is present.
+   --
+   --  Where the host keeps its fonts is the caller's to say: an application with
+   --  a platform layer passes its own folders (on Windows the Fonts known folder
+   --  need not be C:\Windows\Fonts); Default_Font_Directories is the portable
+   --  guess from the environment for one without.
 
+   --  Ordered file or directory names used for lookup.
    subtype Path_List is Guikit.Text.Font_Path_Vectors.Vector;
 
    --  The host's font folders as the environment tells them, the system's
@@ -79,6 +80,7 @@ package Guikit.Fonts is
       Path : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
+   --  Available font families in enumeration order.
    package Font_Family_Vectors is new Ada.Containers.Vectors (Positive, Font_Family);
 
    --  The monospaced font families installed in Font_Directories, for a font
@@ -97,10 +99,17 @@ package Guikit.Fonts is
    --  A font family a user can choose for proportional text: its name and
    --  the files of its regular, bold, italic and bold italic faces, each ""
    --  where the family has no such face (Regular is always set).
+   --
+   --  @field Name Family name for selection.
+   --  @field Regular Upright face.
+   --  @field Bold Bold upright face.
+   --  @field Italic Slanted face.
+   --  @field Bold_Italic Bold slanted face.
    type Text_Family is record
       Name, Regular, Bold, Italic, Bold_Italic : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
+   --  Text families and their available styles.
    package Text_Family_Vectors is new Ada.Containers.Vectors (Positive, Text_Family);
 
    --  The font families installed in Font_Directories that draw text, for a

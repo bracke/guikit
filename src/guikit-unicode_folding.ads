@@ -10,8 +10,12 @@
 --  identity where it has none.
 generic
    --  Text in Unicode's composed form (NFC); may return Text itself.
+   --  @param Text UTF-8 input to normalize.
+   --  @return Normalized UTF-8 text.
    with function Compose (Text : String) return String;
 package Guikit.Unicode_Folding is
+   --  Case folding with caller-supplied Unicode normalization.
+   --  @formal Compose Normalize UTF-8 to NFC or preserve the input.
 
    --  Text folded for a case-insensitive match. The result is for comparing
    --  only -- its length can differ from Text's. Bytes that are not UTF-8 are

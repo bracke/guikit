@@ -17,6 +17,11 @@ begin
             Guikit.Widgets.Draw_Toggle
               (Rectangles, Clip_Width, Clip_Height, TX, TY, TW, TH, Is_True (F.Value));
             Add_Hit (Hit_Toggle, I, 0, TX, TY, TW, TH);
+            Accessibility.Append
+              (Guikit.Draw.Accessibility_Node'
+                 (Role => Guikit.Draw.Role_Check_Box, X => TX, Y => TY, Width => TW, Height => TH,
+                  Name => F.Label, Description => F.Help, Enabled => F.Enabled, Selected => Is_True (F.Value),
+                  Focused => F.Enabled and then Focused and then I = P.Focused));
          end;
 
       when Choice =>
@@ -31,8 +36,8 @@ begin
                   SY    : constant Natural := Row_Y + (Row_H - SH) / 2;
                   Segs  : Guikit.Segmented.Segment_Vectors.Vector;
                   Tips  : Guikit.Draw.Tooltip_Command_Vectors.Vector;
-                  Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
-                  CX, CW : Natural;
+                  Base : constant Natural := Accessibility.Last_Index;
+                  Active : constant Natural := Option_Index (F);
 
                   --  A choice whose options do not fit the shared value
                   --  column grows to the left, as far as its own label's
@@ -51,21 +56,23 @@ begin
                   for J in 1 .. Count loop
                      Segs.Append
                        (Guikit.Segmented.Segment'
-                          (Label => F.Option_Labels.Element (J), others => <>));
+                          (Label => F.Option_Labels.Element (J), Enabled => F.Enabled, others => <>));
                   end loop;
-                  --  Render the variable-width segmented control straight into
-                  --  the frame's rectangles and text; the field-level
-                  --  accessibility node below covers it, so its per-cell nodes and
-                  --  (empty) tooltips go to locals that are dropped.
                   Guikit.Segmented.Build_Frame
-                    (Segments => Segs, Active => Option_Index (F),
+                    (Segments => Segs, Active => Active,
                      Region_X => Row_X, Region_Y => SY, Region_Width => Row_W,
                      Region_Height => SH, Clip_Width => Clip_Width, Clip_Height => Clip_Height,
                      Line_Height => LH, Hover_X => Hover_X, Hover_Y => Hover_Y,
-                     Rectangles => Rectangles, Text => Text, Tooltips => Tips, Accessibility => Nodes);
+                     Rectangles => Rectangles, Text => Text, Tooltips => Tips, Accessibility => Accessibility);
                   for J in 1 .. Count loop
-                     Guikit.Segmented.Cell_Bounds (Segs, Row_X, Row_W, LH, J, CX, CW);
-                     Add_Hit (Hit_Choice, I, J, CX, SY, CW, SH);
+                     declare
+                        Cell : Guikit.Draw.Accessibility_Node renames Accessibility (Base + J);
+                     begin
+                        Cell.Description := F.Label;
+                        Cell.Focused := F.Enabled and then Focused and then I = P.Focused
+                          and then J = Natural'Max (1, Active);
+                        Add_Hit (Hit_Choice, I, J, Cell.X, SY, Cell.Width, SH);
+                     end;
                   end loop;
                end;
             end if;
@@ -93,7 +100,7 @@ begin
               (Guikit.Draw.Accessibility_Node'
                  (Role => Guikit.Draw.Role_Combo_Box, X => G.Ctrl_X, Y => BY, Width => G.Ctrl_W, Height => Ctrl_H,
                   Name => F.Label, Description => Shown, Enabled => F.Enabled,
-                  Focused => Focused and then I = P.Focused and then not Open, Selected => Open));
+                  Focused => F.Enabled and then Focused and then I = P.Focused and then not Open, Selected => Open));
          end;
 
       when Number =>
@@ -120,7 +127,7 @@ begin
             VY      : constant Natural := Row_Y + (Row_H - LH) / 2;
             Text_W  : constant Natural := (if G.Ctrl_W > 2 * Field_Inset then G.Ctrl_W - 2 * Field_Inset else 0);
             Caret_W : constant Natural := Guikit.Layout.Caret_Width (LH);
-            Editing : constant Boolean := Focused and then I = P.Focused;
+            Editing : constant Boolean := F.Enabled and then Focused and then I = P.Focused;
             Value   : constant String := To_String (F.Value);
             --  The caret stands where the caller put it (Set_Focused_Caret),
             --  at the end until then; a long value scrolls so it stays in the
@@ -225,6 +232,12 @@ begin
                              and then Hover_Y >= BY and then Hover_Y < BY + BH,
                            Enabled     => F.Enabled);
                         Add_Hit (Hit_Button, I, J, BX, BY, BW, BH);
+                        Accessibility.Append
+                          (Guikit.Draw.Accessibility_Node'
+                             (Role => Guikit.Draw.Role_Button, X => BX, Y => BY, Width => BW, Height => BH,
+                              Name => F.Option_Labels.Element (J), Description => F.Label, Enabled => F.Enabled,
+                              Focused => F.Enabled and then Focused and then I = P.Focused and then J = 1,
+                              others => <>));
                      end;
                   end loop;
                end;

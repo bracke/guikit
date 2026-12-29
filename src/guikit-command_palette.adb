@@ -54,6 +54,11 @@ package body Guikit.Command_Palette is
       P.Ranked_Query    := P.Query;
       P.Ranked_Revision := P.Revision;
       P.Rows.Clear;
+      if P.Ranked.Is_Empty then
+         P.Selected := 0;
+      elsif P.Selected not in 1 .. P.Ranked.Last_Index then
+         P.Selected := 1;
+      end if;
    end Refresh_Results;
 
    --  The number of commands matching the current query: the cached ranking,
@@ -88,8 +93,7 @@ package body Guikit.Command_Palette is
       if Refilter then
          --  The rows are ranked again, filtered or not, the first selected.
          P.Revision := P.Revision + 1;
-         Refresh_Results (P);
-         P.Selected := (if Ranked_Count (P) = 0 then 0 else 1);
+         Reset_Selection (P);
       end if;
    end Set_Configuration;
 
@@ -109,17 +113,10 @@ package body Guikit.Command_Palette is
    end Set_Folding;
 
    procedure Set_Commands (P : in out Palette; Commands : Command_Vectors.Vector) is
-      Count : Natural;
    begin
       P.Commands := Commands;
       P.Revision := P.Revision + 1;
       Refresh_Results (P);
-      Count := Ranked_Count (P);
-      if Count = 0 then
-         P.Selected := 0;
-      elsif P.Selected = 0 or else P.Selected > Count then
-         P.Selected := 1;
-      end if;
    end Set_Commands;
 
    procedure Set_Icon (P : in out Palette; Id : Natural; Icon : Command_Icon) is
@@ -228,26 +225,17 @@ package body Guikit.Command_Palette is
    end Reset;
 
    procedure Move_Selection (P : in out Palette; Delta_Rows : Integer) is
-      Count : constant Natural := Ranked_Count (P);
-      Next  : Integer;
+      Count : constant Long_Long_Integer := Long_Long_Integer (Ranked_Count (P));
+      Start : constant Natural := (if P.Config.Wrap_Selection then Natural'Max (1, P.Selected) else P.Selected);
+      Next  : constant Long_Long_Integer := Long_Long_Integer (Start) + Long_Long_Integer (Delta_Rows);
    begin
       if Count = 0 then
          P.Selected := 0;
-         return;
-      end if;
-      if P.Config.Wrap_Selection then
-         --  Wrap around the 1 .. Count range.
-         Next := (if P.Selected = 0 then 1 else P.Selected) + Delta_Rows;
-         while Next < 1 loop
-            Next := Next + Count;
-         end loop;
-         while Next > Count loop
-            Next := Next - Count;
-         end loop;
+      elsif P.Config.Wrap_Selection then
+         P.Selected := Natural ((Next - 1) mod Count + 1);
       else
-         Next := Integer'Max (1, Integer'Min (Integer (P.Selected) + Delta_Rows, Count));
+         P.Selected := Natural (Long_Long_Integer'Max (1, Long_Long_Integer'Min (Next, Count)));
       end if;
-      P.Selected := Natural (Next);
    end Move_Selection;
 
    procedure Select_First (P : in out Palette) is

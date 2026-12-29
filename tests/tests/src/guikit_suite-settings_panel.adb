@@ -1,3 +1,4 @@
+with Ada.Directories;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 
@@ -95,6 +96,78 @@ package body Guikit_Suite.Settings_Panel is
       return AUnit.Format ("guikit settings panel component");
    end Name;
 
+   procedure Test_Transitions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Guikit.Draw;
+      P : SP.Panel;
+      V : SP.Field_Vectors.Vector := Sample;
+      R : Rectangle_Command_Vectors.Vector;
+      Text : Text_Command_Vectors.Vector;
+      A : Accessibility_Node_Vectors.Vector;
+      X, Y : Natural := 0;
+      function Press (Key : Guikit.Input.Key_Code) return Boolean is
+        (SP.Handle_List_Key (P, Key, Guikit.Input.No_Modifiers));
+   begin
+      SP.Set_Fields (P, V);
+      SP.Build_Frame (P, 0, 0, 640, 400, 640, 400, True, -1, -1, R, Text, A);
+      for Node of A loop
+         if Node.Role = Role_Check_Box then
+            Assert (Node.Focused and then not Node.Selected, "focus independent of checked state");
+            X := Node.X + Node.Width / 2;
+            Y := Node.Y + Node.Height / 2;
+         end if;
+      end loop;
+      Assert (X > 0 and then (for some N of A => N.Role = Role_Spin_Button and then N.Name = "Font"), "number");
+      Assert ((for some N of A => N.Role = Role_Button and then N.Name = "Small" and then N.Selected), "choice");
+      Assert ((for some N of A => N.Role = Role_Button and then N.Name = "Remove"), "individual buttons");
+      V.Replace_Element (2, SP.Field'(Kind => SP.Text, Key => U ("new"), Value => U ("title"), others => <>));
+      SP.Set_Fields (P, V);
+      Assert (not SP.Click (P, X, Y) and then SP.Focused_Value (P) = "title", "stale switch discarded");
+      V (2).Enabled := False;
+      SP.Set_Fields (P, V);
+      SP.Set_Focused_Value (P, "bad");
+      Assert (SP.Focused_Value (P) = "title", "disabled edit rejected");
+      V.Replace_Element (2, SP.Field'(Kind => SP.Shortcut, Key => U ("cmd"), others => <>));
+      SP.Set_Fields (P, V);
+      SP.Begin_Capture (P);
+      V (2).Key := U ("other");
+      SP.Set_Fields (P, V);
+      SP.Set_Captured_Shortcut (P, "bad");
+      Assert (not SP.Is_Capturing (P) and then SP.Focused_Value (P) = "", "replacement disarms capture");
+      V.Replace_Element (2, SP.Field'(Kind => SP.Dropdown, Key => U ("menu"), Value => U ("a"),
+                                     Option_Values => Options ("a", "b"), Option_Labels => Options ("A", "B"),
+                                     others => <>));
+      SP.Set_Fields (P, V);
+      Assert (Press (Guikit.Input.Key_Return) and then Press (Guikit.Input.Key_Down), "opened and moved");
+      V (2).Enabled := False;
+      SP.Set_Fields (P, V);
+      Assert (not SP.List_Is_Open (P) and then SP.Focused_Value (P) = "a"
+              and then SP.Take_Change (P).Kind = SP.No_Change, "disabled list closed without committing");
+   end Test_Transitions;
+
+   procedure Test_Numeric_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      type Integer_List is array (1 .. 2) of Integer;
+      P : SP.Panel;
+      Limits : constant Integer_List := [Integer'First, Integer'Last];
+      V : SP.Field_Vectors.Vector;
+   begin
+      for N of Limits loop
+         V.Append (SP.Field'(Kind => SP.Number, Min => Integer'First, Max => Integer'Last,
+                             Value => U (N'Image), others => <>));
+      end loop;
+      SP.Set_Fields (P, V);
+      SP.Move_Focus (P, 0);
+      SP.Step_Number (P, False);
+      Assert (SP.Focused_Value (P) = Integer'First'Image, "zero movement and lower clamp");
+      SP.Move_Focus (P, Integer'Last);
+      SP.Step_Number (P, True);
+      Assert (SP.Focused_Value (P) = Integer'Last'Image, "upper clamp");
+      SP.Move_Focus (P, Integer'First);
+      Assert (SP.Focused_Value (P) = Integer'First'Image and then SP.Take_Change (P).Kind = SP.No_Change,
+              "focus clamps without changes");
+   end Test_Numeric_Bounds;
+
    overriding procedure Register_Tests (T : in out SP_Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
@@ -145,6 +218,10 @@ package body Guikit_Suite.Settings_Panel is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Short_Panel_Draws_No_Rows'Access,
          "a panel too short for a row draws none, and no row ever reaches past the panel's bottom");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Transitions'Access, "changed fields cannot inherit hits, pending edits or disabled actions");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Numeric_Bounds'Access, "numeric and focus steps clamp at both integer limits");
    end Register_Tests;
 
    --  Two sections, one field each side, to exercise the section switcher.
@@ -762,18 +839,19 @@ package body Guikit_Suite.Settings_Panel is
          SP.Set_Fields (P, Fields);
          SP.Build_Frame (P, Region_X, Region_Y, 600, 500, 1000, 1000, False, -1, -1, Rects, Text, Nodes);
          for Node of Nodes loop
-            if Node.Role = Guikit.Draw.Role_Text_Input then
-               Assert (Node.Height = Row_H, "a field row is a line plus the scaled row gap" & Where);
+            if Node.Role = Guikit.Draw.Role_Check_Box then
+               Assert (Node.Height = Row_H - Guikit.Layout.Scaled (4, LH), "toggle height" & Where);
                if Node.Name = "Pre" then
                   Seen_Pre := True;
-                  Assert (Node.Y = Rows_Top, "the preamble row follows the title row" & Where);
+                  Assert (Node.Y - Guikit.Layout.Scaled (4, LH) / 2 = Rows_Top,
+                          "the preamble row follows the title row" & Where);
                elsif Node.Name = "Two" then
                   Seen_Two := True;
-                  Assert (Node.Y = Rows_Top + Row_H + Group_Gap,
+                  Assert (Node.Y - Guikit.Layout.Scaled (4, LH) / 2 = Rows_Top + Row_H + Group_Gap,
                           "the section's first row sits one scaled group gap below the preamble" & Where);
                elsif Node.Name = "Three" then
                   Seen_Three := True;
-                  Assert (Node.Y = Rows_Top + 2 * Row_H + Group_Gap,
+                  Assert (Node.Y - Guikit.Layout.Scaled (4, LH) / 2 = Rows_Top + 2 * Row_H + Group_Gap,
                           "the section's rows are one scaled row apart" & Where);
                end if;
             end if;
@@ -1378,6 +1456,33 @@ package body Guikit_Suite.Settings_Panel is
       Old     : constant String := Hostkit.Environment.Value ("XDG_CONFIG_HOME", Had_Old);
       Base    : constant String := Hostkit.Fs.Create_Temporary_Directory ("guikit-settings-file-test");
 
+      procedure Invalid (Key, Value : String) is
+         Values : SF.Value_Maps.Map;
+      begin
+         Values.Include (Key, Value);
+         declare
+            Encoded : constant String := SF.Serialize (Values);
+         begin
+            Assert (False, "invalid line serialized as " & Encoded);
+         end;
+      exception
+         when Constraint_Error => null;
+      end Invalid;
+
+      procedure Concurrent_Writes is
+         task type Writer (Number : Positive);
+         task body Writer is
+         begin
+            for I in 1 .. 8 loop
+               SF.Set ("guikit-test", "writer" & Number'Image, I'Image);
+            end loop;
+         end Writer;
+         First : Writer (1);
+         Second : Writer (2);
+      begin
+         null;  --  leaving this scope joins both writers
+      end Concurrent_Writes;
+
       procedure Restore is
          Ignore : Hostkit.Fs.Delete_Tree_Outcome;
       begin
@@ -1395,6 +1500,20 @@ package body Guikit_Suite.Settings_Panel is
               and then Read.Element ("zoom") = "2", "lines with a key are read, the rest passed over");
       Assert (SF.Serialize (Read) = "font=/f/My Mono.ttc#1" & ASCII.LF & "zoom=2" & ASCII.LF,
               "the values are written one line a key");
+      Invalid ("", "value");
+      Invalid ("bad=key", "value");
+      Invalid ("key", "line" & ASCII.LF & "setting=value");
+      Invalid ("bad" & ASCII.CR, "value");
+      declare
+         use type SF.Value_Maps.Map;
+         Values : SF.Value_Maps.Map;
+      begin
+         for I in 1 .. 50 loop
+            Values.Include ("key" & I'Image, "x=y=" & I'Image);
+            Assert (SF.Parse (SF.Serialize (Values)) = Values, "round trip equals in values");
+         end loop;
+      end;
+      Assert (Base /= "", "temporary settings directory");
       Hostkit.Environment.Set ("XDG_CONFIG_HOME", Base);
       if Hostkit.Fs.Config_Directory = Base then
          Assert (SF.Value ("guikit-test", "font") = "", "no file gives no value");
@@ -1403,6 +1522,24 @@ package body Guikit_Suite.Settings_Panel is
          SF.Set ("guikit-test", "font", "/f/B Mono.ttf");
          Assert (SF.Value ("guikit-test", "font") = "/f/B Mono.ttf" and then SF.Value ("guikit-test", "zoom") = "2",
                  "a value is saved, changed, and the others kept");
+         Concurrent_Writes;
+         Assert (SF.Value ("guikit-test", "writer 1") = " 8"
+                 and then SF.Value ("guikit-test", "writer 2") = " 8", "both writers committed");
+         declare
+            Path : constant String := SF.Path ("guikit-test");
+         begin
+            Ada.Directories.Rename (Path, Path & ".saved");
+            if Hostkit.Fs.Create_Link (Path & ".saved", Path) then
+               SF.Set ("guikit-test", "font", "wrong");
+               Assert (Hostkit.Fs.Is_Link (Path), "failed read must not replace the original entry");
+               Ada.Directories.Delete_File (Path);
+            end if;
+            Ada.Directories.Rename (Path & ".saved", Path);
+            Ada.Directories.Create_Directory (Path & ".tmp");
+            SF.Set ("guikit-test", "zoom", "3");
+            Assert (SF.Value ("guikit-test", "zoom") = "3"
+                    and then SF.Value ("guikit-test", "font") = "/f/B Mono.ttf", "ignore interrupted save");
+         end;
       end if;
       Restore;
    exception

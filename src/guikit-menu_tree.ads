@@ -2,22 +2,35 @@ with Ada.Containers.Vectors;
 
 with Guikit.Draw;
 
---  Reusable file-manager style tree/menu overlay: box chrome, a title band,
---  hierarchical rows (background, an optional expand affordance, and a
---  depth-indented label), and an optional footer button bar. Distinct from
---  Guikit.Tree_Panel, which models the editor's flat-label + guide-line style.
---
---  The caller owns behaviour: it supplies each row's rectangle (authoritative
---  for hit-testing), its depth-derived triangle position, and its per-frame
---  hover/pressed/selected state, plus the footer button geometry and labels.
---  This package only paints; it does not register accessibility nodes and does
---  not draw the panel close button (both stay caller-side).
 package Guikit.Menu_Tree is
+   --  Reusable file-manager style tree/menu overlay: box chrome, a title band,
+   --  hierarchical rows (background, an optional expand affordance, and a
+   --  depth-indented label), and an optional footer button bar. Distinct from
+   --  Guikit.Tree_Panel, which models the editor's flat-label + guide-line style.
+   --
+   --  The caller owns behaviour: it supplies each row's rectangle (authoritative
+   --  for hit-testing), its depth-derived triangle position, and its per-frame
+   --  hover/pressed/selected state, plus the footer button geometry and labels.
+   --  This package only paints; it does not register accessibility nodes and does
+   --  not draw the panel close button (both stay caller-side).
 
    --  One visible tree row. X/Y/Width/Height is the row rectangle the caller
    --  computed (and hit-tests against); Triangle_X/Triangle_Width locate the
    --  expand affordance; the label is drawn one Line_Height to the right of the
    --  triangle, vertically centred, and fitted to the remaining width.
+   --
+   --  @field Label Caption shown to the user.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Triangle_X Left edge of the disclosure triangle in pixels.
+   --  @field Triangle_Width Width of the disclosure triangle in pixels.
+   --  @field Has_Children Whether this entry can disclose a submenu.
+   --  @field Expanded Whether the child entries are visible.
+   --  @field Selected Whether this entry is selected.
+   --  @field Hovered Whether the pointer is over the control.
+   --  @field Pressed Whether the control is held down.
    type Menu_Tree_Row is record
       Label          : Guikit.Draw.UString;
       X              : Natural := 0;
@@ -33,12 +46,21 @@ package Guikit.Menu_Tree is
       Pressed        : Boolean := False;
    end record;
 
+   --  Visible menu entries in tree traversal order.
    package Menu_Tree_Row_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Menu_Tree_Row);
 
    --  One footer button (e.g. Choose / Cancel). Geometry and hover/pressed are
    --  caller-computed; the widget draws the themed button and its label.
+   --
+   --  @field Label Caption shown to the user.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Width Width in pixels.
+   --  @field Height Height in pixels.
+   --  @field Hovered Whether the pointer is over the control.
+   --  @field Pressed Whether the control is held down.
    type Menu_Tree_Button is record
       Label   : Guikit.Draw.UString;
       X       : Natural := 0;
@@ -49,10 +71,15 @@ package Guikit.Menu_Tree is
       Pressed : Boolean := False;
    end record;
 
+   --  Action buttons in presentation order.
    package Menu_Tree_Button_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Menu_Tree_Button);
 
+   --  Row size and disclosure symbols used to draw the menu.
+   --
+   --  @field Line_Height Text line height in pixels.
+   --  @field Collapsed_Glyph Disclosure symbol for a closed branch.
    type Menu_Tree_Configuration is record
       Line_Height     : Positive := 20;
       --  Height of the title band (0 draws no title band).

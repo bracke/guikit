@@ -75,13 +75,11 @@ package body Guikit.Text_Preview is
       Query      : String)
       return Match_Vectors.Vector
    is
-      --  A character without its case, and the bytes it takes.
-      type Folded is record
-         Code  : Natural := 0;
-         First : Positive := 1;
-         Last  : Natural := 0;
-      end record;
-      type Folded_Text is array (Positive range <>) of Folded;
+      --  KMP prefix lengths and a ring of byte offsets keep working storage
+      --  proportional to the query even for a file with no line breaks.
+      package Numbers is new Ada.Containers.Vectors (Positive, Natural);
+      Pattern, Prefix, Starts : Numbers.Vector;
+      Result : Match_Vectors.Vector;
 
       function Lower (Code : Natural) return Natural is
         (if Code < 128
@@ -89,51 +87,48 @@ package body Guikit.Text_Preview is
          else Wide_Wide_Character'Pos
            (Ada.Wide_Wide_Characters.Handling.To_Lower (Wide_Wide_Character'Val (Code))));
 
-      function Fold (Content : String) return Folded_Text is
-         Result : Folded_Text (1 .. Content'Length);
-         Count  : Natural := 0;
-         Index  : Integer := Content'First;
+      --  Extend a matched prefix, falling back to its longest matching suffix.
+      function Advance (Matched, Code : Natural) return Natural is
+         N : Natural := Matched;
+      begin
+         while N > 0 and then Pattern (N + 1) /= Code loop
+            N := Prefix (N);
+         end loop;
+         return (if Pattern (N + 1) = Code then N + 1 else N);
+      end Advance;
+
+      procedure Search_Line (Number : Positive; Content : String) is
+         Index : Integer := Content'First;
+         Code, Matched : Natural := 0;
+         Slot : Positive := 1;
       begin
          while Index <= Content'Last loop
-            declare
-               Start : constant Positive := Index;
-               Code  : Natural;
-            begin
-               Guikit.Utf8.Decode_Next_Codepoint (Content, Index, Code);
-               Count := Count + 1;
-               Result (Count) :=
-                 (Code  => Lower (Code),
-                  First => Start - Content'First + 1,
-                  Last  => Index - Content'First);
-            end;
+            Starts.Replace_Element (Slot, Index - Content'First + 1);
+            Slot := (if Slot = Pattern.Last_Index then 1 else Slot + 1);
+            Guikit.Utf8.Decode_Next_Codepoint (Content, Index, Code);
+            Matched := Advance (Matched, Lower (Code));
+            if Matched = Pattern.Last_Index then
+               Result.Append (Match'(Number, Starts (Slot), Index - Content'First));
+               Matched := 0;  --  matches do not overlap
+            end if;
          end loop;
-         return Result (1 .. Count);
-      end Fold;
+      end Search_Line;
 
-      Wanted : constant Folded_Text := Fold (Query);
-      Result : Match_Vectors.Vector;
+      Index : Integer := Query'First;
+      Code : Natural;
    begin
-      if Wanted'Length = 0 then
-         return Result;
-      end if;
-      for Number in 1 .. Line_Count loop
-         declare
-            Content : constant Folded_Text := Fold (Line (Number));
-            At_Char : Positive := 1;
-         begin
-            while At_Char + Wanted'Length - 1 <= Content'Last loop
-               if (for all K in Wanted'Range => Content (At_Char + K - 1).Code = Wanted (K).Code) then
-                  Result.Append
-                    (Match'(Line  => Number,
-                            First => Content (At_Char).First,
-                            Last  => Content (At_Char + Wanted'Length - 1).Last));
-                  At_Char := At_Char + Wanted'Length;
-               else
-                  At_Char := At_Char + 1;
-               end if;
-            end loop;
-         end;
+      while Index <= Query'Last loop
+         Guikit.Utf8.Decode_Next_Codepoint (Query, Index, Code);
+         Code := Lower (Code);
+         Pattern.Append (Code);
+         Prefix.Append (Natural'(if Prefix.Is_Empty then 0 else Advance (Prefix.Last_Element, Code)));
+         Starts.Append (0);
       end loop;
+      if not Pattern.Is_Empty then
+         for Number in 1 .. Line_Count loop
+            Search_Line (Number, Line (Number));
+         end loop;
+      end if;
       return Result;
    end Find;
 

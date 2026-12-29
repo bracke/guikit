@@ -6,22 +6,26 @@ with Guikit.Input;
 with Guikit.Palette;
 with Guikit.Shared_Bytes;
 
---  A stateful, searchable command-palette component built on top of the pure
---  guikit widget/layout/search tiers. The caller supplies a list of commands and
---  feeds it input events (typing, navigation, clicks); the component owns the
---  query, selection and scroll state, filters + ranks with Guikit.Palette, keeps
---  the selection visible, and renders itself (panel, search box, result rows,
---  optional icons/shortcuts, scrollbar) into draw-command vectors. It returns the
---  chosen command's opaque Id; the caller decides what that means and acts on it.
---
---  This is a higher, *stateful* tier than Guikit.Widgets — the widgets stay pure;
---  this bundles them for the common "filter a list, pick one" case.
 package Guikit.Command_Palette is
+   --  A stateful, searchable command-palette component built on top of the pure
+   --  guikit widget/layout/search tiers. The caller supplies a list of commands and
+   --  feeds it input events (typing, navigation, clicks); the component owns the
+   --  query, selection and scroll state, filters + ranks with Guikit.Palette, keeps
+   --  the selection visible, and renders itself (panel, search box, result rows,
+   --  optional icons/shortcuts, scrollbar) into draw-command vectors. It returns the
+   --  chosen command's opaque Id; the caller decides what that means and acts on it.
+   --
+   --  This is a higher, *stateful* tier than Guikit.Widgets — the widgets stay pure;
+   --  this bundles them for the common "filter a list, pick one" case.
 
+   --  Variable-length UTF-8 text retained by the control.
    subtype UString is Ada.Strings.Unbounded.Unbounded_String;
 
    --  Optional per-command icon, as a row-major RGBA bitmap (Width = 0 means the
    --  command has no icon). Fed through the guikit icon-atlas bitmap path.
+   --
+   --  @field Width Bitmap width in pixels, zero for no icon.
+   --  @field Height Bitmap height in pixels.
    type Command_Icon is record
       Width  : Natural := 0;
       Height : Natural := 0;
@@ -29,11 +33,20 @@ package Guikit.Command_Palette is
       Pixels : Guikit.Shared_Bytes.Bytes;
    end record;
 
+   --  Empty bitmap for a command displayed without an icon.
    No_Icon : constant Command_Icon := (Width => 0, Height => 0, Pixels => <>);
 
    --  One selectable command. Id is opaque to the component and returned on
    --  selection. Identifier/Label/Description/Shortcut are searched (per the
    --  Guikit.Palette field weighting); Label/Description/Shortcut are also shown.
+   --
+   --  @field Id Opaque result returned to the caller.
+   --  @field Identifier Searchable command name.
+   --  @field Label Primary caption.
+   --  @field Description Explanatory text included in searches.
+   --  @field Shortcut Displayed key binding.
+   --  @field Enabled Whether the user may invoke the command.
+   --  @field Icon Optional bitmap beside the caption.
    type Command is record
       Id          : Natural := 0;
       Identifier  : UString;
@@ -44,6 +57,7 @@ package Guikit.Command_Palette is
       Icon        : Command_Icon := No_Icon;
    end record;
 
+   --  Commands in the order supplied before filtering and ranking.
    package Command_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Command);
@@ -51,6 +65,8 @@ package Guikit.Command_Palette is
    --  Presentation and behaviour options that span the consumers: the launcher
    --  (icons, full window, clamp navigation) and a files-style overlay (shortcuts,
    --  drop shadow, wrap-around navigation).
+   --
+   --  @field Line_Height Height of one text line in pixels.
    type Configuration is record
       Line_Height    : Positive := 20;
       Show_Icons     : Boolean  := False;  --  draw a left icon gutter
@@ -68,6 +84,7 @@ package Guikit.Command_Palette is
       Close_Label    : UString := Ada.Strings.Unbounded.To_Unbounded_String ("Close");
    end record;
 
+   --  Query, matching commands, selection and scroll state of one command palette.
    type Palette is private;
 
    --  Replace the presentation/behaviour configuration.
@@ -279,11 +296,18 @@ package Guikit.Command_Palette is
 private
 
    --  Cached geometry of one rendered result row, for click hit-testing.
+   --
+   --  @field Result_Index One-based rank in the filtered command list.
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field W Hit width in pixels.
+   --  @field H Hit height in pixels.
    type Row_Rect is record
       Result_Index : Positive := 1;
       X, Y, W, H   : Natural := 0;
    end record;
 
+   --  Hit boxes for the results drawn in the last frame.
    package Row_Rect_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Row_Rect);
@@ -292,6 +316,15 @@ private
    --  list they were ranked from (wraps; only equality matters).
    type Revision_Number is mod 2 ** 32;
 
+   --  Cached search inputs, ranked commands and viewport state.
+   --
+   --  @field Config Presentation and navigation policy.
+   --  @field Fold Optional case-folding callback.
+   --  @field Commands Complete search corpus.
+   --  @field Query Current search text.
+   --  @field Ranked_Query Query used to populate Ranked.
+   --  @field Ranked_Revision Command revision used to populate Ranked.
+   --  @field Offset Number of ranked entries above the viewport.
    type Palette is record
       Config       : Configuration;
       Results_Name : UString;   --  the result list's accessible name

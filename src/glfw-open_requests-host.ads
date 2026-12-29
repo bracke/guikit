@@ -1,5 +1,5 @@
---  The host's side of Glfw.Open_Requests: one body per window system.
 private package Glfw.Open_Requests.Host is
+   --  The host's side of Glfw.Open_Requests: one body per window system.
 
    --  Put the host's open-request handler in place, once.
    --

@@ -1,12 +1,13 @@
 with Ada.Containers.Indefinite_Ordered_Maps;
 
---  An app's settings file: "key=value" lines in a file in the host's
---  per-user configuration folder (Hostkit.Fs.Config_Directory, then
---  "<app>/settings"), for an app with a few settings and no format of its
---  own. A file that cannot be read gives no values; one that cannot be
---  written is passed over.
 package Guikit.Settings_File is
+   --  An app's settings file: "key=value" lines in a file in the host's
+   --  per-user configuration folder (Hostkit.Fs.Config_Directory, then
+   --  "<app>/settings"), for an app with a few settings and no format of its
+   --  own. A file that cannot be read gives no values; one that cannot be
+   --  written is passed over.
 
+   --  Saved settings indexed by key and iterated in key order.
    package Value_Maps is new Ada.Containers.Indefinite_Ordered_Maps (String, String);
 
    --  Where App's settings are kept.
@@ -25,6 +26,7 @@ package Guikit.Settings_File is
    --  The text a settings file holds for Values, one line a key, in order.
    --
    --  @param Values The values by key.
+   --  @exception Constraint_Error Empty key, '=' in a key, or CR/LF in a key or value.
    --  @return The file's text.
    function Serialize (Values : Value_Maps.Map) return String;
 
@@ -42,7 +44,9 @@ package Guikit.Settings_File is
    function Value (App : String; Key : String) return String;
 
    --  Save a value, keeping App's others. The file is replaced at once, so a
-   --  crash leaves the old one.
+   --  crash leaves the old one. Writers lock a sibling file across the
+   --  read and replacement. Failed reads and lock failures cancel the save.
+   --  @exception Constraint_Error Invalid key or value, as for Serialize.
    --
    --  @param App The app's folder name.
    --  @param Key The setting's key.

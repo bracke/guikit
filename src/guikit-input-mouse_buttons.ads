@@ -2,22 +2,28 @@ with Ada.Containers.Vectors;
 with Ada.Real_Time;
 with Glfw.Input.Mouse;
 
---  Mouse button changes in arrival order, as a window's callback sees them,
---  and the timing rules a pointer obeys: the press debounce and the double
---  click interval.
---
---  Kept as counters, the presses lost their order and their place: every
---  right click ran before every left one, every left press was hit-tested
---  where the last one went down, and the modifiers were read when the queue
---  drained rather than when the button moved. Each change is queued here with
---  where it happened and the modifiers held then, and the window drains the
---  queue in order, as it drains its keyboard events.
 package Guikit.Input.Mouse_Buttons is
+   --  Mouse button changes in arrival order, as a window's callback sees them,
+   --  and the timing rules a pointer obeys: the press debounce and the double
+   --  click interval.
+   --
+   --  Kept as counters, the presses lost their order and their place: every
+   --  right click ran before every left one, every left press was hit-tested
+   --  where the last one went down, and the modifiers were read when the queue
+   --  drained rather than when the button moved. Each change is queued here with
+   --  where it happened and the modifiers held then, and the window drains the
+   --  queue in order, as it drains its keyboard events.
 
    --  The buttons a window acts on.
+   --
+   --  @enum Left_Mouse_Button Primary left button.
+   --  @enum Right_Mouse_Button Secondary right button.
    type Button_Kind is (Left_Mouse_Button, Right_Mouse_Button);
 
    --  One button change.
+   --
+   --  @field Button Button that changed state.
+   --  @field Y Vertical pointer position for the event.
    type Button_Event is record
       Button    : Button_Kind := Left_Mouse_Button;
       --  True for a press, False for a release.

@@ -1,6 +1,7 @@
 with AUnit.Test_Suites;
 
 package Guikit_Suite.Layout is
+   --  Regression tests for layout.
 
    --  Build the test suite for this section.
    --

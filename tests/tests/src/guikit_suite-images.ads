@@ -1,7 +1,8 @@
 with AUnit.Test_Suites;
 
---  Tests of framebuffer image placement and lifetime.
 package Guikit_Suite.Images is
+   --  Framebuffer image placement and lifetime tests.
+
    --  Return the image-quad regression suite.
    --
    --  @return Tests of clipping, reuse, removal and admission failure.
