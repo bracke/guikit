@@ -46,7 +46,9 @@ is
       elsif Value >= Float (Integer'Last - 1) then
          return Float (Integer'Last - 1);
       else
-         return Float (Integer (Value + 0.5));
+         --  Ada already rounds ties away from zero. Adding half a pixel
+         --  here stretched even integral atlas rectangles by a pixel.
+         return Float'Rounding (Value);
       end if;
    end Pixel_Snapped;
 

@@ -88,7 +88,8 @@ package body Guikit.Text is
       Cell_Height     : Positive := 20;
       Atlas_Width     : Positive := 1024;
       Atlas_Height    : Positive := 1024;
-      Record_Coverage : Boolean := True)
+      Record_Coverage : Boolean := True;
+      Options         : Textrender.Rendering_Options := (others => <>))
       return Guikit.Draw.Text_Render_Status
    is
       Status : Textrender.Status_Code;
@@ -116,6 +117,8 @@ package body Guikit.Text is
       if Status /= Textrender.Success then
          return Guikit.Draw.Text_Render_Font_Load_Failed;
       end if;
+
+      R.Backend.Set_Rendering_Options ((Options with delta Stripes => Textrender.Grayscale));
 
       --  Best-effort: a missing or unloadable fallback is non-fatal, so the
       --  per-font status is intentionally discarded.

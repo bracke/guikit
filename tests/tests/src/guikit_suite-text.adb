@@ -147,6 +147,10 @@ package body Guikit_Suite.Text is
       Alone := Guikit.Text.Build_Glyphs (Small, Line ("abc"), Empty);
       Alone_Large := Guikit.Text.Build_Glyphs (Large, Line ("xy"), Empty);
       Assert (Both.Status = Text_Render_Success and then Natural (Both.Glyphs.Length) = 5, "every letter is drawn");
+      for G of Both.Glyphs loop
+         Assert (G.Width = Float (G.Atlas_W) and then G.Height = Float (G.Atlas_H),
+                 "unscaled glyphs cover exactly their atlas texels");
+      end loop;
       Assert (Both.Atlas_Width = Alone.Atlas_Width + Alone_Large.Atlas_Width
               and then Both.Atlas_Bytes = Both.Atlas_Width * Both.Atlas_Height,
               "in one atlas holding both");

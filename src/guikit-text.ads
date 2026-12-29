@@ -58,6 +58,8 @@ package Guikit.Text is
    --  @param Cell_Height Monospace cell height (the text line height).
    --  @param Atlas_Width Glyph atlas width in pixels.
    --  @param Atlas_Height Glyph atlas height in pixels.
+   --  @param Options Glyph rasterization settings. The shader takes a single
+   --  coverage channel, so this renderer always uses grayscale.
    --  @param Record_Coverage Whether R is the primary renderer whose fonts'
    --  presentation forms Can_Draw_Form answers for.
    --  @return The load status.
@@ -70,7 +72,8 @@ package Guikit.Text is
       Cell_Height     : Positive := 20;
       Atlas_Width     : Positive := 1024;
       Atlas_Height    : Positive := 1024;
-      Record_Coverage : Boolean := True)
+      Record_Coverage : Boolean := True;
+      Options         : Textrender.Rendering_Options := (others => <>))
       return Guikit.Draw.Text_Render_Status;
 
    --  Record R's fonts as the ones Can_Draw_Form answers for, as a
