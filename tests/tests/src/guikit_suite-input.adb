@@ -821,6 +821,27 @@ package body Guikit_Suite.Input is
               "a text file's row is plain, whole");
       Assert (Rects.Is_Empty, "all of it fits: no thumb");
 
+      --  The lines' numbers: beside the box, right-aligned a cell short of
+      --  it, on a line's first row alone; none where they would crowd it.
+      Assert (TP.Numbers_Width (30, 40 * Cell, LH) = 3 * Cell
+              and then TP.Numbers_Width (1_000, 40 * Cell, LH) = 5 * Cell
+              and then TP.Numbers_Width (0, 40 * Cell, LH) = 0 and then TP.Numbers_Width (1_000, 14 * Cell, LH) = 0,
+              "the numbers have the room of the last one and a cell");
+      Text.Clear;
+      TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "notes.txt",
+               Line_Height => LH, Numbers => 3 * Cell);
+      Assert (Drawn ("1", Guikit.Draw.Syntax_Comment_Color, 100 - 2 * Cell)
+              and then Drawn ("3", Guikit.Draw.Syntax_Comment_Color, 100 - 2 * Cell),
+              "a line has its number, an empty one's too");
+      Assert ((for all Command of Text =>
+                 (if Command.X < 100 then Command.Y in 50 | 50 + LH | 50 + 2 * LH)),
+              "a line wrapped has it once");
+      Text.Clear;
+      TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "notes.txt",
+               Scroll => 9999, Line_Height => LH, Numbers => 3 * Cell);
+      Assert (Drawn ("30", Guikit.Draw.Syntax_Comment_Color, 100 - 3 * Cell), "numbers end alike");
+      Rects.Clear;
+
       --  A search: any case, letters outside ASCII included, by the line's
       --  bytes; the matches are marked behind their text, the current one
       --  outlined, and one a line's wrapping cuts is marked on both rows.

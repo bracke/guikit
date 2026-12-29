@@ -36,6 +36,21 @@ package Guikit.Text_Preview is
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
       return Natural;
 
+   --  The room the lines' numbers take at the left of the text, a cell of
+   --  space after them included. A caller that shows them gives Wrap,
+   --  Place_At and Draw the box that is left beside them.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Width The width of the box and the numbers together, in pixels.
+   --  @param Line_Height Text line height in pixels.
+   --  @return Width in pixels; 0, no numbers, where they would take more
+   --    than a third of Width.
+   function Numbers_Width
+     (Line_Count  : Natural;
+      Width       : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Natural;
+
    --  How many whole rows the box shows.
    --
    --  @param Height The box's height in pixels.
@@ -225,6 +240,8 @@ package Guikit.Text_Preview is
    --  @param Matches Places to mark behind the text, in Find's order.
    --  @param Current The one of them that is outlined as well; 0 for none.
    --  @param Selected What is selected, marked behind the matches.
+   --  @param Numbers The room left of X for the lines' numbers
+   --    (Numbers_Width), each beside its line's first row; 0 for none.
    procedure Draw
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -243,6 +260,7 @@ package Guikit.Text_Preview is
       Show_Mark   : Boolean := True;
       Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
       Current     : Natural := 0;
-      Selected    : Selection := No_Selection);
+      Selected    : Selection := No_Selection;
+      Numbers     : Natural := 0);
 
 end Guikit.Text_Preview;

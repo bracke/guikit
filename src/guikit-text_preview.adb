@@ -20,6 +20,25 @@ package body Guikit.Text_Preview is
       return (if Width > Kept then Width - Kept else Width);
    end Text_Width;
 
+   --  A line's number as it is drawn.
+   function Number_Image (Number : Natural) return String is
+      Image : constant String := Natural'Image (Number);
+   begin
+      return Image (Image'First + 1 .. Image'Last);
+   end Number_Image;
+
+   function Numbers_Width
+     (Line_Count  : Natural;
+      Width       : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Natural
+   is
+      Wanted : constant Natural :=
+        (Number_Image (Line_Count)'Length + 1) * Guikit.Layout.Caret_Advance_Width (Line_Height);
+   begin
+      return (if Line_Count = 0 or else Wanted > Width / 3 then 0 else Wanted);
+   end Numbers_Width;
+
    function Wrap
      (Line_Count  : Natural;
       Line        : not null access function (Index : Positive) return String;
@@ -303,7 +322,8 @@ package body Guikit.Text_Preview is
       Show_Mark   : Boolean := True;
       Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
       Current     : Natural := 0;
-      Selected    : Selection := No_Selection)
+      Selected    : Selection := No_Selection;
+      Numbers     : Natural := 0)
    is
       package CH renames Guikit.Code_Highlight;
       use type CH.Language;
@@ -396,6 +416,16 @@ package body Guikit.Text_Preview is
          CH.Classify_Line (Lang, Content, Before, Visit'Access);
       end Draw_Row;
 
+      --  A line's number beside its first row, ending a cell short of it.
+      procedure Draw_Number (Item : Row; Row_Y : Natural) is
+         Image    : constant String := Number_Image (Item.Line);
+         Number_W : constant Natural := Image'Length * Cell_W;
+      begin
+         if Item.First = 1 and then Number_W + Cell_W <= Natural'Min (Numbers, X) then
+            Emit (X - Cell_W - Number_W, Row_Y, Number_W, Image, Guikit.Draw.Syntax_Comment_Color);
+         end if;
+      end Draw_Number;
+
       --  The first match not above the row being drawn.
       Next_Match : Positive := 1;
 
@@ -484,6 +514,7 @@ package body Guikit.Text_Preview is
                   Ends_Line => First + Index = Count
                                or else Wrapped (First + Index + 1).Line /= Wrapped (First + Index).Line);
                Mark_Row (Wrapped.Element (First + Index), Row_Y);
+               Draw_Number (Wrapped.Element (First + Index), Row_Y);
             end if;
             if First + Index > Count then
                Emit (X, Row_Y, Text_W, Note, Guikit.Draw.Syntax_Comment_Color, Italic => True);
