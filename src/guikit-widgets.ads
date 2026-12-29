@@ -522,15 +522,13 @@ package Guikit.Widgets is
    --  @param X Where the later group begins.
    --  @param Bar_Y The toolbar's top edge in pixels.
    --  @param Bar_Height The toolbar's height in pixels.
-   --  @param Line_Height The line height in use, in framebuffer pixels.
    procedure Draw_Toolbar_Divider
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Clip_Width  : Natural;
       Clip_Height : Natural;
       X           : Natural;
       Bar_Y       : Natural;
-      Bar_Height  : Natural;
-      Line_Height : Positive);
+      Bar_Height  : Natural);
 
    --  Mark a match of a search behind its text; the one the search is at is
    --  framed as well.

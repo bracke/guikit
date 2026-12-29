@@ -81,7 +81,7 @@ package body Guikit_Suite.Item_Grid is
         (T, Test_Large_Name_Two_Lines'Access,
          "a large cell's long name takes two lines, broken at a space, the second cut with the ellipsis");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Indicators'Access, "Draw_Item_Indicators draws the favorite star and color-label dot per flag");
+        (T, Test_Indicators'Access, "Draw_Item_Indicators draws the color-label dot per flag");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Line_Height_Scaling'Access,
          "the grid's gaps, paddings and small-cell width scale with the line height in layout and drawing");
@@ -640,25 +640,19 @@ package body Guikit_Suite.Item_Grid is
 
    procedure Test_Indicators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      use Ada.Strings.Unbounded;
       Cell : constant IG.Item_Layout :=
         (Visible_Index => 1, X => 0, Y => 0, Width => 60, Height => 60,
          Icon_X => 6, Icon_Y => 6, Icon_Size => 48, others => 0);
 
-      --  Returns text-count * 1000 + rect-count.
-      function Drawn (Favorite, Has_Label : Boolean) return Natural is
-         R  : Guikit.Draw.Rectangle_Command_Vectors.Vector;
-         Tx : Guikit.Draw.Text_Command_Vectors.Vector;
+      function Drawn (Has_Label : Boolean) return Natural is
+         R : Guikit.Draw.Rectangle_Command_Vectors.Vector;
       begin
-         IG.Draw_Item_Indicators (R, Tx, 400, 400, Cell, 20, Favorite, To_Unbounded_String ("*"),
-                                  Has_Label, Guikit.Draw.Selection_Color);
-         return Natural (Tx.Length) * 1000 + Natural (R.Length);
+         IG.Draw_Item_Indicators (R, 400, 400, Cell, Has_Label, Guikit.Draw.Selection_Color);
+         return Natural (R.Length);
       end Drawn;
    begin
-      Assert (Drawn (False, False) = 0, "no indicators when neither flag is set");
-      Assert (Drawn (True, False) = 1000, "the favorite star is a glyph, no rect");
-      Assert (Drawn (False, True) = 1, "the color-label dot is a rect, no glyph");
-      Assert (Drawn (True, True) = 1001, "both indicators draw together");
+      Assert (Drawn (False) = 0, "no dot when the flag is not set");
+      Assert (Drawn (True) = 1, "the color-label dot is a rect");
    end Test_Indicators;
 
    procedure Test_Line_Height_Scaling (T : in out AUnit.Test_Cases.Test_Case'Class) is

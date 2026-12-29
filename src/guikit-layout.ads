@@ -513,11 +513,6 @@ package Guikit.Layout is
       Button_Index : Natural)
       return Natural;
 
-   --  How far below the middle of its box a toolbar glyph is drawn, in
-   --  pixels at Reference_Line_Height: letters sit lower in a line than its
-   --  middle, and a glyph beside them goes with them.
-   Toolbar_Icon_Drop : constant := 2;
-
    --  Where a toolbar button's parts are: the box it shows while it is
    --  pointed at, pressed or on, and its glyph's square.
    --

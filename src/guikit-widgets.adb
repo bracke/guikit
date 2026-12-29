@@ -666,17 +666,14 @@ package body Guikit.Widgets is
       Clip_Height : Natural;
       X           : Natural;
       Bar_Y       : Natural;
-      Bar_Height  : Natural;
-      Line_Height : Positive)
+      Bar_Height  : Natural)
    is
       Tall : constant Natural := Natural'Max (1, Bar_Height / 3);
    begin
       if Bar_Height > 0 then
          Add_Clipped_Rect
            (Rectangles, Clip_Width, Clip_Height, X,
-            Saturating_Add
-              (Bar_Y,
-               (Bar_Height - Tall) / 2 + Guikit.Layout.Scaled (Guikit.Layout.Toolbar_Icon_Drop, Line_Height)),
+            Saturating_Add (Bar_Y, (Bar_Height - Tall) / 2),
             1, Tall, Border_Color);
       end if;
    end Draw_Toolbar_Divider;

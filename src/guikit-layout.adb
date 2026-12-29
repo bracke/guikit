@@ -354,8 +354,6 @@ package body Guikit.Layout is
       Group_Pad : constant Natural := Natural'Min (Scaled (8, Line_Height), Width / 4);
       Pad_L     : constant Natural := (if Group_Before then Group_Pad else Inner_Pad);
       Pad_R     : constant Natural := (if Group_After then Group_Pad else Inner_Pad);
-      --  The box goes down with its glyph, never past the button.
-      Drop      : constant Natural := Natural'Min (Scaled (Toolbar_Icon_Drop, Line_Height), Pad_V);
       Full_W    : constant Natural := Scaled (Toolbar_Button_Width, Line_Height);
       Result    : Toolbar_Button_Area;
    begin
@@ -363,7 +361,7 @@ package body Guikit.Layout is
          return Result;
       end if;
       Result.X := Saturating_Add (X, Pad_L);
-      Result.Y := Saturating_Add (Y, Pad_V + Drop);
+      Result.Y := Saturating_Add (Y, Pad_V);
       Result.Width := (if Width > Pad_L + Pad_R then Width - Pad_L - Pad_R else 0);
       Result.Height := (if Height > 2 * Pad_V then Height - 2 * Pad_V else 0);
       --  In a button of full width, or nearly, the glyph keeps a margin.

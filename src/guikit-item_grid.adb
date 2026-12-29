@@ -832,27 +832,13 @@ package body Guikit.Item_Grid is
 
    procedure Draw_Item_Indicators
      (Rectangles    : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
-      Text_Commands : in out Guikit.Draw.Text_Command_Vectors.Vector;
       Clip_Width    : Natural;
       Clip_Height   : Natural;
       Cell          : Item_Layout;
-      Line_Height   : Positive;
-      Favorite      : Boolean;
-      Star_Glyph    : Unbounded_String;
       Has_Label     : Boolean;
       Label_Color   : Guikit.Draw.Render_Color)
    is
    begin
-      if Favorite and then Cell.Icon_Size > 0 then
-         declare
-            Star_Box : constant Natural :=
-              Natural'Max (Guikit.Layout.Caret_Advance_Width (Line_Height), Cell.Icon_Size / 2);
-         begin
-            Draw_Fitted_Text (Text_Commands, Clip_Width, Clip_Height, Cell.Icon_X, Cell.Icon_Y,
-                              Star_Box, Star_Box, Star_Glyph, Guikit.Draw.Accent_Gold_Color, Line_Height, Fit => False);
-         end;
-      end if;
-
       if Has_Label and then Cell.Icon_Size > 0 then
          declare
             Dot   : constant Natural := Natural'Max (4, Cell.Icon_Size / 4);
