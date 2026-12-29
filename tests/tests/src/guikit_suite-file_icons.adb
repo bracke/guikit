@@ -94,7 +94,19 @@ package body Guikit_Suite.File_Icons is
       Rects.Clear;
       Tris.Clear;
       FI.Draw (Rects, Tris, 200, 200, FI.Folder, 0, 0, 32);
-      Assert (Rects.First_Element.Color = Guikit.Draw.Icon_Folder_Color, "a folder is the folder colour");
+      Assert (Rects.First_Element.Color = Guikit.Draw.Icon_Folder_Back_Color, "a folder's back panel is drawn first");
+      Assert ((for some R of Rects => R.Color = Guikit.Draw.Icon_Folder_Paper_Color), "a sheet of paper stands in it");
+      Assert (Rects.Last_Element.Color = Guikit.Draw.Icon_Folder_Color, "its front is the folder colour, over both");
+
+      Rects.Clear;
+      Tris.Clear;
+      FI.Draw (Rects, Tris, 200, 200, FI.Folder_Empty, 0, 0, 20);
+      Assert ((for all R of Rects => R.Color = Guikit.Draw.Icon_Folder_Color)
+              and then (for all Tri of Tris => Tri.Color = Guikit.Draw.Icon_Folder_Color),
+              "an empty folder is an outline in the folder colour alone");
+      Assert ((for some R of Rects => R.X = 0 and then R.Width = 2)
+              and then (for some R of Rects => R.X = 18 and then R.Width = 2),
+              "its two sides are equally thick at the size of a row");
 
       Rects.Clear;
       Tris.Clear;

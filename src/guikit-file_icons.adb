@@ -47,21 +47,65 @@ package body Guikit.File_Icons is
          & Glyph);
    begin
       if Icon_Id = "folder" then
-         return Header ("32")
-           & L ("rect=0,1,13,8,base")
-           & L ("tri=13,1,13,9,19,9,base")
-           & L ("rect=0,9,32,22,base")
-           & L ("rect=0,9,32,4,accent")
-           & L ("rect=3,16,26,1,border");
+         --  A back panel (accent), a sheet of paper (border) and the front (base).
+         return Header ("128")
+           & L ("rect=8,12,44,20,accent")
+           & L ("rect=0,20,8,40,accent")
+           & L ("rect=8,32,44,28,accent")
+           & L ("rect=52,26,66,34,accent")
+           & L ("rect=118,36,10,24,accent")
+           & L ("rect=16,32,96,4,border")
+           & L ("rect=12,36,104,24,border")
+           & L ("rect=10,50,108,70,base")
+           & L ("rect=0,60,10,50,base")
+           & L ("rect=118,60,10,50,base")
+           & L ("tri=52,12,63,26,52,26,accent")
+           & L ("tri=8,20,8,12,4,13,accent")
+           & L ("tri=8,20,4,13,1,16,accent")
+           & L ("tri=8,20,1,16,0,20,accent")
+           & L ("tri=118,36,118,26,123,27,accent")
+           & L ("tri=118,36,123,27,127,31,accent")
+           & L ("tri=118,36,127,31,128,36,accent")
+           & L ("tri=16,36,16,32,13,33,border")
+           & L ("tri=16,36,13,33,12,36,border")
+           & L ("tri=112,36,112,32,115,33,border")
+           & L ("tri=112,36,115,33,116,36,border")
+           & L ("tri=10,60,10,50,5,51,base")
+           & L ("tri=10,60,5,51,1,55,base")
+           & L ("tri=10,60,1,55,0,60,base")
+           & L ("tri=118,60,118,50,123,51,base")
+           & L ("tri=118,60,123,51,127,55,base")
+           & L ("tri=118,60,127,55,128,60,base")
+           & L ("tri=10,110,10,120,5,119,base")
+           & L ("tri=10,110,5,119,1,115,base")
+           & L ("tri=10,110,1,115,0,110,base")
+           & L ("tri=118,110,118,120,123,119,base")
+           & L ("tri=118,110,123,119,127,115,base")
+           & L ("tri=118,110,127,115,128,110,base");
       elsif Icon_Id = "folder-empty" then
          --  The folder's outline, with nothing inside.
-         return Header ("32")
-           & L ("rect=0,1,13,8,base")
-           & L ("tri=13,1,13,9,19,9,base")
-           & L ("rect=0,9,32,4,base")
-           & L ("rect=0,27,32,4,base")
-           & L ("rect=0,9,4,22,base")
-           & L ("rect=28,9,4,22,base");
+         return Header ("128")
+           & L ("rect=8,12,38,12,base")
+           & L ("rect=0,20,12,90,base")
+           & L ("rect=64,28,54,12,base")
+           & L ("rect=116,38,12,72,base")
+           & L ("rect=10,108,108,12,base")
+           & L ("tri=46,12,52,12,46,24,base")
+           & L ("tri=52,12,64,28,58,40,base")
+           & L ("tri=52,12,58,40,46,24,base")
+           & L ("tri=64,28,64,40,58,40,base")
+           & L ("tri=8,20,8,12,4,13,base")
+           & L ("tri=8,20,4,13,1,16,base")
+           & L ("tri=8,20,1,16,0,20,base")
+           & L ("tri=118,38,118,28,123,29,base")
+           & L ("tri=118,38,123,29,127,33,base")
+           & L ("tri=118,38,127,33,128,38,base")
+           & L ("tri=10,110,10,120,5,119,base")
+           & L ("tri=10,110,5,119,1,115,base")
+           & L ("tri=10,110,1,115,0,110,base")
+           & L ("tri=118,110,118,120,123,119,base")
+           & L ("tri=118,110,123,119,127,115,base")
+           & L ("tri=118,110,127,115,128,110,base");
       elsif Icon_Id = "text" then
          return Header ("64")
            & L ("rect=10,0,27,64,base")
@@ -229,6 +273,7 @@ package body Guikit.File_Icons is
             when Icon_Asset_Base   => (if Is_Folder then Icon_Folder_Color else Icon_Document_Color),
             when Icon_Asset_Accent =>
               (case Kind is
+                  when Folder | Folder_Empty   => Icon_Folder_Back_Color,
                   when Archive                 => Accent_Yellow_Color,
                   when Audio                   => Accent_Purple_Color,
                   when Video | Pdf             => Accent_Red_Color,
@@ -236,12 +281,17 @@ package body Guikit.File_Icons is
                   when Executable | Ada_Source => Icon_Program_Color,
                   when others                  => Selection_Color),
             --  What is drawn on a page is cut out of it in the colour behind.
-            when Icon_Asset_Border => (if Is_Folder or else Kind in Image | Link then Border_Color else Behind),
+            when Icon_Asset_Border =>
+              (if Is_Folder then Icon_Folder_Paper_Color
+               elsif Kind in Image | Link then Border_Color
+               else Behind),
             when Icon_Asset_Muted  => Muted_Text_Color);
 
-      --  A grid coordinate on the frame, snapped to a whole pixel.
-      function PX (G : Natural) return Natural is (X + (G * Size) / Asset.Grid);
-      function PY (G : Natural) return Natural is (Y + (G * Size) / Asset.Grid);
+      --  A grid coordinate on the frame, on the nearest whole pixel: rounded
+      --  down, a frame's right and bottom sides came out thicker than its
+      --  left and top ones.
+      function PX (G : Natural) return Natural is (X + (2 * G * Size / Asset.Grid + 1) / 2);
+      function PY (G : Natural) return Natural is (Y + (2 * G * Size / Asset.Grid + 1) / 2);
    begin
       if not Asset.Valid or else Size = 0 or else Size > 4096
         or else X > Clip_Width or else Y > Clip_Height

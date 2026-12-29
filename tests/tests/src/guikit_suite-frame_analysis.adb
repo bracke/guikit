@@ -177,8 +177,8 @@ package body Guikit_Suite.Frame_Analysis is
         (T, Test_Overlay_Levels'Access, "each overlay level is drawn whole before the next");
    end Register_Tests;
 
-   --  A host's icon source holding one icon, "probe", in a producer-tagged
-   --  header.
+   --  A host's icon source holding two icons in a producer-tagged header:
+   --  "probe", a filled square, and "wedge", the square's upper left half.
    function Probe_Source
      (Icon_Id    : String;
       Theme_Name : String)
@@ -189,6 +189,9 @@ package body Guikit_Suite.Frame_Analysis is
       if Icon_Id = "probe" then
          return "host-icon-v1" & ASCII.LF & "name=probe" & ASCII.LF & "grid=4" & ASCII.LF
            & "rect=0,0,4,4,base" & ASCII.LF;
+      elsif Icon_Id = "wedge" then
+         return "host-icon-v1" & ASCII.LF & "name=wedge" & ASCII.LF & "grid=4" & ASCII.LF
+           & "rect=0,0,1,1,accent" & ASCII.LF & "tri=0,0,4,0,0,4,accent" & ASCII.LF;
       end if;
       return "";
    end Probe_Source;
@@ -300,41 +303,57 @@ package body Guikit_Suite.Frame_Analysis is
       --  The probe is all base-role colour: its tile is drawn in the colour the
       --  command names, or the neutral grey when it names none.
       declare
-         function First_Pixel (Base : Guikit.Draw.Icon_Rgb) return Guikit.Draw.Icon_Rgb is
+         function Atlas_Of (Icon : Guikit.Draw.Icon_Command) return Guikit.Draw.Byte_Vectors.Vector is
             No_Rectangles : Guikit.Draw.Rectangle_Command_Vectors.Vector;
             No_Triangles  : Guikit.Draw.Triangle_Command_Vectors.Vector;
             No_Text       : Guikit.Draw.Text_Render_Result;
             Layout        : Guikit.Draw.Layout_Metrics;
             Icons         : Guikit.Draw.Icon_Command_Vectors.Vector;
          begin
-            Icons.Append
-              (Guikit.Draw.Icon_Command'
-                 (X => 0, Y => 0, Size => 64, Icon_Id => Ada.Strings.Unbounded.To_Unbounded_String ("probe"),
-                  Base_Color => Base, others => <>));
-            declare
-               Pixels : constant Guikit.Draw.Byte_Vectors.Vector :=
-                 Guikit.Vulkan.Build_Submission
-                   (Rectangles         => No_Rectangles,
-                    Triangles          => No_Triangles,
-                    Icons              => Icons,
-                    Overlay_Rectangles => No_Rectangles,
-                    Layout             => Layout,
-                    Theme              => Guikit.Draw.Theme_Dark,
-                    Text               => No_Text).Icon_Atlas_Pixels.To_Vector;
-            begin
-               Assert (Natural (Pixels.Length) >= 3, "the probe is rasterized into an atlas");
-               return (R => Pixels (Pixels.First_Index),
-                       G => Pixels (Pixels.First_Index + 1),
-                       B => Pixels (Pixels.First_Index + 2));
-            end;
+            Icons.Append (Icon);
+            return Guikit.Vulkan.Build_Submission
+              (Rectangles         => No_Rectangles,
+               Triangles          => No_Triangles,
+               Icons              => Icons,
+               Overlay_Rectangles => No_Rectangles,
+               Layout             => Layout,
+               Theme              => Guikit.Draw.Theme_Dark,
+               Text               => No_Text).Icon_Atlas_Pixels.To_Vector;
+         end Atlas_Of;
+
+         function First_Pixel (Icon : Guikit.Draw.Icon_Command) return Guikit.Draw.Icon_Rgb is
+            Pixels : constant Guikit.Draw.Byte_Vectors.Vector := Atlas_Of (Icon);
+         begin
+            Assert (Natural (Pixels.Length) >= 3, "the icon is rasterized into an atlas");
+            return (R => Pixels (Pixels.First_Index),
+                    G => Pixels (Pixels.First_Index + 1),
+                    B => Pixels (Pixels.First_Index + 2));
          end First_Pixel;
+
+         function Named (Id : String) return Guikit.Draw.Icon_Command is
+           (X => 0, Y => 0, Size => 64, Icon_Id => Ada.Strings.Unbounded.To_Unbounded_String (Id), others => <>);
 
          Tint : constant Guikit.Draw.Icon_Rgb := (R => 10, G => 20, B => 30);
          use type Guikit.Draw.Icon_Rgb;
       begin
-         Assert (First_Pixel (Tint) = Tint, "an asset's base shapes take the command's base colour");
-         Assert (First_Pixel (Guikit.Draw.Default_Icon_Base_Color) = (R => 184, G => 190, B => 198),
+         Assert (First_Pixel ((Named ("probe") with delta Base_Color => Tint)) = Tint,
+                 "an asset's base shapes take the command's base colour");
+         Assert (First_Pixel (Named ("probe")) = (R => 184, G => 190, B => 198),
                  "and the neutral grey by default");
+         Assert (First_Pixel ((Named ("wedge") with delta Accent_Color => Tint)) = Tint,
+                 "an asset's triangles are drawn too, an accent in the command's accent colour");
+         declare
+            Pixels : constant Guikit.Draw.Byte_Vectors.Vector := Atlas_Of (Named ("wedge"));
+            Side   : constant Positive := 64;
+
+            --  How opaque the tile is at a pixel; the atlas is as wide as its one tile.
+            function Alpha (X, Y : Natural) return Natural is
+              (Natural (Pixels.Element (Pixels.First_Index + (Y * Side + X) * 4 + 3)));
+         begin
+            Assert (Alpha (10, 10) = 255 and then Alpha (Side - 5, 1) = 255 and then Alpha (1, Side - 5) = 255,
+                    "the triangle is filled to its corners");
+            Assert (Alpha (Side - 5, Side - 5) = 0 and then Alpha (40, 40) = 0, "and nothing beside it");
+         end;
       end;
       Guikit.Draw.Set_Icon_Asset_Source (null);
 

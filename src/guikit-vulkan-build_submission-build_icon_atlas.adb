@@ -9,20 +9,21 @@ procedure Build_Icon_Atlas is
    --  tiles stops being a cap on how many files may be on screen.
    --
    --  Identity is whatever Rasterize_Asset reads: the id picks the asset,
-   --  the theme its variant, the base colour its fill. An icon carrying its
-   --  own picture is never shared -- a thumbnail belongs to one file, so
+   --  the theme its variant, the command's colours its fill. An icon
+   --  carrying its own picture is never shared -- a thumbnail belongs to one file, so
    --  comparing pixel buffers would cost more than the tile it might save.
    Slot_Rep : Natural_Vectors.Vector;
    Slot_Of  : Tile_Slot_Maps.Map;
 
-   --  The base colour in decimal, for the tile identity.
-   function Base_Color_Key (Base : Guikit.Draw.Icon_Rgb) return String is
+   --  A colour in decimal, for the tile identity.
+   function Color_Key (Base : Guikit.Draw.Icon_Rgb) return String is
      (Natural'Image (Natural (Base.R)) & Natural'Image (Natural (Base.G)) & Natural'Image (Natural (Base.B)));
 
    function Tile_Key (Icon : Guikit.Draw.Icon_Command) return Unbounded_String is
      (if Icon.Shared_Tile_Id /= Null_Unbounded_String then Icon.Shared_Tile_Id
       elsif Icon.Thumbnail_Pixels.Is_Empty
-      then Icon.Icon_Id & ASCII.NUL & Icon.Theme_Name & ASCII.NUL & Base_Color_Key (Icon.Base_Color)
+      then Icon.Icon_Id & ASCII.NUL & Icon.Theme_Name & ASCII.NUL & Color_Key (Icon.Base_Color)
+        & Color_Key (Icon.Accent_Color) & Color_Key (Icon.Border_Color)
       else Null_Unbounded_String);
 
    --  The tile size for one icon: the 64-pixel icon tile, or up to
@@ -167,32 +168,30 @@ procedure Build_Icon_Atlas is
    end Put_Pixel;
 
    procedure Role_Color
-     (Base : Guikit.Draw.Icon_Rgb;
+     (Icon : Guikit.Draw.Icon_Command;
       Role : Guikit.Draw.Icon_Asset_Color_Role;
       R    : out Interfaces.Unsigned_8;
       G    : out Interfaces.Unsigned_8;
       B    : out Interfaces.Unsigned_8;
       A    : out Interfaces.Unsigned_8)
    is
+      procedure Put (Color : Guikit.Draw.Icon_Rgb) is
+      begin
+         R := Color.R;
+         G := Color.G;
+         B := Color.B;
+      end Put;
    begin
       case Role is
          when Guikit.Draw.Icon_Asset_Base =>
             --  The command's own: the consumer knows what the icon is.
-            R := Base.R;
-            G := Base.G;
-            B := Base.B;
+            Put (Icon.Base_Color);
          when Guikit.Draw.Icon_Asset_Accent =>
-            R := 57;
-            G := 127;
-            B := 218;
+            Put (Icon.Accent_Color);
          when Guikit.Draw.Icon_Asset_Border =>
-            R := 30;
-            G := 35;
-            B := 42;
+            Put (Icon.Border_Color);
          when Guikit.Draw.Icon_Asset_Muted =>
-            R := 112;
-            G := 120;
-            B := 130;
+            Put ((R => 112, G => 120, B => 130));
       end case;
       A := 255;
    end Role_Color;
@@ -242,13 +241,63 @@ procedure Build_Icon_Atlas is
             return;
          end if;
 
-         Role_Color (Icon.Base_Color, Rect.Role, R, G, B, A);
+         Role_Color (Icon, Rect.Role, R, G, B, A);
          for Y in Y0 .. Y1 - 1 loop
             for X in X0 .. X1 - 1 loop
                Put_Pixel (X, Y, R, G, B, A);
             end loop;
          end loop;
       end Fill_Rect;
+
+      --  Fill the pixels whose centre lies in the triangle.
+      procedure Fill_Triangle
+        (Tri : Guikit.Draw.Icon_Asset_Tri)
+      is
+         function On_Tile (Grid_Value, Extent : Natural) return Float is
+           (Float (Grid_Value) * Float (Extent) / Float (Asset.Grid));
+
+         X1 : constant Float := On_Tile (Tri.X1, Tile.W);
+         Y1 : constant Float := On_Tile (Tri.Y1, Tile.H);
+         X2 : constant Float := On_Tile (Tri.X2, Tile.W);
+         Y2 : constant Float := On_Tile (Tri.Y2, Tile.H);
+         X3 : constant Float := On_Tile (Tri.X3, Tile.W);
+         Y3 : constant Float := On_Tile (Tri.Y3, Tile.H);
+
+         --  Which side of the line from A to B the point is on.
+         function Side (AX, AY, BX, BY, PX, PY : Float) return Float is
+           ((BX - AX) * (PY - AY) - (BY - AY) * (PX - AX));
+
+         --  The pixels from the leftmost (topmost) corner to the rightmost
+         --  (lowest), inside the tile.
+         function First (A, B, C : Float) return Natural is
+           (Natural (Float'Floor (Float'Min (A, Float'Min (B, C)))));
+         function Last (A, B, C : Float; Extent : Natural) return Natural is
+           (Natural'Min (Extent, Natural (Float'Ceiling (Float'Max (A, Float'Max (B, C))))));
+
+         R  : Interfaces.Unsigned_8;
+         G  : Interfaces.Unsigned_8;
+         B  : Interfaces.Unsigned_8;
+         A  : Interfaces.Unsigned_8;
+      begin
+         Role_Color (Icon, Tri.Role, R, G, B, A);
+         for Y in First (Y1, Y2, Y3) .. Last (Y1, Y2, Y3, Tile.H) - 1 loop
+            for X in First (X1, X2, X3) .. Last (X1, X2, X3, Tile.W) - 1 loop
+               declare
+                  PX : constant Float := Float (X) + 0.5;
+                  PY : constant Float := Float (Y) + 0.5;
+                  S1 : constant Float := Side (X1, Y1, X2, Y2, PX, PY);
+                  S2 : constant Float := Side (X2, Y2, X3, Y3, PX, PY);
+                  S3 : constant Float := Side (X3, Y3, X1, Y1, PX, PY);
+               begin
+                  if (S1 >= 0.0 and then S2 >= 0.0 and then S3 >= 0.0)
+                    or else (S1 <= 0.0 and then S2 <= 0.0 and then S3 <= 0.0)
+                  then
+                     Put_Pixel (Tile.X + X, Tile.Y + Y, R, G, B, A);
+                  end if;
+               end;
+            end loop;
+         end loop;
+      end Fill_Triangle;
 
       function Rasterize_Thumbnail return Boolean is
          Source_Width  : constant Natural := Icon.Thumbnail_Width;
@@ -298,6 +347,9 @@ procedure Build_Icon_Atlas is
       if Asset.Valid then
          for Rect of Asset.Rectangles loop
             Fill_Rect (Rect);
+         end loop;
+         for Tri of Asset.Triangles loop
+            Fill_Triangle (Tri);
          end loop;
       end if;
    end Rasterize_Asset;

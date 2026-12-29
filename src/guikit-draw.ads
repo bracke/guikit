@@ -43,6 +43,8 @@ package Guikit.Draw is
    --  @enum Error_Text_Color Error message foreground.
    --  @enum Disabled_Text_Color Unavailable control caption.
    --  @enum Icon_Folder_Color Folder icon tint.
+   --  @enum Icon_Folder_Back_Color Folder icon's back panel, behind its front.
+   --  @enum Icon_Folder_Paper_Color Sheet of paper in a folder icon.
    --  @enum Icon_Document_Color Document icon tint.
    --  @enum Icon_Program_Color Executable icon tint.
    --  @enum Icon_Generic_Color Fallback icon tint.
@@ -93,6 +95,8 @@ package Guikit.Draw is
       Error_Text_Color,
       Disabled_Text_Color,
       Icon_Folder_Color,
+      Icon_Folder_Back_Color,
+      Icon_Folder_Paper_Color,
       Icon_Document_Color,
       Icon_Program_Color,
       Icon_Generic_Color,
@@ -472,6 +476,14 @@ package Guikit.Draw is
    --  command names another: a neutral grey.
    Default_Icon_Base_Color : constant Icon_Rgb := (R => 184, G => 190, B => 198);
 
+   --  The colour an asset's accent-role shapes are rasterized in unless its
+   --  command names another: a blue.
+   Default_Icon_Accent_Color : constant Icon_Rgb := (R => 57, G => 127, B => 218);
+
+   --  The colour an asset's border-role shapes are rasterized in unless its
+   --  command names another: nearly black.
+   Default_Icon_Border_Color : constant Icon_Rgb := (R => 30, G => 35, B => 42);
+
    --  The opaque colour a palette role resolves to under a theme, as an icon
    --  command's Base_Color: a folder asset rasterized in the theme's folder
    --  blue, say. The backend keys an asset's atlas tile by its base colour,
@@ -554,10 +566,13 @@ package Guikit.Draw is
       Shared_Tile_Id   : UString;
       --  Whether the backend draws the icon at all (see Icon_Class).
       Class            : Icon_Class := Atlas_Icon;
-      --  The colour the asset's base-role shapes are rasterized in; the other
-      --  roles keep the backend's fixed colours. The consumer picks it (a
-      --  folder may be blue, a document grey): the backend knows no icon names.
+      --  The colours the asset's base, accent and border shapes are
+      --  rasterized in; the muted role keeps the backend's fixed colour. The
+      --  consumer picks them (a folder may be blue, a document grey): the
+      --  backend knows no icon names.
       Base_Color       : Icon_Rgb := Default_Icon_Base_Color;
+      Accent_Color     : Icon_Rgb := Default_Icon_Accent_Color;
+      Border_Color     : Icon_Rgb := Default_Icon_Border_Color;
       --  When not 0, the frame row the icon stops at: it is cut there, as
       --  Text_Command.Clip_Bottom cuts text.
       Clip_Bottom      : Natural := 0;

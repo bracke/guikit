@@ -161,6 +161,8 @@ package body Guikit.Draw is
             when Error_Text_Color      => return RGB (0.94, 0.30, 0.27);
             when Disabled_Text_Color   => return RGB (0.40, 0.41, 0.42);
             when Icon_Folder_Color  => return RGB (0.32, 0.50, 0.82);
+            when Icon_Folder_Back_Color  => return RGB (0.22, 0.34, 0.56);
+            when Icon_Folder_Paper_Color => return RGB (0.93, 0.94, 0.95);
             when Icon_Document_Color       => return RGB (0.70, 0.72, 0.74);
             when Icon_Program_Color => return RGB (0.38, 0.68, 0.42);
             when Icon_Generic_Color    => return RGB (0.55, 0.55, 0.57);
@@ -209,6 +211,8 @@ package body Guikit.Draw is
             when Error_Text_Color      => return RGB (0.72, 0.10, 0.10);
             when Disabled_Text_Color   => return RGB (0.60, 0.62, 0.64);
             when Icon_Folder_Color  => return RGB (0.18, 0.40, 0.74);
+            when Icon_Folder_Back_Color  => return RGB (0.12, 0.27, 0.50);
+            when Icon_Folder_Paper_Color => return RGB (0.80, 0.83, 0.86);
             when Icon_Document_Color       => return RGB (0.34, 0.36, 0.40);
             when Icon_Program_Color => return RGB (0.16, 0.52, 0.24);
             when Icon_Generic_Color    => return RGB (0.44, 0.44, 0.48);
@@ -259,6 +263,8 @@ package body Guikit.Draw is
             when Error_Text_Color       => return RGB (1.00, 0.34, 0.30);
             when Disabled_Text_Color    => return RGB (0.62, 0.64, 0.67);
             when Icon_Folder_Color   => return RGB (0.32, 0.62, 1.00);
+            when Icon_Folder_Back_Color  => return RGB (0.22, 0.42, 0.68);
+            when Icon_Folder_Paper_Color => return RGB (1.00, 1.00, 1.00);
             when Icon_Document_Color        => return RGB (0.88, 0.90, 0.94);
             when Icon_Program_Color  => return RGB (0.36, 0.86, 0.42);
             when Icon_Generic_Color     => return RGB (0.76, 0.78, 0.82);
