@@ -320,6 +320,33 @@ package body Guikit_Suite.Item_Grid is
          Check (View, Count => 0, Scroll => 0);
          Check (View, Count => 40, Scroll => 100_000);
       end loop;
+
+      --  Rows whose text is another size than the header's start below the
+      --  header all the same.
+      declare
+         function Index_Of (Position : Positive) return Natural is (Position);
+         function No_Header (Position : Positive) return Boolean is (Position > 3);
+         function Name_Of (Position : Positive) return String is (Position'Image);
+         Placed : constant IG.Placed_Layout :=
+           IG.Place_Layout
+             (Count              => 3,
+              Visible_Index_At   => Index_Of'Access,
+              Is_Header_At       => No_Header'Access,
+              Label_At           => Name_Of'Access,
+              View               => IG.Details,
+              Content_X          => 0,
+              Content_Y          => 10,
+              Content_W          => 400,
+              Content_H          => 300,
+              Columns            => [others => (X => 0, Width => 0)],
+              Scroll_Pixels      => 0,
+              Line_Height        => 40,
+              Header_Line_Height => 20);
+      begin
+         Assert (IG.Cell_At (Placed, 1).Y = 10 + IG.Details_Header_Height (300, 20)
+                 and then IG.Cell_At (Placed, 1).Height = IG.Cell_Metrics_For (IG.Details, 400, 40).Height,
+                 "the header is as tall as its own text, the rows as theirs");
+      end;
    end Test_Place_Layout;
 
    procedure Test_Background (T : in out AUnit.Test_Cases.Test_Case'Class) is

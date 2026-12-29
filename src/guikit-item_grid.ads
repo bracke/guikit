@@ -424,6 +424,8 @@ package Guikit.Item_Grid is
    --  @param Scroll_Pixels Vertical scroll offset in pixels.
    --  @param Line_Height Text line height in pixels.
    --  @param Icon_Zoom The icons' size in percent of the view's own (Cell_Metrics_For).
+   --  @param Header_Line_Height The text line height of the Details column
+   --    header, where the rows' text is another size; 0 for the rows' own.
    --  @return The cells on screen and the position of the first.
    function Place_Layout
      (Count            : Natural;
@@ -438,7 +440,8 @@ package Guikit.Item_Grid is
       Columns          : Detail_Column_Bounds;
       Scroll_Pixels    : Natural;
       Line_Height      : Positive := 20;
-      Icon_Zoom        : Positive := 100)
+      Icon_Zoom        : Positive := 100;
+      Header_Line_Height : Natural := 0)
       return Placed_Layout;
 
    --  One-based visible indices, used to carry hit-test results (e.g. the items

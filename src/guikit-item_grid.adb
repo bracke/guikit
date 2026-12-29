@@ -76,6 +76,7 @@ package body Guikit.Item_Grid is
       Scroll_Pixels       : Natural := 0;
       Line_Height         : Positive := 20;
       Icon_Zoom           : Positive := 100;
+      Header_Line         : Natural := 0;  --  the header's line height; 0 for Line_Height
    end record;
 
    function Grid_Columns (Main_Width : Natural; Cell_Width : Positive; Line_Height : Positive) return Positive is
@@ -93,7 +94,7 @@ package body Guikit.Item_Grid is
 
    --  The Details column header's height in Port.
    function Details_Header_Height (Port : Viewport) return Natural is
-     (Details_Header_Height (Port.Height, Port.Line_Height));
+     (Details_Header_Height (Port.Height, (if Port.Header_Line = 0 then Port.Line_Height else Port.Header_Line)));
 
    --  The cell at Index of an icon view: icon above (Large) or beside its
    --  name, in a cell of Metrics. Label is the item's name, measured only
@@ -307,7 +308,7 @@ package body Guikit.Item_Grid is
 
    function Port_Of (Content_W, Content_H : Natural; Line_Height, Icon_Zoom : Positive) return Viewport is
      (X => 0, Y => 0, Width => Content_W, Height => Content_H, Scroll_Pixels => 0, Line_Height => Line_Height,
-      Icon_Zoom => Icon_Zoom);
+      Icon_Zoom => Icon_Zoom, Header_Line => 0);
 
    function Row_Step
      (View        : View_Kind;
@@ -395,7 +396,8 @@ package body Guikit.Item_Grid is
       Columns          : Detail_Column_Bounds;
       Scroll_Pixels    : Natural;
       Line_Height      : Positive := 20;
-      Icon_Zoom        : Positive := 100)
+      Icon_Zoom        : Positive := 100;
+      Header_Line_Height : Natural := 0)
       return Placed_Layout
    is
       Result  : Placed_Layout;
@@ -407,7 +409,8 @@ package body Guikit.Item_Grid is
          Height        => Content_H,
          Scroll_Pixels => Scroll_Pixels,
          Line_Height   => Line_Height,
-         Icon_Zoom     => Icon_Zoom);
+         Icon_Zoom     => Icon_Zoom,
+         Header_Line   => Header_Line_Height);
       First   : constant Long_Long_Integer := First_On_Screen (View, Metrics, Port);
       Index   : Positive := 1;
    begin
