@@ -1,3 +1,4 @@
+with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Mirroring;
 
@@ -133,5 +134,99 @@ package Guikit.Text_Fields is
       Has_Glyph   : access function (Codepoint : Natural) return Boolean := null;
       Cut_Columns : Natural := Guikit.Draw.Auto_Cut)
       return Natural;
+
+   --  Where a frame drew a text field's text, for a press or a drag in it.
+   --
+   --  @field X The text's left edge in pixels.
+   --  @field Y The field's top in pixels.
+   --  @field Width Pixel width the text is drawn in; 0 for no field.
+   --  @field Height The field's height in pixels.
+   --  @field Line_Height Text line height in pixels.
+   --  @field Scrolled How the text was scrolled.
+   type Drawn_Field is record
+      X, Y          : Natural := 0;
+      Width, Height : Natural := 0;
+      Line_Height   : Positive := 1;
+      Scrolled      : View;
+   end record;
+
+   --  Whether a point is on a field's text.
+   --
+   --  @param Field Where the field was drawn.
+   --  @param X The point's X in pixels.
+   --  @param Y The point's Y in pixels.
+   --  @return False beside it, and for no field.
+   function Contains (Field : Drawn_Field; X, Y : Integer) return Boolean is
+     (X >= Field.X and then X - Field.X < Field.Width and then Y >= Field.Y and then Y - Field.Y < Field.Height);
+
+   --  The byte offset a pointer at X puts the caret at; one past either edge
+   --  is at that edge.
+   --
+   --  @param Field Where the field was drawn.
+   --  @param Text The field's whole text.
+   --  @param X The pointer's X in pixels.
+   --  @return Zero-based byte offset into Text.
+   function Cursor_At (Field : Drawn_Field; Text : String; X : Integer) return Natural;
+
+   --  A field being edited: what is typed, and where the caret is (a byte
+   --  offset into Text). While Selecting, the text between Anchor and Cursor
+   --  is selected: typing replaces it and a delete removes it. Every default
+   --  is the empty field.
+   --
+   --  @field Text What is typed, UTF-8.
+   --  @field Cursor The caret's byte offset.
+   --  @field Anchor Where the selection began, a byte offset.
+   --  @field Selecting Whether the text between them is selected.
+   type Field_State is record
+      Text      : Ada.Strings.Unbounded.Unbounded_String;
+      Cursor    : Natural := 0;
+      Anchor    : Natural := 0;
+      Selecting : Boolean := False;
+   end record;
+
+   --  Move a field's caret. A move that selects begins the selection at the
+   --  caret, or keeps where it began; any other leaves nothing selected.
+   --
+   --  @param Field The field.
+   --  @param Position The caret's new byte offset, on a character's boundary.
+   --  @param Extend Whether the move selects.
+   procedure Place_Caret (Field : in out Field_State; Position : Natural; Extend : Boolean := False);
+
+   --  What is selected in a field, as byte offsets.
+   --
+   --  @param Field The field.
+   --  @param From Where the selected text begins; the caret when none is.
+   --  @param To Just past its end; From when none is.
+   procedure Selected_Range (Field : Field_State; From, To : out Natural);
+
+   --  The text selected in a field.
+   --
+   --  @param Field The field.
+   --  @return The text, "" when none is selected.
+   function Selected_Text (Field : Field_State) return String;
+
+   --  Select the word at a place in a field, the caret at its end.
+   --
+   --  @param Field The field.
+   --  @param Position A byte offset in the word.
+   procedure Choose_Word (Field : in out Field_State; Position : Natural);
+
+   --  Select a field's whole text, the caret at its end.
+   --
+   --  @param Field The field.
+   procedure Choose_All (Field : in out Field_State);
+
+   --  Type into a field: at its caret, in place of what is selected.
+   --
+   --  @param Field The field.
+   --  @param Text The text typed, UTF-8.
+   procedure Insert (Field : in out Field_State; Text : String);
+
+   --  Delete what is selected in a field, else beside its caret.
+   --
+   --  @param Field The field.
+   --  @param Backward Before the caret (Backspace), not after it (Delete).
+   --  @param By_Word A word, not a character.
+   procedure Delete (Field : in out Field_State; Backward : Boolean; By_Word : Boolean := False);
 
 end Guikit.Text_Fields;

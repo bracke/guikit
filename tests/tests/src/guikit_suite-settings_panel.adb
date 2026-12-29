@@ -7,6 +7,7 @@ with AUnit.Assertions;
 with AUnit.Test_Cases;
 
 with Guikit.Settings_Panel;
+with Guikit.Text_Fields;
 with Guikit.Settings_File;
 with Hostkit.Environment;
 with Hostkit.Fs;
@@ -338,6 +339,12 @@ package body Guikit_Suite.Settings_Panel is
       Assert (SP.Focused_Caret (P) = 2, "a caret inside a character moves back to its start");
       SP.Move_Focus (P, -1);
       SP.Move_Focus (P, 1);
+      SP.Select_Focused_Text (P, Cursor => 1, Anchor => 99);
+      Assert (Guikit.Text_Fields.Selected_Text (SP.Focused_Text_Field (P)) = To_String (SP.Focused_Text_Field (P).Text)
+                (2 .. 6),
+              "what is between the caret and the anchor is selected");
+      SP.Set_Focused_Caret (P, 6);
+      Assert (not SP.Focused_Text_Field (P).Selecting, "a caret put elsewhere selects nothing");
       Assert (SP.Focused_Caret (P) = 6, "a field focused again has its caret at the end");
       SP.Move_Focus (P, -1);
       Assert (SP.Focused_Caret (P) = 0, "a field other than text has no caret");

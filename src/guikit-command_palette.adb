@@ -1,5 +1,4 @@
 with Guikit.Layout;
-with Guikit.Text_Fields;
 with Guikit.Utf8;
 with Guikit.Utf8.Editing;
 with Guikit.Widgets;
@@ -25,7 +24,7 @@ package body Guikit.Command_Palette is
    procedure Refresh_Results (P : in out Palette) is
       Items : Guikit.Palette.Item_Vectors.Vector;
    begin
-      if P.Ranked_Revision = P.Revision and then P.Ranked_Query = P.Query then
+      if P.Ranked_Revision = P.Revision and then P.Ranked_Query = P.Field.Text then
          return;
       end if;
       for I in P.Commands.First_Index .. P.Commands.Last_Index loop
@@ -47,11 +46,11 @@ package body Guikit.Command_Palette is
       if not P.Config.Filter then
          P.Ranked := P.Commands;
       else
-         for Item of Guikit.Palette.Search (To_String (P.Query), Items, P.Fold) loop
+         for Item of Guikit.Palette.Search (To_String (P.Field.Text), Items, P.Fold) loop
             P.Ranked.Append (P.Commands.Element (Item.Id));
          end loop;
       end if;
-      P.Ranked_Query    := P.Query;
+      P.Ranked_Query    := P.Field.Text;
       P.Ranked_Revision := P.Revision;
       P.Rows.Clear;
       if P.Ranked.Is_Empty then
@@ -137,28 +136,17 @@ package body Guikit.Command_Palette is
 
    procedure Insert (P : in out Palette; Text : String) is
    begin
-      Append (P.Query, Text);
+      Guikit.Text_Fields.Insert (P.Field, Text);
       Reset_Selection (P);
    end Insert;
 
    procedure Backspace (P : in out Palette; By_Word : Boolean := False) is
-      S          : constant String := To_String (P.Query);
-      New_Cursor : Natural;
+      Old : constant Natural := Length (P.Field.Text);
    begin
-      if S'Length = 0 then
-         return;
+      Guikit.Text_Fields.Delete (P.Field, Backward => True, By_Word => By_Word);
+      if Length (P.Field.Text) /= Old then
+         Reset_Selection (P);
       end if;
-      --  The shared text-field rule: a whole character, with any combining
-      --  marks after it, at the caret (which is the query's end).
-      Guikit.Utf8.Editing.Delete_At
-        (Text       => S,
-         Cursor     => S'Length,
-         Backward   => True,
-         By_Word    => By_Word,
-         New_Text   => P.Query,
-         New_Cursor => New_Cursor);
-      pragma Unreferenced (New_Cursor);
-      Reset_Selection (P);
    end Backspace;
 
    procedure Paste (P : in out Palette; Text : String) is
@@ -211,13 +199,13 @@ package body Guikit.Command_Palette is
 
    procedure Set_Query (P : in out Palette; Query : String) is
    begin
-      P.Query := To_Unbounded_String (Query);
+      P.Field := (Text => To_Unbounded_String (Query), Cursor => Query'Length, others => <>);
       Reset_Selection (P);
    end Set_Query;
 
    procedure Reset (P : in out Palette) is
    begin
-      P.Query    := Null_Unbounded_String;
+      P.Field    := (others => <>);
       Refresh_Results (P);
       P.Selected := 0;
       P.Offset   := 0;
@@ -270,7 +258,19 @@ package body Guikit.Command_Palette is
       return False;
    end Click;
 
-   function Query (P : Palette) return String is (To_String (P.Query));
+   function Query (P : Palette) return String is (To_String (P.Field.Text));
+
+   function Query_Field (P : Palette) return Guikit.Text_Fields.Field_State is (P.Field);
+
+   procedure Select_Query (P : in out Palette; Cursor : Natural; Anchor : Natural) is
+      Text : constant String := To_String (P.Field.Text);
+   begin
+      P.Field.Cursor := Guikit.Utf8.Editing.Boundary_At_Or_Before (Text, Natural'Min (Cursor, Text'Length));
+      P.Field.Anchor := Guikit.Utf8.Editing.Boundary_At_Or_Before (Text, Natural'Min (Anchor, Text'Length));
+      P.Field.Selecting := P.Field.Anchor /= P.Field.Cursor;
+   end Select_Query;
+
+   function Drawn_Query (P : Palette) return Guikit.Text_Fields.Drawn_Field is (P.Drawn);
 
    function Selected_Index (P : Palette) return Natural is (P.Selected);
 

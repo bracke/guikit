@@ -769,6 +769,41 @@ package body Guikit.Widgets is
       end if;
    end Draw_Field_State;
 
+   procedure Draw_Field_Selection
+     (Rectangles  : in out Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Content     : String;
+      From        : Natural;
+      To          : Natural;
+      Skip_Bytes  : Natural;
+      Line_Height : Positive;
+      Has_Glyph   : access function (Codepoint : Natural) return Boolean := null)
+   is
+      Skip  : constant Natural := Natural'Min (Skip_Bytes, Content'Length);
+      Shown : constant String := Content (Content'First + Skip .. Content'Last);
+
+      --  Where the caret would stand at Offset into the whole text.
+      function Edge (Offset : Natural) return Natural is
+        (Guikit.Text_Fields.Caret_X
+           (Shown, (if Offset > Skip then Offset - Skip else 0), Width, Line_Height,
+            Caret_Width => 0, Has_Glyph => Has_Glyph));
+
+      X1   : constant Natural := Edge (From);
+      X2   : constant Natural := Edge (To);
+      Left : constant Natural := Natural'Min (X1, X2);
+   begin
+      if From /= To and then X1 /= X2 then
+         Draw_Text_Selection
+           (Rectangles, Clip_Width, Clip_Height, Saturating_Add (X, Left), Y,
+            Natural'Max (X1, X2) - Left, Height);
+      end if;
+   end Draw_Field_Selection;
+
    procedure Draw_Search_Field
      (Rectangles  : in out Rectangle_Command_Vectors.Vector;
       Text        : in out Text_Command_Vectors.Vector;
@@ -788,7 +823,9 @@ package body Guikit.Widgets is
       Line_Height : Positive;
       Focused     : Boolean := False;
       Hovered     : Boolean := False;
-      Pressed     : Boolean := False)
+      Pressed     : Boolean := False;
+      Selected_From : Natural := 0;
+      Selected_To   : Natural := 0)
    is
       Cell_W : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
       View   : constant Guikit.Text_Fields.View :=
@@ -831,6 +868,13 @@ package body Guikit.Widgets is
       if Content = "" then
          Write (Text_X, Text_Width, Placeholder, Muted_Text_Color);
       else
+         if Focused then
+            Draw_Field_Selection
+              (Rectangles, Clip_Width, Clip_Height, Text_X,
+               Saturating_Add (Y, (Height - Natural'Min (Line_Height, Height)) / 2),
+               Text_Width, Natural'Min (Line_Height, Height),
+               Content, Selected_From, Selected_To, View.Skip_Bytes, Line_Height);
+         end if;
          Write
            (Text_X, Text_Width, Content (Content'First + View.Skip_Bytes .. Content'Last), Text_Color,
             View.Cut_Columns);

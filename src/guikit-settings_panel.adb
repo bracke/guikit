@@ -423,9 +423,57 @@ package body Guikit.Settings_Panel is
          Value : constant String := To_String (F.Value);
       begin
          P.Caret := Guikit.Utf8.Editing.Boundary_At_Or_Before (Value, Natural'Min (Position, Value'Length));
+         P.Anchor := P.Caret;
          P.Caret_Field := P.Focused;
       end;
    end Set_Focused_Caret;
+
+   function Focused_Text_Field (P : Panel) return Guikit.Text_Fields.Field_State is
+      Ok    : Boolean;
+      F     : constant Field := Focused_Field (P, Ok);
+      Caret : constant Natural := Focused_Caret (P);
+      Other : Natural;
+   begin
+      if not Ok or else not F.Enabled or else F.Kind /= Settings_Panel.Text then
+         return (others => <>);
+      end if;
+      Other :=
+        (if P.Caret_Field = P.Focused
+         then Guikit.Utf8.Editing.Boundary_At_Or_Before
+                (To_String (F.Value), Natural'Min (P.Anchor, Length (F.Value)))
+         else Caret);
+      return (Text => F.Value, Cursor => Caret, Anchor => Other, Selecting => Other /= Caret);
+   end Focused_Text_Field;
+
+   procedure Select_Focused_Text (P : in out Panel; Cursor : Natural; Anchor : Natural) is
+   begin
+      Set_Focused_Caret (P, Anchor);
+      declare
+         From : constant Natural := Focused_Caret (P);
+      begin
+         Set_Focused_Caret (P, Cursor);
+         P.Anchor := From;
+      end;
+   end Select_Focused_Text;
+
+   --  Where a hit's Text field was drawn.
+   function Drawn_At (P : Panel; H : Hit_Rect) return Guikit.Text_Fields.Drawn_Field is
+     (X           => H.X,
+      Y           => H.Y,
+      Width       => H.W,
+      Height      => H.H,
+      Line_Height => P.Config.Line_Height,
+      Scrolled    => (if P.Drawn_Field = H.Field_Index then P.Scrolled else (others => <>)));
+
+   function Drawn_Text (P : Panel) return Guikit.Text_Fields.Drawn_Field is
+   begin
+      for H of P.Hits loop
+         if H.Kind = Hit_Text and then H.Field_Index = P.Focused then
+            return Drawn_At (P, H);
+         end if;
+      end loop;
+      return (others => <>);
+   end Drawn_Text;
 
    procedure Begin_Capture (P : in out Panel) is
       Ok : Boolean;
@@ -630,6 +678,9 @@ package body Guikit.Settings_Panel is
                               P.Fields.Replace_Element (H.Field_Index, F);
                               Emit_Value (P, F.Key, F.Value);
                            end if;
+                        when Hit_Text =>
+                           Set_Focused_Caret
+                             (P, Guikit.Text_Fields.Cursor_At (Drawn_At (P, H), To_String (F.Value), X));
                         when Hit_Dropdown =>
                            Open_List (P);
                         when Hit_Step_Down =>

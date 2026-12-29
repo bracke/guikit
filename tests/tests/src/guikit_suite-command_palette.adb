@@ -10,6 +10,7 @@ with Guikit.Draw;
 with Guikit.Input;
 with Guikit.Layout;
 with Guikit.Shared_Bytes;
+with Guikit.Text_Fields;
 with Guikit.Utf8;
 
 --  Exercises the command-palette state machine (filtering, selection, id
@@ -94,8 +95,44 @@ package body Guikit_Suite.Command_Palette is
       Assert (CP.Selected_Index (P) = 2, "wrap low");
    end Test_Ranking_Bounds;
 
+   --  The query's caret and selection: typing and Backspace act there, and
+   --  the frame says where a press finds the text.
+   procedure Test_Query_Selection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P     : CP.Palette;
+      Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Icons : Guikit.Draw.Icon_Command_Vectors.Vector;
+      Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Plain : Natural;
+   begin
+      CP.Set_Query (P, "one two");
+      CP.Build_Frame (P, 0, 0, 600, 400, 600, 400, True, -1, -1, Rects, Text, Icons, Nodes);
+      Plain := Natural (Rects.Length);
+      declare
+         Drawn : constant Guikit.Text_Fields.Drawn_Field := CP.Drawn_Query (P);
+      begin
+         Assert (Guikit.Text_Fields.Contains (Drawn, Drawn.X, Drawn.Y)
+                 and then not Guikit.Text_Fields.Contains (Drawn, Drawn.X - 1, Drawn.Y)
+                 and then Guikit.Text_Fields.Cursor_At (Drawn, "one two", Drawn.X - 9) = 0
+                 and then Guikit.Text_Fields.Cursor_At (Drawn, "one two", Drawn.X + Drawn.Width + 9) = 7,
+                 "the frame says where the query is; past it is at its ends");
+      end;
+      CP.Select_Query (P, Cursor => 7, Anchor => 4);
+      Assert (Guikit.Text_Fields.Selected_Text (CP.Query_Field (P)) = "two", "a part of the query is selected");
+      CP.Build_Frame (P, 0, 0, 600, 400, 600, 400, True, -1, -1, Rects, Text, Icons, Nodes);
+      Assert (Natural (Rects.Length) = Plain + 1, "what is selected is highlighted");
+      CP.Insert (P, "six");
+      Assert (CP.Query (P) = "one six", "typing replaces what is selected");
+      CP.Select_Query (P, Cursor => 3, Anchor => 3);
+      CP.Backspace (P);
+      Assert (CP.Query (P) = "on six", "Backspace deletes before the caret");
+   end Test_Query_Selection;
+
    overriding procedure Register_Tests (T : in out Palette_Test_Case) is
    begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Query_Selection'Access, "the query's text is selected, replaced and found by a press");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Filter_And_Select'Access, "filtering narrows results, selection clamps, id maps back");
       AUnit.Test_Cases.Registration.Register_Routine

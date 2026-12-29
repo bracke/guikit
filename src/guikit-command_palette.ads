@@ -5,6 +5,7 @@ with Guikit.Draw;
 with Guikit.Input;
 with Guikit.Palette;
 with Guikit.Shared_Bytes;
+with Guikit.Text_Fields;
 
 package Guikit.Command_Palette is
    --  A stateful, searchable command-palette component built on top of the pure
@@ -133,13 +134,16 @@ package Guikit.Command_Palette is
    --  @return The icon column's width in pixels.
    function Icon_Size (Line_Height : Positive) return Positive;
 
-   --  Append typed text to the query (resets the selection to the first result).
+   --  Type text into the query: at its caret, which is the query's end until
+   --  Select_Query puts it elsewhere, in place of the text selected there.
+   --  Resets the selection to the first result.
    --
    --  @param P Palette to update.
-   --  @param Text UTF-8 text to append.
+   --  @param Text UTF-8 text to insert.
    procedure Insert (P : in out Palette; Text : String);
 
-   --  Delete the last query character -- a whole UTF-8 character with any
+   --  Delete the query's selected text, else the character before its caret
+   --  -- a whole UTF-8 character with any
    --  combining marks after it, by Guikit.Utf8.Editing's rule -- or, By_Word,
    --  back to the start of the last word, and reset the selection.
    --
@@ -147,7 +151,7 @@ package Guikit.Command_Palette is
    --  @param By_Word Whether to delete a word (Ctrl+Backspace), not a character.
    procedure Backspace (P : in out Palette; By_Word : Boolean := False);
 
-   --  Append pasted text to the query: its first line only (the query is one
+   --  Insert pasted text into the query, as Insert does: its first line only (the query is one
    --  line, and a pasted list must not become one run-on query), without
    --  control characters. Nothing happens for text with none left.
    --
@@ -222,6 +226,26 @@ package Guikit.Command_Palette is
    --  @param P Palette to inspect.
    --  @return The query.
    function Query (P : Palette) return String;
+
+   --  The query as a text field: its text, its caret and what is selected.
+   --
+   --  @param P Palette to inspect.
+   --  @return The field.
+   function Query_Field (P : Palette) return Guikit.Text_Fields.Field_State;
+
+   --  Put the query's caret at Cursor and select what is between it and
+   --  Anchor, nothing when they are the same.
+   --
+   --  @param P Palette to update.
+   --  @param Cursor Byte offset into the query, clamped to a character's start.
+   --  @param Anchor Where the selection began, likewise.
+   procedure Select_Query (P : in out Palette; Cursor : Natural; Anchor : Natural);
+
+   --  Where the last frame drew the query, for a press or a drag in it.
+   --
+   --  @param P Palette to inspect.
+   --  @return The field, of no width before the first frame.
+   function Drawn_Query (P : Palette) return Guikit.Text_Fields.Drawn_Field;
 
    --  One-based index of the highlighted result (0 when none).
    --
@@ -321,7 +345,8 @@ private
    --  @field Config Presentation and navigation policy.
    --  @field Fold Optional case-folding callback.
    --  @field Commands Complete search corpus.
-   --  @field Query Current search text.
+   --  @field Field Current search text, its caret and what is selected in it.
+   --  @field Drawn Where the last frame drew the search text.
    --  @field Ranked_Query Query used to populate Ranked.
    --  @field Ranked_Revision Command revision used to populate Ranked.
    --  @field Offset Number of ranked entries above the viewport.
@@ -331,7 +356,8 @@ private
       Fold         : Guikit.Palette.Fold_Function := null;
       Commands     : Command_Vectors.Vector;
       Revision     : Revision_Number := 0;   --  bumped by every Set_Commands
-      Query        : UString;
+      Field        : Guikit.Text_Fields.Field_State;
+      Drawn        : Guikit.Text_Fields.Drawn_Field;
       --  The ranked results for (Ranked_Query, Ranked_Revision). Every query or
       --  command-list edit refreshes them, so the queries read them as they are
       --  instead of re-running the search (and its allocations) on every call.

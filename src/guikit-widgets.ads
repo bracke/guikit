@@ -629,6 +629,9 @@ package Guikit.Widgets is
    --  @param Focused Whether it has the keyboard.
    --  @param Hovered Whether the pointer is over it.
    --  @param Pressed Whether the pointer holds it down.
+   --  @param Selected_From Zero-based byte offset where the selected text
+   --    begins; drawn while the field has the keyboard.
+   --  @param Selected_To Just past its end; Selected_From when none is.
    procedure Draw_Search_Field
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -648,7 +651,9 @@ package Guikit.Widgets is
       Line_Height : Positive;
       Focused     : Boolean := False;
       Hovered     : Boolean := False;
-      Pressed     : Boolean := False);
+      Pressed     : Boolean := False;
+      Selected_From : Natural := 0;
+      Selected_To   : Natural := 0);
 
    --  Draw a hover tooltip beside the pointer: right of it if it fits inside
    --  the frame's margin, else left of it, else clamped to the frame; below
@@ -780,6 +785,39 @@ package Guikit.Widgets is
       Y           : Natural;
       Width       : Natural;
       Height      : Natural);
+
+   --  Draw the highlight behind the selected text of a single-line field, as
+   --  the field is scrolled: between where the caret would stand at each end.
+   --  Nothing is drawn when From and To are the same.
+   --
+   --  @param Rectangles Rectangle command vector to append the highlight to.
+   --  @param Clip_Width Drawable window width in pixels.
+   --  @param Clip_Height Drawable window height in pixels.
+   --  @param X Left edge of the field's text in pixels.
+   --  @param Y Top edge of the field's text in pixels.
+   --  @param Width The room the text has in pixels.
+   --  @param Height Height of the highlight in pixels.
+   --  @param Content The field's whole text (UTF-8).
+   --  @param From Zero-based byte offset of the selection's start.
+   --  @param To Zero-based byte offset just past its end.
+   --  @param Skip_Bytes Leading bytes scrolled off (Guikit.Text_Fields.View).
+   --  @param Line_Height The line height in use, in framebuffer pixels.
+   --  @param Has_Glyph Whether the font can draw a code point, as for
+   --    Guikit.Text_Fields.Caret_X.
+   procedure Draw_Field_Selection
+     (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Clip_Width  : Natural;
+      Clip_Height : Natural;
+      X           : Natural;
+      Y           : Natural;
+      Width       : Natural;
+      Height      : Natural;
+      Content     : String;
+      From        : Natural;
+      To          : Natural;
+      Skip_Bytes  : Natural;
+      Line_Height : Positive;
+      Has_Glyph   : access function (Codepoint : Natural) return Boolean := null);
 
    --  Draw a rubber-band (marquee) selection rectangle: a translucent fill
    --  followed by a one-pixel border around the same box, in that order. The

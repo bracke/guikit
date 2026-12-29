@@ -4,6 +4,7 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Dropdown;
 with Guikit.Input;
+with Guikit.Text_Fields;
 
 package Guikit.Settings_Panel is
    --  A stateful, scrollable settings/preferences form built on top of the pure
@@ -182,6 +183,30 @@ package Guikit.Settings_Panel is
    --  @param P Panel to update.
    --  @param Position Byte offset into the focused value.
    procedure Set_Focused_Caret (P : in out Panel; Position : Natural);
+
+   --  The focused Text field: its value, its caret and what is selected.
+   --
+   --  @param P Panel to query.
+   --  @return The field, empty when no Text field is focused.
+   function Focused_Text_Field (P : Panel) return Guikit.Text_Fields.Field_State;
+
+   --  Put the focused Text field's caret at Cursor and select what is between
+   --  it and Anchor, nothing when they are the same. A no-op unless a Text
+   --  field is focused.
+   --
+   --  @param P Panel to update.
+   --  @param Cursor Byte offset into the focused value, clamped to a
+   --    character's start.
+   --  @param Anchor Where the selection began, likewise.
+   procedure Select_Focused_Text (P : in out Panel; Cursor : Natural; Anchor : Natural);
+
+   --  Where the last frame drew the focused Text field's value, for a press
+   --  or a drag in it.
+   --
+   --  @param P Panel to query.
+   --  @return The field, of no width when no Text field is focused or it was
+   --    not drawn.
+   function Drawn_Text (P : Panel) return Guikit.Text_Fields.Drawn_Field;
 
    --  Press-to-capture for Shortcut fields. Clicking a Shortcut row arms it; the
    --  panel then reports Is_Capturing so the caller can route the next physical
@@ -398,6 +423,7 @@ private
       Hit_Step_Down,    --  decrement a Number (Field_Index)
       Hit_Step_Up,      --  increment a Number (Field_Index)
       Hit_Button,       --  press button Option of a Buttons row (Field_Index)
+      Hit_Text,         --  put the caret in this Text field (Field_Index)
       Hit_Dropdown,     --  open the list of a Dropdown (Field_Index)
       Hit_Tab);         --  switch to section Option (the section-switcher cells)
 
@@ -425,6 +451,9 @@ private
    --  @field Config Panel presentation options.
    --  @field Fields Current rows including section headers.
    --  @field Caret_Field Field owning the stored caret offset.
+   --  @field Anchor Where the selection in Caret_Field began.
+   --  @field Drawn_Field Field the last frame drew as edited, or zero.
+   --  @field Scrolled How that field's value was scrolled.
    --  @field Pending Change waiting for the application.
    --  @field Listed Index of the open dropdown or zero.
    --  @field Box_X Left edge of the dropdown anchor in pixels.
@@ -447,6 +476,12 @@ private
       --  the end of its value.
       Caret         : Natural := 0;
       Caret_Field   : Natural := 0;
+      --  Where the selection in that field began, Caret for none.
+      Anchor        : Natural := 0;
+      --  How the last frame scrolled the Text field Drawn_Field, the one
+      --  being edited; every other is drawn from its start.
+      Drawn_Field   : Natural := 0;
+      Scrolled      : Guikit.Text_Fields.View;
       Content_Rows  : Natural := 0;   --  total rows from the last render
       Visible_Rows  : Natural := 0;   --  visible rows from the last render
       Hits          : Hit_Rect_Vectors.Vector;   --  from the last Build_Frame

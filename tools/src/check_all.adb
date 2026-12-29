@@ -1297,7 +1297,8 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Mirroring"),
-          To_Unbounded_String ("Guikit.Utf8")]);
+          To_Unbounded_String ("Guikit.Utf8"),
+          To_Unbounded_String ("Guikit.Utf8.Editing")]);
       Require_Layer
         ("guikit-widgets",
          [To_Unbounded_String ("Guikit.Draw"),

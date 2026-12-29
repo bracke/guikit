@@ -1,8 +1,10 @@
 with Guikit.Bidi;
 with Guikit.Layout;
-with Guikit.Utf8;
+with Guikit.Utf8.Editing;
 
 package body Guikit.Text_Fields is
+
+   use Ada.Strings.Unbounded;
 
    --  How many display cells Text takes when drawn in Columns cells: the
    --  whole characters that fit, as Guikit.Text.Build_Glyphs sizes a box
@@ -212,5 +214,83 @@ package body Guikit.Text_Fields is
                 Has_Glyph);
       end;
    end Cursor_At;
+
+   function Cursor_At (Field : Drawn_Field; Text : String; X : Integer) return Natural is
+     (Cursor_At
+        (Text,
+         Skip_Bytes  => Field.Scrolled.Skip_Bytes,
+         Click_X     => Integer'Max (0, Integer'Min (X, Field.X + Field.Width) - Field.X),
+         Field_Width => Field.Width,
+         Line_Height => Field.Line_Height,
+         Cut_Columns => Field.Scrolled.Cut_Columns));
+
+   procedure Place_Caret (Field : in out Field_State; Position : Natural; Extend : Boolean := False) is
+   begin
+      if Extend and then not Field.Selecting then
+         Field.Anchor := Field.Cursor;
+      end if;
+      Field.Selecting := Extend;
+      Field.Cursor := Position;
+   end Place_Caret;
+
+   procedure Selected_Range (Field : Field_State; From, To : out Natural) is
+      Last  : constant Natural := Length (Field.Text);
+      Caret : constant Natural := Natural'Min (Field.Cursor, Last);
+      Other : constant Natural := (if Field.Selecting then Natural'Min (Field.Anchor, Last) else Caret);
+   begin
+      From := Natural'Min (Other, Caret);
+      To := Natural'Max (Other, Caret);
+   end Selected_Range;
+
+   function Selected_Text (Field : Field_State) return String is
+      From, To : Natural;
+   begin
+      Selected_Range (Field, From, To);
+      return Slice (Field.Text, From + 1, To);
+   end Selected_Text;
+
+   procedure Choose_Word (Field : in out Field_State; Position : Natural) is
+      Text : constant String := To_String (Field.Text);
+   begin
+      Field.Cursor := Guikit.Utf8.Editing.Next_Word_Boundary (Text, Natural'Min (Position, Text'Length));
+      Field.Anchor := Guikit.Utf8.Editing.Previous_Word_Boundary (Text, Field.Cursor);
+      Field.Selecting := True;
+   end Choose_Word;
+
+   procedure Choose_All (Field : in out Field_State) is
+   begin
+      Field.Anchor := 0;
+      Field.Cursor := Length (Field.Text);
+      Field.Selecting := True;
+   end Choose_All;
+
+   procedure Insert (Field : in out Field_State; Text : String) is
+      From, To : Natural;
+   begin
+      Selected_Range (Field, From, To);
+      Field.Text := Unbounded_Slice (Field.Text, 1, From) & Text
+        & Unbounded_Slice (Field.Text, To + 1, Length (Field.Text));
+      Place_Caret (Field, From + Text'Length);
+   end Insert;
+
+   procedure Delete (Field : in out Field_State; Backward : Boolean; By_Word : Boolean := False) is
+      From, To : Natural;
+   begin
+      Selected_Range (Field, From, To);
+      if From /= To then
+         Insert (Field, "");
+      else
+         declare
+            Left  : Unbounded_String;
+            Caret : Natural;
+         begin
+            Guikit.Utf8.Editing.Delete_At
+              (To_String (Field.Text), Field.Cursor, Backward => Backward, By_Word => By_Word,
+               New_Text => Left, New_Cursor => Caret);
+            Field.Text := Left;
+            Place_Caret (Field, Caret);
+         end;
+      end if;
+   end Delete;
 
 end Guikit.Text_Fields;

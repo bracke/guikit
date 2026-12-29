@@ -540,6 +540,8 @@ package Guikit.Draw is
    --  @field Thumbnail_Width Source bitmap width in pixels.
    --  @field Thumbnail_Height Source bitmap height in pixels.
    --  @field Draw_Height Destination height in pixels, zero to use Size.
+   --  @field Accent_Color Colour of the asset's accent shapes.
+   --  @field Border_Color Colour of the asset's border shapes.
    type Icon_Command is record
       X          : Natural := 0;
       Y          : Natural := 0;

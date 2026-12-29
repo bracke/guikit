@@ -34,7 +34,7 @@ is
    Icon_Margins : constant Natural := Guikit.Layout.Scaled (8, LH);
    Gutter  : constant Natural := (if P.Config.Show_Icons then Pad + Icon_Slot else 0);
    Count   : constant Natural := Ranked_Count (P);
-   Q       : constant String := To_String (P.Query);
+   Q       : constant String := To_String (P.Field.Text);
    Text_Y  : constant Natural :=
      (if Layout.Search_Height > LH
       then Layout.Search_Y + (Layout.Search_Height - LH) / 2
@@ -55,12 +55,13 @@ is
      (if Search_W > 2 * Pad then Search_W - 2 * Pad else 0);
    Field_X : constant Natural := Layout.Search_X + Pad;
    Caret_W : constant Natural := Natural'Max (1, Guikit.Layout.Scaled (2, LH));
-   --  The caret sits at the end of the query. A query longer than the field
+   --  The caret sits where the query has it. A query longer than the field
    --  scrolls its leading columns off the left edge (Guikit.Text_Fields,
    --  as every field does) so the caret, and the text being typed, stay in
    --  the field instead of running on under the close button.
    Field       : constant Guikit.Text_Fields.View :=
-     Guikit.Text_Fields.View_Of (Q, Q'Length, Field_W, LH, Caret_W, Has_Glyph => Has_Glyph);
+     Guikit.Text_Fields.View_Of
+       (Q, Natural'Min (P.Field.Cursor, Q'Length), Field_W, LH, Caret_W, Has_Glyph => Has_Glyph);
    Shown_Query : constant String := Q (Q'First + Field.Skip_Bytes .. Q'Last);
    Caret_X     : constant Natural := Field_X + Field.Caret_X;
 

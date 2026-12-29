@@ -1,9 +1,19 @@
 separate (Guikit.Command_Palette.Build_Frame)
 procedure Draw_Search_Field is
+   From, To : Natural;
 begin
+   P.Drawn :=
+     (X => Field_X, Y => Layout.Search_Y, Width => Field_W, Height => Layout.Search_Height,
+      Line_Height => LH, Scrolled => Field);
    Guikit.Widgets.Draw_Input_Field
      (Rectangles, Clip_Width, Clip_Height, Layout.Search_X, Layout.Search_Y,
       Search_W, Layout.Search_Height);
+   if Focused then
+      Guikit.Text_Fields.Selected_Range (P.Field, From, To);
+      Guikit.Widgets.Draw_Field_Selection
+        (Rectangles, Clip_Width, Clip_Height, Field_X, Text_Y, Field_W, LH,
+         Q, From, To, Field.Skip_Bytes, LH, Has_Glyph);
+   end if;
    if Q'Length > 0 then
       --  Clipped to the field: the text command's width bounds the glyphs.
       Text.Append
@@ -31,5 +41,5 @@ begin
      (Guikit.Draw.Accessibility_Node'
         (Role => Guikit.Draw.Role_Text_Input, X => Layout.Search_X, Y => Layout.Search_Y,
          Width => Search_W, Height => Layout.Search_Height,
-         Name => P.Query, Focused => Focused, others => <>));
+         Name => P.Field.Text, Focused => Focused, others => <>));
 end Draw_Search_Field;

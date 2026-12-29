@@ -151,6 +151,7 @@ begin
    Text.Clear;
    Accessibility.Clear;
    P.Hits.Clear;
+   P.Drawn_Field := 0;
    Update_Rows;
 
    Draw_Chrome;

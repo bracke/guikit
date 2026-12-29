@@ -139,6 +139,21 @@ begin
          begin
             Guikit.Widgets.Draw_Input_Field
               (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X, TY, G.Ctrl_W, TH);
+            if F.Enabled then
+               Add_Hit (Hit_Text, I, 0, G.Ctrl_X + Field_Inset, TY, Text_W, TH);
+            end if;
+            if Editing then
+               P.Drawn_Field := I;
+               P.Scrolled := Field;
+               declare
+                  From, To : Natural;
+               begin
+                  Guikit.Text_Fields.Selected_Range (Focused_Text_Field (P), From, To);
+                  Guikit.Widgets.Draw_Field_Selection
+                    (Rectangles, Clip_Width, Clip_Height, G.Ctrl_X + Field_Inset, VY, Text_W, LH,
+                     Value, From, To, Field.Skip_Bytes, LH, Has_Glyph);
+               end;
+            end if;
             Add_Text (G.Ctrl_X + Field_Inset, VY, Text_W,
                       To_Unbounded_String (Value (Value'First + Field.Skip_Bytes .. Value'Last)),
                       Guikit.Draw.Text_Color, Field.Cut_Columns);
