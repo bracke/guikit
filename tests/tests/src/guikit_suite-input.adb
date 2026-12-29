@@ -755,6 +755,42 @@ package body Guikit_Suite.Input is
                  and then DV.Column_Scroll_To_Show ((1, False, 2, 5), Narrow, 40) = 0,
                  "a match outside the columns shown is scrolled to, back to the start where that shows it");
       end;
+
+      --  A place in a side's text, a tab one byte and up to four cells of it,
+      --  and what is selected of the side marked at its cells.
+      declare
+         package TP renames Guikit.Text_Preview;
+         use type TP.Place;
+
+         function Lines (Index : Positive) return String is
+           (if Index = 1 then ASCII.HT & "ab" & ASCII.CR & ASCII.LF else "line" & ASCII.LF);
+
+         function At_Cell (Row : Positive; Column : Integer; On_Right : Boolean := False) return TP.Place is
+           (DV.Place_At
+              (Layout, Rows, Lines'Access, On_Right, 0, 0,
+               (if On_Right then Layout.Right_X else Layout.Left_X) + Layout.Gutter_Width + Cell / 2 + Column * Cell,
+               Layout.Y + (Row - 1) * LH + 1, LH));
+      begin
+         Changes.Clear;
+         Changes.Append (DV.Change'(1, 2, 1, 1));
+         Rows := DV.Rows_Of (3, 2, Changes);
+         Layout := DV.Layout_Of (10, 30, 900, 4 * LH + 5, 3, 2, LH);
+         Assert (At_Cell (1, 0) = (1, 1) and then At_Cell (1, 1) = (1, 1) and then At_Cell (1, 3) = (1, 2)
+                 and then At_Cell (1, 5) = (1, 3) and then At_Cell (1, 40) = (1, 4), "a tab is one place");
+         Assert (At_Cell (2, 2, On_Right => True) = (1, 4) and then At_Cell (4, 0) = (3, 5),
+                 "a gap is the end of the line above it, and so is what is below the text");
+         Rects.Clear;
+         DV.Draw (Rects, Tris, Text, 2000, 2000, Layout, Rows, Lines'Access, Lines'Access, Line_Height => LH,
+                  Selected => ((1, 2), (2, 3)));
+         Assert (Tinted (Guikit.Draw.Syntax_Selection_Color, Layout.Y) = 2
+                 and then Tinted (Guikit.Draw.Syntax_Selection_Color, Layout.Y + LH) = 1
+                 and then Tinted (Guikit.Draw.Syntax_Selection_Color, Layout.Y + 2 * LH) = 0,
+                 "the text to a line's end and that end, then up to where it stops");
+         Assert ((for some Command of Rects =>
+                    Command.Color = Guikit.Draw.Syntax_Selection_Color and then Command.Width = 2 * Cell
+                    and then Command.X = Layout.Left_X + Layout.Gutter_Width + Cell / 2 + 4 * Cell),
+                 "past the tab's cells");
+      end;
    end Test_Diff_View;
 
    procedure Test_Text_Preview (T : in out AUnit.Test_Cases.Test_Case'Class) is

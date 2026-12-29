@@ -1,6 +1,5 @@
 with Ada.Strings.Unbounded;
 
-with Guikit.Text_Preview;
 with Guikit.Utf8;
 with Guikit.Widgets;
 
@@ -221,14 +220,20 @@ package body Guikit.Diff_View is
       end;
    end Hit_Test;
 
-   function Shown_Text (Line : String) return String is
-      Result : Unbounded_String;
-      Column : Natural := 0;
-      Last   : Natural := Line'Last;
+   function Line_Content (Line : String) return String is
+      Last : Natural := Line'Last;
    begin
       while Last >= Line'First and then Line (Last) in ASCII.LF | ASCII.CR loop
          Last := Last - 1;
       end loop;
+      return Line (Line'First .. Last);
+   end Line_Content;
+
+   function Shown_Text (Line : String) return String is
+      Result : Unbounded_String;
+      Column : Natural := 0;
+      Last   : constant Natural := Line'First + Line_Content (Line)'Length - 1;
+   begin
       for Index in Line'First .. Last loop
          if Line (Index) = ASCII.HT then
             loop
@@ -342,6 +347,76 @@ package body Guikit.Diff_View is
       elsif Found.After <= Layout.Columns then 0
       else Found.First - Natural'Min (Found.First, Layout.Columns / 4));
 
+   --  The byte of a line the cell boundary Cell is nearest to: its tabs are as
+   --  wide as Shown_Text makes them.
+   function Byte_At (Content : String; Cell : Natural) return Positive is
+      Index  : Integer := Content'First;
+      Column : Natural := 0;  --  characters, by which tab stops are counted
+      Cells  : Natural := 0;
+   begin
+      while Index <= Content'Last loop
+         declare
+            Next  : Integer := Index;
+            Code  : Natural;
+            Wide  : Natural;
+            Steps : Positive := 1;
+         begin
+            Guikit.Utf8.Decode_Next_Codepoint (Content, Next, Code);
+            if Code = Character'Pos (ASCII.HT) then
+               Steps := Tab_Stop - Column mod Tab_Stop;
+               Wide := Steps;
+            else
+               Wide := Guikit.Utf8.Display_Units (Content (Index .. Next - 1));
+            end if;
+            exit when Cells + Wide > Cell and then Cells + Wide - Cell > Cell - Cells;
+            Cells := Cells + Wide;
+            Column := Column + Steps;
+            Index := Next;
+            exit when Cells > Cell;
+         end;
+      end loop;
+      return Index - Content'First + 1;
+   end Byte_At;
+
+   function Place_At
+     (Layout        : View_Layout;
+      Rows          : Row_Vectors.Vector;
+      Line          : not null access function (Index : Positive) return String;
+      On_Right      : Boolean;
+      Scroll        : Natural;
+      Column_Scroll : Natural;
+      Pointer_X     : Integer;
+      Pointer_Y     : Integer;
+      Line_Height   : Positive := Guikit.Layout.Reference_Line_Height)
+      return Guikit.Text_Preview.Place
+   is
+      function Number (Row : Positive) return Natural is
+        (if On_Right then Rows (Row).Right else Rows (Row).Left);
+
+      Count  : constant Natural := Natural (Rows.Length);
+      Cell_W : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
+      Below  : constant Natural :=
+        Natural'Min (Integer'Max (0, Pointer_Y - Layout.Y) / Line_Height, Natural'Max (1, Layout.Rows_Shown) - 1);
+      At_Row : constant Positive := Natural'Min (Scroll, Max_Scroll (Count, Layout)) + Below + 1;
+      Text_X : constant Natural :=
+        (if On_Right then Layout.Right_X else Layout.Left_X) + Layout.Gutter_Width + Cell_W / 2;
+   begin
+      if At_Row <= Count and then Number (At_Row) > 0 then
+         return
+           (Line => Number (At_Row),
+            Byte =>
+              Byte_At
+                (Line_Content (Line (Number (At_Row))),
+                 Column_Scroll + (Integer'Max (0, Pointer_X - Text_X) + Cell_W / 2) / Cell_W));
+      end if;
+      for Row in reverse 1 .. Natural'Min (At_Row, Count) loop
+         if Number (Row) > 0 then
+            return (Line => Number (Row), Byte => Line_Content (Line (Number (Row)))'Length + 1);
+         end if;
+      end loop;
+      return (others => <>);
+   end Place_At;
+
    procedure Draw
      (Rectangles     : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Triangles      : in out Guikit.Draw.Triangle_Command_Vectors.Vector;
@@ -357,9 +432,12 @@ package body Guikit.Diff_View is
       Current_Change : Natural := 0;
       Line_Height    : Positive := Guikit.Layout.Reference_Line_Height;
       Matches        : Match_Vectors.Vector := No_Matches;
-      Current_Match  : Natural := 0)
+      Current_Match  : Natural := 0;
+      Selected       : Guikit.Text_Preview.Selection := Guikit.Text_Preview.No_Selection;
+      Selected_On_Right : Boolean := False)
    is
       use Guikit.Draw;
+      use type Guikit.Text_Preview.Place;
 
       Count    : constant Natural := Natural (Rows.Length);
       Furthest : constant Natural := Max_Scroll (Count, Layout);
@@ -410,6 +488,31 @@ package body Guikit.Diff_View is
                   Line_Height, Color);
          end if;
       end Tint_Cells;
+
+      --  The selection's part in a line of its side, over the row's tints;
+      --  where it goes on past the line, half a cell for the line's end.
+      procedure Mark_Selected (Number, Y : Natural; Content : String) is
+         Text_X : constant Natural :=
+           (if Selected_On_Right then Layout.Right_X else Layout.Left_X) + Layout.Gutter_Width + Cell_W / 2;
+
+         --  The cell a byte of the line begins at.
+         function Cell_Of (Byte : Positive) return Natural is
+           (Guikit.Utf8.Display_Units
+              (Shown_Text (Content (Content'First .. Content'First + Natural'Min (Byte - 1, Content'Length) - 1))));
+
+         From, To : Natural;
+      begin
+         if Number not in Selected.From.Line .. Selected.To.Line or else Selected.From = Selected.To then
+            return;
+         end if;
+         From := (if Selected.From.Line < Number then 0 else Cell_Of (Selected.From.Byte));
+         To := Cell_Of ((if Selected.To.Line > Number then Content'Length + 1 else Selected.To.Byte));
+         Tint_Cells (Text_X, Y, From, To, Syntax_Selection_Color);
+         if Selected.To.Line > Number and then To in Column_Scroll .. Column_Scroll + Layout.Columns then
+            Fill (Text_X + (To - Column_Scroll) * Cell_W, Y, Natural'Max (1, Cell_W / 2), Line_Height,
+                  Syntax_Selection_Color);
+         end if;
+      end Mark_Selected;
 
       --  The first match not above the row being drawn.
       Next_Match : Positive := 1;
@@ -522,6 +625,11 @@ package body Guikit.Diff_View is
                      Guikit.Utf8.Display_Units (Right (Right'First .. Right'Last - Suffix)),
                      Diff_Added_Strong_Color);
                end;
+            end if;
+            if Selected_On_Right and then Item.Right > 0 then
+               Mark_Selected (Item.Right, Y, Line_Content (Right_Line (Item.Right)));
+            elsif not Selected_On_Right and then Item.Left > 0 then
+               Mark_Selected (Item.Left, Y, Line_Content (Left_Line (Item.Left)));
             end if;
             Mark_Matches (First + Offset, Y);
             if Current then

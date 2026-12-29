@@ -2,6 +2,7 @@ with Ada.Containers.Vectors;
 
 with Guikit.Draw;
 with Guikit.Layout;
+with Guikit.Text_Preview;
 
 package Guikit.Diff_View is
    --  Two texts side by side with what differs between them: the traditional
@@ -231,6 +232,12 @@ package Guikit.Diff_View is
       Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
       return Hit;
 
+   --  A line without its line end.
+   --
+   --  @param Line A line of text.
+   --  @return What it holds, tabs kept.
+   function Line_Content (Line : String) return String;
+
    --  A line as it is drawn: without its line end, each tab widened to the
    --  next tab stop.
    --
@@ -288,6 +295,34 @@ package Guikit.Diff_View is
       Column_Scroll : Natural)
       return Natural;
 
+   --  The place in one side's text a pointer is at: between the two
+   --  characters it is nearest, as Draw lays them out. Above the view it is
+   --  on the first row shown and below it on the last; on a gap, and under
+   --  the text's end, at the end of the line above.
+   --
+   --  @param Layout The view's layout.
+   --  @param Rows The aligned rows.
+   --  @param Line That side's line, 1-based, with or without its line end.
+   --  @param Index Which line.
+   --  @param On_Right Whether it is the right side.
+   --  @param Scroll Rows above the first one shown.
+   --  @param Column_Scroll Character cells cut off each side's left.
+   --  @param Pointer_X The pointer's x.
+   --  @param Pointer_Y The pointer's y.
+   --  @param Line_Height Text line height in pixels.
+   --  @return The place, by the bytes of the line as it is, tabs one each.
+   function Place_At
+     (Layout        : View_Layout;
+      Rows          : Row_Vectors.Vector;
+      Line          : not null access function (Index : Positive) return String;
+      On_Right      : Boolean;
+      Scroll        : Natural;
+      Column_Scroll : Natural;
+      Pointer_X     : Integer;
+      Pointer_Y     : Integer;
+      Line_Height   : Positive := Guikit.Layout.Reference_Line_Height)
+      return Guikit.Text_Preview.Place;
+
    --  Draw the rows from Scroll on. A Scroll past the end is drawn as the
    --  end.
    --
@@ -310,6 +345,8 @@ package Guikit.Diff_View is
    --  @param Matches What a search found, as Find orders it, marked behind
    --    the text.
    --  @param Current_Match The match the search is at, framed; 0 for none.
+   --  @param Selected What is selected of one side, as Place_At places it.
+   --  @param Selected_On_Right Whether that is the right side.
    procedure Draw
      (Rectangles     : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Triangles      : in out Guikit.Draw.Triangle_Command_Vectors.Vector;
@@ -325,6 +362,8 @@ package Guikit.Diff_View is
       Current_Change : Natural := 0;
       Line_Height    : Positive := Guikit.Layout.Reference_Line_Height;
       Matches        : Match_Vectors.Vector := No_Matches;
-      Current_Match  : Natural := 0);
+      Current_Match  : Natural := 0;
+      Selected       : Guikit.Text_Preview.Selection := Guikit.Text_Preview.No_Selection;
+      Selected_On_Right : Boolean := False);
 
 end Guikit.Diff_View;
