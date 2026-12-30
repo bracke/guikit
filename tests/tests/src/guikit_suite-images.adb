@@ -249,6 +249,9 @@ package body Guikit_Suite.Images is
       Assert (abs (Tile_Width (Frame) - 300.0) < 0.01, "a thumbnail drawn larger is blended");
       Thumb.Overlay := True;
       Assert (abs (Tile_Width (Frame) - 200.0) < 0.01, "a preview drawn larger keeps its pixels");
+      Thumb.Smooth := True;
+      Thumb.Size := 900;
+      Assert (abs (Tile_Width (Frame) - 900.0) < 0.01, "one standing in for a larger picture is blended");
    end Test_Thumbnail_Resized;
 
    overriding procedure Register_Tests (T : in out Image_Case) is

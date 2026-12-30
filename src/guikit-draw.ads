@@ -566,6 +566,10 @@ package Guikit.Draw is
       --  the same identity here share one tile however many of them there are.
       --  A colour glyph does that -- the same emoji twice is one picture.
       Shared_Tile_Id   : UString;
+      --  A small picture standing in for a large one not there yet: enlarged
+      --  smoothly, where a picture over the grid is otherwise shown pixel by
+      --  pixel.
+      Smooth           : Boolean := False;
       --  Whether the backend draws the icon at all (see Icon_Class).
       Class            : Icon_Class := Atlas_Icon;
       --  The colours the asset's base, accent and border shapes are

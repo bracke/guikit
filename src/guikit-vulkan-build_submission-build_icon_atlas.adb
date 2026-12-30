@@ -47,7 +47,7 @@ procedure Build_Icon_Atlas is
    --  the nearest pixel, and dropped lines of a page of text. Not one that
    --  several icons share (a colour glyph), drawn at several sizes; nor a
    --  picture over the listing drawn larger than it is, which a preview
-   --  shows pixel by pixel.
+   --  shows pixel by pixel -- unless it is Smooth.
    function Drawn_Width (Icon : Guikit.Draw.Icon_Command) return Natural is
      (if Icon.Draw_Width > 0 then Icon.Draw_Width else Icon.Size);
    function Drawn_Height (Icon : Guikit.Draw.Icon_Command) return Natural is
@@ -57,9 +57,10 @@ procedure Build_Icon_Atlas is
       and then Length (Icon.Shared_Tile_Id) = 0
       and then Icon.Thumbnail_Width <= Max_Resized_Side
       and then Icon.Thumbnail_Height <= Max_Resized_Side
-      and then Drawn_Width (Icon) in 1 .. Max_Resized_Side
-      and then Drawn_Height (Icon) in 1 .. Max_Resized_Side
+      and then Drawn_Width (Icon) in 1 .. (if Icon.Smooth then Max_Overlay_Tile else Max_Resized_Side)
+      and then Drawn_Height (Icon) in 1 .. (if Icon.Smooth then Max_Overlay_Tile else Max_Resized_Side)
       and then (not Icon.Overlay
+                or else Icon.Smooth
                 or else (Drawn_Width (Icon) <= Icon.Thumbnail_Width
                          and then Drawn_Height (Icon) <= Icon.Thumbnail_Height)));
 
