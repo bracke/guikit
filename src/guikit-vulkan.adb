@@ -85,6 +85,7 @@ package body Guikit.Vulkan is
    Api_Version_1_1 : constant Interfaces.Unsigned_32 := 2 ** 22 + 2 ** 12;
    Format_R8G8B8A8_Unorm : constant Vk.Format_T := Vk.Format_T (37);
    Format_R8G8B8A8_Srgb  : constant Vk.Format_T := Vk.Format_T (43);
+   Format_B8G8R8A8_Unorm : constant Vk.Format_T := Vk.Format_T (44);
 
    --  Raw GLFW bindings for window hints and the event pump.
    GLFW_Client_API : constant Interfaces.C.int := 16#0002_2001#;

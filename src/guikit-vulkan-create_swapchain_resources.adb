@@ -8,6 +8,22 @@ is
    Capabilities  : aliased Vk.Surface_Capabilities_KHR_T;
    Chosen_Format : Vk.Surface_Format_KHR_T :=
      (format => Vk.FORMAT_B8G8R8A8_SRGB, color_Space => Vk.COLOR_SPACE_SRGB_NONLINEAR_KHR);
+   --  The format the swapchain's images are drawn through: Chosen_Format's,
+   --  or the sRGB one of a UNORM swapchain made mutable (Mutable_Format).
+   View_Format : Vk.Format_T := Vk.FORMAT_B8G8R8A8_SRGB;
+   Mutable : Boolean := False;
+   --  VkImageFormatListCreateInfo: the formats a mutable swapchain's views
+   --  may take, chained to its create info.
+   type Format_List_Info is record
+      s_Type            : Vk.Structure_Type_T := Vk.Structure_Type_T (1_000_147_000);
+      p_Next            : System.Address := System.Null_Address;
+      view_Format_Count : Interfaces.Unsigned_32 := 2;
+      p_View_Formats    : System.Address := System.Null_Address;
+   end record with Convention => C;
+   View_Formats : aliased array (1 .. 2) of Vk.Format_T := [others => Vk.FORMAT_B8G8R8A8_SRGB]
+     with Convention => C;
+   Format_List : aliased Format_List_Info;
+   Mutable_Format_Bit : constant := 16#4#;
    --  The swapchain being replaced, if any. It is handed to the driver as
    --  oldSwapchain, which retires it (it can no longer acquire) and lets
    --  the driver reuse its resources, and is destroyed once the new one has
@@ -101,9 +117,26 @@ is
            and then Formats (Index).color_Space = Vk.COLOR_SPACE_SRGB_NONLINEAR_KHR
          then
             Chosen_Format := Formats (Index);
+            View_Format := Chosen_Format.format;
             return Vulkan_Swapchain_Ready;
          end if;
       end loop;
+      --  None in sRGB: a UNORM one of the same byte order, drawn through
+      --  sRGB views, which store encoded as an sRGB swapchain would.
+      if Renderer.Mutable_Format then
+         for Index in 1 .. Natural (Format_Count) loop
+            if (Formats (Index).format = Format_B8G8R8A8_Unorm or else Formats (Index).format = Format_R8G8B8A8_Unorm)
+              and then Formats (Index).color_Space = Vk.COLOR_SPACE_SRGB_NONLINEAR_KHR
+            then
+               Chosen_Format := Formats (Index);
+               View_Format :=
+                 (if Formats (Index).format = Format_B8G8R8A8_Unorm then Vk.FORMAT_B8G8R8A8_SRGB
+                  else Format_R8G8B8A8_Srgb);
+               Mutable := True;
+               return Vulkan_Swapchain_Ready;
+            end if;
+         end loop;
+      end if;
       return Vulkan_Swapchain_Create_Failed;
    end Query_Surface;
 
@@ -135,10 +168,12 @@ is
                  Capabilities.max_Image_Extent.height));
       end if;
 
+      View_Formats := [Chosen_Format.format, View_Format];
+      Format_List.p_View_Formats := View_Formats'Address;
       Swapchain_Info :=
         (s_Type                   => Structure_Type_Swapchain_Create_Info_KHR,
-         p_Next                   => System.Null_Address,
-         flags                    => 0,
+         p_Next                   => (if Mutable then Format_List'Address else System.Null_Address),
+         flags                    => (if Mutable then Mutable_Format_Bit else 0),
          surface                  => Renderer.Surface,
          min_Image_Count          => Image_Count,
          image_Format             => Chosen_Format.format,
@@ -216,7 +251,7 @@ is
    --  Vulkan_Swapchain_Ready when they are all made, else the first failure.
    function Build_On_Swapchain return Vulkan_Status is
    begin
-      if not Create_Render_Targets (Renderer, Chosen_Format.format) then
+      if not Create_Render_Targets (Renderer, View_Format) then
          return Vulkan_Render_Target_Create_Failed;
       elsif not Create_Command_Resources (Renderer) then
          return Vulkan_Command_Create_Failed;

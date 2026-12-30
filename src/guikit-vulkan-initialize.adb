@@ -161,17 +161,27 @@ begin
    end if;
 
    declare
-      Swapchain_Extension : aliased Interfaces.C.char_array :=
+      Swapchain_Extension : aliased constant Interfaces.C.char_array :=
         Interfaces.C.To_C ("VK_KHR_swapchain");
-      Subset_Extension    : aliased Interfaces.C.char_array := Interfaces.C.To_C (Portability_Subset);
+      Subset_Extension    : aliased constant Interfaces.C.char_array := Interfaces.C.To_C (Portability_Subset);
       Subset              : constant Boolean := Offers_Extension (Physical, Portability_Subset);
-      Budget_Extension    : aliased Interfaces.C.char_array := Interfaces.C.To_C (Memory_Budget_Extension);
+      Budget_Extension    : aliased constant Interfaces.C.char_array := Interfaces.C.To_C (Memory_Budget_Extension);
       Budget              : constant Boolean := Offers_Extension (Physical, Memory_Budget_Extension);
-      Extension_Names     : aliased Address_Array (1 .. 3) :=
-        [Swapchain_Extension (Swapchain_Extension'First)'Address,
-         (if Subset then Subset_Extension (Subset_Extension'First)'Address
-          else Budget_Extension (Budget_Extension'First)'Address),
-         Budget_Extension (Budget_Extension'First)'Address];
+      --  For a surface with no sRGB format (Mesa's lavapipe, headless,
+      --  before 25.3): a UNORM swapchain drawn through sRGB views.
+      Mutable_Extension   : aliased constant Interfaces.C.char_array :=
+        Interfaces.C.To_C ("VK_KHR_swapchain_mutable_format");
+      List_Extension      : aliased constant Interfaces.C.char_array := Interfaces.C.To_C ("VK_KHR_image_format_list");
+      Mutable             : constant Boolean :=
+        Offers_Extension (Physical, "VK_KHR_swapchain_mutable_format")
+        and then Offers_Extension (Physical, "VK_KHR_image_format_list");
+      Extension_Names     : aliased Address_Array (1 .. 5) := [others => System.Null_Address];
+      Device_Extension_Count : Natural := 0;
+      procedure Enable (Name : System.Address) is
+      begin
+         Device_Extension_Count := Device_Extension_Count + 1;
+         Extension_Names (Device_Extension_Count) := Name;
+      end Enable;
       Queue_Family        : constant Interfaces.Unsigned_32 :=
         Choose_Graphics_Queue_Family (Physical);
       Priority          : aliased Interfaces.C.C_float := 1.0;
@@ -190,12 +200,24 @@ begin
          p_Queue_Create_Infos     => Queue_Create_Info'Address,
          enabled_Layer_Count      => 0,
          pp_Enabled_Layer_Names   => System.Null_Address,
-         enabled_Extension_Count  => 1 + Boolean'Pos (Subset) + Boolean'Pos (Budget),
+         enabled_Extension_Count  => 0,
          pp_Enabled_Extension_Names => Extension_Names'Address,
          p_Enabled_Features       => System.Null_Address);
       Device_Handle     : aliased Vk.Device_T := System.Null_Address;
       Queue_Handle      : aliased Vk.Queue_T := System.Null_Address;
    begin
+      Enable (Swapchain_Extension (Swapchain_Extension'First)'Address);
+      if Subset then
+         Enable (Subset_Extension (Subset_Extension'First)'Address);
+      end if;
+      if Budget then
+         Enable (Budget_Extension (Budget_Extension'First)'Address);
+      end if;
+      if Mutable then
+         Enable (Mutable_Extension (Mutable_Extension'First)'Address);
+         Enable (List_Extension (List_Extension'First)'Address);
+      end if;
+      Device_Info.enabled_Extension_Count := Interfaces.Unsigned_32 (Device_Extension_Count);
       Device_Result :=
         Vk.Create_Device
           (physical_Device => Physical,
@@ -213,6 +235,7 @@ begin
       end if;
 
       Renderer.Physical_Device := Physical;
+      Renderer.Mutable_Format := Mutable;
       --  A CPU device's memory is the process's own, under its ceiling, and
       --  Mesa's lavapipe reports the whole system's use as the process's.
       declare

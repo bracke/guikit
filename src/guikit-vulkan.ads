@@ -822,6 +822,10 @@ private
       --  (VK_EXT_memory_budget), checked before each allocation. Never on a
       --  CPU device, whose memory is the process's own.
       Memory_Budget         : Boolean := False;
+      --  Whether a swapchain may be made in one format and drawn through
+      --  views of another (VK_KHR_swapchain_mutable_format): an sRGB view
+      --  of a UNORM swapchain, where a surface offers no sRGB format.
+      Mutable_Format        : Boolean := False;
       Device                : Vk.Device_T := System.Null_Address;
       Graphics_Queue        : Vk.Queue_T := System.Null_Address;
       Surface               : Vk.Surface_KHR_T := System.Null_Address;
