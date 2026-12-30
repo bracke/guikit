@@ -49,6 +49,7 @@ package body Guikit_Suite.Settings_Panel is
    procedure Test_Disabled_Buttons (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Short_Panel_Draws_No_Rows (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Button_Keys (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Font_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Settings_File (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Dropdown_Field (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -213,6 +214,9 @@ package body Guikit_Suite.Settings_Panel is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Wheel_Scroll_Sticks'Access,
          "the wheel scrolls away from an unchanged focus and stays; scrolling stops at the shown rows' end");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Button_Keys'Access,
+         "a button row's buttons are reached with Left and Right and pressed with Enter or Space");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Disabled_Buttons'Access,
          "a disabled button row draws muted and its buttons do not press");
@@ -1346,6 +1350,81 @@ package body Guikit_Suite.Settings_Panel is
       Assert (not SP.Handle_Key (P, Guikit.Input.Key_Down, Alt), "a key with Alt is not the panel's");
       Assert (not SP.Handle_Key (P, Guikit.Input.Key_A, None), "a letter is not the panel's");
    end Test_Handle_Key;
+
+   procedure Test_Button_Keys (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P      : SP.Panel;
+      Fields : SP.Field_Vectors.Vector;
+      None   : constant Guikit.Input.Modifier_Set := Guikit.Input.No_Modifiers;
+      Ctrl   : constant Guikit.Input.Modifier_Set := [Guikit.Input.Control_Key => True, others => False];
+
+      --  The change a key leaves: the button it pressed, or "" for none.
+      function Pressed (Key : Guikit.Input.Key_Code; Mods : Guikit.Input.Modifier_Set := None) return String is
+         Handled : constant Boolean := SP.Handle_Key (P, Key, Mods);
+         C       : constant SP.Change := SP.Take_Change (P);
+      begin
+         if Handled and then C.Kind = SP.Button_Pressed and then To_String (C.Key) = "act" then
+            return To_String (C.Value);
+         end if;
+         return "";
+      end Pressed;
+
+      use type Guikit.Draw.Accessibility_Role;
+
+      --  The button a screen reader is told has the focus, and whether a
+      --  focus ring is drawn around it.
+      procedure Drawn (Focused_Name : out Unbounded_String; Ringed : out Boolean) is
+         Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+         Text  : Guikit.Draw.Text_Command_Vectors.Vector;
+         Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      begin
+         SP.Build_Frame (P, 0, 0, 500, 300, 500, 300, True, -1, -1, Rects, Text, Nodes);
+         Focused_Name := Null_Unbounded_String;
+         Ringed := False;
+         for N of Nodes loop
+            if N.Role = Guikit.Draw.Role_Button and then N.Focused then
+               Focused_Name := N.Name;
+               --  The ring's top edge: a one-pixel rectangle along the button's top.
+               for R of Rects loop
+                  if R.X = N.X and then R.Y = N.Y and then R.Width = N.Width and then R.Height = 1 then
+                     Ringed := True;
+                  end if;
+               end loop;
+            end if;
+         end loop;
+      end Drawn;
+
+      Name   : Unbounded_String;
+      Ringed : Boolean;
+   begin
+      Fields.Append
+        (SP.Field'(Key => U ("count"), Label => U ("Count"), Kind => SP.Number, Value => U ("1"),
+                   Min => 1, Max => 9, others => <>));
+      Fields.Append
+        (SP.Field'(Key => U ("act"), Label => U (""), Kind => SP.Buttons,
+                   Option_Values => Options ("go", "stop", "skip"),
+                   Option_Labels => Options ("Go", "Stop", "Skip"), others => <>));
+      SP.Set_Fields (P, Fields);
+      Assert (SP.Focused_Button (P) = 0, "a number field has no highlighted button");
+      Assert (Pressed (Guikit.Input.Key_Return) = "", "Enter on a number presses nothing");
+      Assert (SP.Handle_Key (P, Guikit.Input.Key_Down, None) and then SP.Focused_Key (P) = "act",
+              "Down reaches the buttons");
+      Assert (SP.Focused_Button (P) = 1, "the first button is highlighted");
+      Drawn (Name, Ringed);
+      Assert (To_String (Name) = "Go" and then Ringed, "the first is the focused one, ringed");
+      Assert (Pressed (Guikit.Input.Key_Return) = "go", "Enter presses it");
+      Assert (Pressed (Guikit.Input.Key_Right) = "" and then SP.Focused_Button (P) = 2, "Right moves to the next");
+      Drawn (Name, Ringed);
+      Assert (To_String (Name) = "Stop" and then Ringed, "a screen reader hears the second, ringed");
+      Assert (Pressed (Guikit.Input.Key_Space) = "stop", "Space presses it");
+      Assert (Pressed (Guikit.Input.Key_Return, Ctrl) = "", "Ctrl+Enter is not the panel's");
+      Assert (Pressed (Guikit.Input.Key_Left) = "" and then Pressed (Guikit.Input.Key_Left) = ""
+              and then SP.Focused_Button (P) = 3, "Left wraps to the last");
+      Assert (Pressed (Guikit.Input.Key_Right) = "" and then SP.Focused_Button (P) = 1, "Right wraps to the first");
+      Assert (Pressed (Guikit.Input.Key_Right) = "" and then SP.Focused_Button (P) = 2, "on to the second");
+      Assert (SP.Handle_Key (P, Guikit.Input.Key_Up, None) and then SP.Handle_Key (P, Guikit.Input.Key_Down, None)
+              and then SP.Focused_Button (P) = 1, "leaving the row and coming back starts at the first");
+   end Test_Button_Keys;
 
    procedure Test_Font_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

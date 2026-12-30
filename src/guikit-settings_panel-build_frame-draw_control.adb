@@ -246,12 +246,18 @@ begin
                              Hover_X >= BX and then Hover_X < BX + BW
                              and then Hover_Y >= BY and then Hover_Y < BY + BH,
                            Enabled     => F.Enabled);
+                        --  The row's highlighted button, while the row has
+                        --  the focus, ringed as the keyboard's.
+                        if F.Enabled and then Focused and then I = P.Focused and then J = Focused_Button (P) then
+                           Guikit.Widgets.Draw_Focus_Ring (Rectangles, Clip_Width, Clip_Height, BX, BY, BW, BH);
+                        end if;
                         Add_Hit (Hit_Button, I, J, BX, BY, BW, BH);
                         Accessibility.Append
                           (Guikit.Draw.Accessibility_Node'
                              (Role => Guikit.Draw.Role_Button, X => BX, Y => BY, Width => BW, Height => BH,
                               Name => F.Option_Labels.Element (J), Description => F.Label, Enabled => F.Enabled,
-                              Focused => F.Enabled and then Focused and then I = P.Focused and then J = 1,
+                              Focused => F.Enabled and then Focused and then I = P.Focused
+                                and then J = Focused_Button (P),
                               others => <>));
                      end;
                   end loop;

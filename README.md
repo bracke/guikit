@@ -162,6 +162,8 @@ Higher-level components can handle those tasks themselves. For example,
 the check state. Forward clicks to `Click` and publish the resulting nodes
 once per frame. `Guikit.Settings_Panel` also emits nodes for its controls,
 including `Role_Combo_Box` for dropdowns and `Role_Spin_Button` for numbers.
+On a row of buttons, Left and Right move a focus ring between the buttons,
+Enter or Space presses the ringed one, and its node is the focused one.
 
 For custom document views, use `Role_Document` with `Role_Static_Text`
 children in reading order. Give links and images meaningful names using

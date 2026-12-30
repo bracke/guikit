@@ -95,6 +95,16 @@ package body Guikit.Settings_Panel is
       return Null_Unbounded_String;
    end Section_Label;
 
+   --  Focus field Index (0 for none). A Buttons row's highlighted button
+   --  holds only while that row keeps the focus.
+   procedure Set_Focus (P : in out Panel; Index : Natural) is
+   begin
+      if Index /= P.Focused then
+         P.Button_Field := 0;
+      end if;
+      P.Focused := Index;
+   end Set_Focus;
+
    procedure Set_Active_Section (P : in out Panel; Ordinal : Natural) is
       Count : constant Natural := Section_Count (P);
    begin
@@ -105,12 +115,12 @@ package body Guikit.Settings_Panel is
       P.Hits.Clear;
       P.Active    := Natural'Max (1, Natural'Min (Ordinal, Count));
       P.Offset    := 0;
-      P.Focused   := 0;
+      Set_Focus (P, 0);
       P.Capturing := 0;
       Close_List (P);
       for I in P.Fields.First_Index .. P.Fields.Last_Index loop
          if Field_Is_Visible (P, I) and then Field_Section (P, I) = P.Active then
-            P.Focused := I;
+            Set_Focus (P, I);
             exit;
          end if;
       end loop;
@@ -157,24 +167,24 @@ package body Guikit.Settings_Panel is
          Close_List (P);
       end if;
       if P.Focused > Natural (P.Fields.Length) then
-         P.Focused := 0;
+         Set_Focus (P, 0);
       end if;
       --  Keep focus on a still-visible field; otherwise land on the first field of
       --  the active section, so opening the panel focuses a setting rather than the
       --  preamble action buttons. Fall back to the first visible field (the
       --  preamble) only when the active section has none.
       if P.Focused = 0 or else not Field_Is_Visible (P, P.Focused) then
-         P.Focused := 0;
+         Set_Focus (P, 0);
          for I in P.Fields.First_Index .. P.Fields.Last_Index loop
             if Field_Is_Visible (P, I) and then Field_Section (P, I) = P.Active then
-               P.Focused := I;
+               Set_Focus (P, I);
                exit;
             end if;
          end loop;
          if P.Focused = 0 then
             for I in P.Fields.First_Index .. P.Fields.Last_Index loop
                if Field_Is_Visible (P, I) then
-                  P.Focused := I;
+                  Set_Focus (P, I);
                   exit;
                end if;
             end loop;
@@ -184,7 +194,7 @@ package body Guikit.Settings_Panel is
 
    procedure Reset (P : in out Panel) is
    begin
-      P.Focused   := 0;
+      Set_Focus (P, 0);
       P.Capturing := 0;
       P.Active    := 1;
       P.Offset    := 0;
@@ -235,6 +245,28 @@ package body Guikit.Settings_Panel is
       return (if Ok then F.Kind else Section);
    end Focused_Kind;
 
+   function Focused_Button (P : Panel) return Natural is
+      Ok : Boolean;
+      F  : constant Field := Focused_Field (P, Ok);
+   begin
+      if not Ok or else F.Kind /= Buttons then
+         return 0;
+      end if;
+      return (if P.Button_Field = P.Focused and then P.Button <= Natural (F.Option_Values.Length) then P.Button
+              else 1);
+   end Focused_Button;
+
+   --  Press the focused Buttons row's highlighted button.
+   procedure Press_Focused_Button (P : in out Panel) is
+      Ok : Boolean;
+      F  : constant Field := Focused_Field (P, Ok);
+      J  : constant Natural := Focused_Button (P);
+   begin
+      if Ok and then F.Enabled and then J in 1 .. Natural (F.Option_Values.Length) then
+         Emit_Button (P, F.Key, F.Option_Values.Element (J));
+      end if;
+   end Press_Focused_Button;
+
    function Focused_Key (P : Panel) return String is
       Ok : Boolean;
       F  : constant Field := Focused_Field (P, Ok);
@@ -265,6 +297,12 @@ package body Guikit.Settings_Panel is
          return True;
       elsif Alt_Or_Meta then
          return False;
+      elsif Focused_Kind (P) = Buttons and then Key in Guikit.Input.Key_Return | Guikit.Input.Key_Space then
+         if Ctrl or else Shift then
+            return False;
+         end if;
+         Press_Focused_Button (P);
+         return True;
       end if;
       case Key is
          when Guikit.Input.Key_Up | Guikit.Input.Key_Down =>
@@ -312,7 +350,7 @@ package body Guikit.Settings_Panel is
             exit when Field_Is_Visible (P, I);
          end loop;
          exit when I < 1 or else I > N;
-         P.Focused := I;
+         Set_Focus (P, I);
       end loop;
       if P.Focused /= Original then
          P.Caret_Field := 0;  --  the newly focused field's caret starts at its end
@@ -354,6 +392,16 @@ package body Guikit.Settings_Panel is
             end;
          when Number =>
             Step_Number (P, Up => Forward);
+         when Buttons =>
+            declare
+               Count : constant Natural := Natural (F.Option_Values.Length);
+               Now   : constant Natural := Focused_Button (P);
+            begin
+               if Count > 0 then
+                  P.Button_Field := P.Focused;
+                  P.Button := (if Forward then Now mod Count + 1 elsif Now <= 1 then Count else Now - 1);
+               end if;
+            end;
          when others =>
             null;
       end case;
@@ -655,7 +703,7 @@ package body Guikit.Settings_Panel is
                   declare
                      F : Field := P.Fields.Element (H.Field_Index);
                   begin
-                     P.Focused := H.Field_Index;
+                     Set_Focus (P, H.Field_Index);
                      P.Caret_Field := 0;
                      --  Any click disarms a pending capture; a click on a Shortcut
                      --  row re-arms it below (the row-level Hit_Focus is the reliable
@@ -689,6 +737,8 @@ package body Guikit.Settings_Panel is
                            Step_Number (P, Up => True);
                         when Hit_Button =>
                            if F.Enabled and then H.Option in 1 .. Natural (F.Option_Values.Length) then
+                              P.Button_Field := H.Field_Index;
+                              P.Button := H.Option;
                               Emit_Button (P, F.Key, F.Option_Values.Element (H.Option));
                            end if;
                         when Hit_Tab =>

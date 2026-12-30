@@ -146,7 +146,8 @@ package Guikit.Settings_Panel is
    procedure Move_Focus (P : in out Panel; Delta_Rows : Integer);
 
    --  Advance/retreat the focused Toggle, Choice or Dropdown to the next/previous value,
-   --  or step a focused Number. Emits Value_Changed.
+   --  or step a focused Number. Emits Value_Changed. On a focused Buttons row,
+   --  highlight the next/previous button instead, wrapping, and emit nothing.
    --
    --  @param P Panel to update.
    --  @param Forward True for the next value, False for the previous one.
@@ -311,8 +312,10 @@ package Guikit.Settings_Panel is
    --  The keys every settings form takes alike: Up and Down, and Tab and
    --  Shift+Tab, move between fields; Ctrl+Tab and Ctrl+Shift+Tab move
    --  between sections; Left, Right and Space step the focused toggle or
-   --  choice. A Dropdown's list has its keys first (Handle_List_Key). A step
-   --  leaves its change for Take_Change.
+   --  choice. On a Buttons row Left and Right move between its buttons and
+   --  Enter or Space presses the highlighted one, as a dialog's buttons
+   --  answer. A Dropdown's list has its keys first (Handle_List_Key). A step
+   --  or press leaves its change for Take_Change.
    --
    --  @param P Panel the key is for.
    --  @param Key The key pressed.
@@ -328,6 +331,14 @@ package Guikit.Settings_Panel is
    --  @param P Panel to query.
    --  @return The focused field's kind, or Section when none is focused.
    function Focused_Kind (P : Panel) return Field_Kind;
+
+   --  The highlighted button of the focused Buttons row: the first until
+   --  Left or Right moves it, or a click presses another.
+   --
+   --  @param P Panel to query.
+   --  @return The button's 1-based place in the row, or 0 when the focused
+   --  field is no Buttons row.
+   function Focused_Button (P : Panel) return Natural;
 
    --  The key of the focused field ("" when none).
    --
@@ -467,6 +478,12 @@ private
       Capturing     : Natural := 0;   --  1-based Shortcut field armed for capture, 0 = none
       Active        : Natural := 1;   --  1-based active section (tab) ordinal
       Offset        : Natural := 0;   --  scroll offset in rows
+      --  The Buttons row (a 1-based index into Fields) whose highlighted
+      --  button is Button, 0 for none. It holds only while that row has the
+      --  focus, so moving the focus away and back starts at the first.
+      Button_Field  : Natural := 0;
+      --  The highlighted button of row Button_Field, 1-based.
+      Button        : Positive := 1;
       --  The focus Build_Frame last scrolled into view (0 = none yet). The
       --  frame follows the focus only when it differs, so a wheel scroll away
       --  from an unchanged focus sticks; an edit resets it to re-follow.
