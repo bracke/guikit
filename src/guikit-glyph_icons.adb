@@ -26,7 +26,8 @@ package body Guikit.Glyph_Icons is
          when Print        => "toolbar-print",
          when Undo         => "toolbar-undo",
          when Whitespace   => "toolbar-whitespace",
-         when Tree         => "toolbar-tree");
+         when Tree         => "toolbar-tree",
+         when Search_Options => "toolbar-search-options");
 
    function Definition
      (Icon_Id  : String;
@@ -229,6 +230,15 @@ package body Guikit.Glyph_Icons is
            & L ("rect=30,38,5,5,border")
            & L ("rect=48,14,5,36,border")
            & L ("rect=42,18,6,5,border");
+      elsif Icon_Id = "toolbar-search-options" then
+         --  Three sliders, their knobs apart.
+         return Header
+           & L ("rect=10,16,44,5,border")
+           & L ("rect=18,11,7,15,border")
+           & L ("rect=10,30,44,5,border")
+           & L ("rect=38,25,7,15,border")
+           & L ("rect=10,44,44,5,border")
+           & L ("rect=26,39,7,15,border");
       elsif Icon_Id = "toolbar-print" then
          --  A printer: a sheet going in at the top, one coming out below.
          return Header
