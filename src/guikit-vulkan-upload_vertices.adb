@@ -56,6 +56,7 @@ begin
             Packed.V := Interfaces.C.C_float (Source.V);
             Packed.Textured := (if Source.Textured then 1.0 else 0.0);
             Packed.Texture := Interfaces.C.C_float (Texture_Source'Pos (Source.Texture));
+            Packed.A := Packed.A * Interfaces.C.C_float (Source.Alpha);
             if Hide_Icons and then Source.Texture = Texture_Icon_Atlas then
                Packed.X := 0.0;
                Packed.Y := 0.0;

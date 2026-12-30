@@ -107,6 +107,8 @@ package Guikit.Vulkan is
       Color   : Guikit.Draw.Render_Color := Guikit.Draw.Canvas_Color;
       Textured : Boolean := False;
       Texture : Texture_Source := Texture_None;
+      --  The opacity its colour's is multiplied by.
+      Alpha   : Float := 1.0;
    end record;
 
    --  Triangle vertices in submission order.

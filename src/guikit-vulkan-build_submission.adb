@@ -54,10 +54,12 @@ is
       V1       : Float;
       Color    : Guikit.Draw.Render_Color;
       Textured : Boolean;
-      Texture  : Texture_Source := Texture_None)
+      Texture  : Texture_Source := Texture_None;
+      Look     : Guikit.Draw.Command_Look := (others => <>))
    is
-      Left   : constant Float := Clip_X (X);
-      Right  : constant Float := Clip_X (X + Width);
+      --  The slant moves each edge by its height above the pivot.
+      Top_Shift    : constant Float := Look.Skew * (Look.Pivot_Y - Y);
+      Bottom_Shift : constant Float := Look.Skew * (Look.Pivot_Y - (Y + Height));
       Top    : constant Float := Clip_Y (Y);
       Bottom : constant Float := Clip_Y (Y + Height);
 
@@ -75,8 +77,13 @@ is
                V        => VV,
                Color    => Color,
                Textured => Textured,
-               Texture  => Texture));
+               Texture  => Texture,
+               Alpha    => Look.Alpha));
       end Append;
+      Top_Left     : constant Float := Clip_X (X + Top_Shift);
+      Top_Right    : constant Float := Clip_X (X + Width + Top_Shift);
+      Bottom_Left  : constant Float := Clip_X (X + Bottom_Shift);
+      Bottom_Right : constant Float := Clip_X (X + Width + Bottom_Shift);
    begin
       if Width <= 0.0 or else Height <= 0.0 then
          return;
@@ -84,12 +91,12 @@ is
          return;
       end if;
 
-      Append (Left, Top, U0, V0);
-      Append (Right, Top, U1, V0);
-      Append (Right, Bottom, U1, V1);
-      Append (Left, Top, U0, V0);
-      Append (Right, Bottom, U1, V1);
-      Append (Left, Bottom, U0, V1);
+      Append (Top_Left, Top, U0, V0);
+      Append (Top_Right, Top, U1, V0);
+      Append (Bottom_Right, Bottom, U1, V1);
+      Append (Top_Left, Top, U0, V0);
+      Append (Bottom_Right, Bottom, U1, V1);
+      Append (Bottom_Left, Bottom, U0, V1);
    end Append_Quad;
 
    procedure Append_Triangle
@@ -114,7 +121,8 @@ is
             V        => 0.0,
             Color    => Color,
             Textured => False,
-            Texture  => Texture_None));
+            Texture  => Texture_None,
+            Alpha    => 1.0));
       Result.Vertices.Append
         (Vertex'
            (X        => Clip_X (X2),
@@ -123,7 +131,8 @@ is
             V        => 0.0,
             Color    => Color,
             Textured => False,
-            Texture  => Texture_None));
+            Texture  => Texture_None,
+            Alpha    => 1.0));
       Result.Vertices.Append
         (Vertex'
            (X        => Clip_X (X3),
@@ -132,7 +141,8 @@ is
             V        => 0.0,
             Color    => Color,
             Textured => False,
-            Texture  => Texture_None));
+            Texture  => Texture_None,
+            Alpha    => 1.0));
    end Append_Triangle;
 
    --  The visible image tiles precede ordinary icons. Texture placement
@@ -233,11 +243,29 @@ is
 
    --  Each rectangle of List as an untextured quad; Counter grows by the
    --  vertices they add.
+   --  The look of command Index from Looks (in increasing Index), from
+   --  place Next on, which it moves past what it has passed.
+   function Look_At
+     (Looks : Guikit.Draw.Command_Look_Vectors.Vector; Index : Positive; Next : in out Positive)
+      return Guikit.Draw.Command_Look is
+   begin
+      while Next <= Looks.Last_Index and then Looks (Next).Index < Index loop
+         Next := Next + 1;
+      end loop;
+      if Next <= Looks.Last_Index and then Looks (Next).Index = Index then
+         return Looks (Next);
+      end if;
+      return (Index => Index, others => <>);
+   end Look_At;
+
    procedure Emit_Rectangles
      (List    : Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Counter : in out Natural;
       From    : Positive := 1;
-      To      : Natural := Natural'Last) is
+      To      : Natural := Natural'Last;
+      Looks   : Guikit.Draw.Command_Look_Vectors.Vector := Guikit.Draw.Command_Look_Vectors.Empty_Vector)
+   is
+      Next : Positive := 1;
    begin
       for Index in From .. Natural'Min (To, List.Last_Index) loop
          declare
@@ -255,7 +283,8 @@ is
                V1       => 0.0,
                Color    => Rectangle.Color,
                Textured => False,
-               Texture  => Texture_None);
+               Texture  => Texture_None,
+               Look     => Look_At (Looks, Index, Next));
             Counter := Counter + Natural (Result.Vertices.Length) - Before;
          end;
       end loop;
@@ -441,7 +470,10 @@ is
      (List    : Guikit.Draw.Glyph_Command_Vectors.Vector;
       Counter : in out Natural;
       From    : Positive := 1;
-      To      : Natural := Natural'Last) is
+      To      : Natural := Natural'Last;
+      Looks   : Guikit.Draw.Command_Look_Vectors.Vector := Guikit.Draw.Command_Look_Vectors.Empty_Vector)
+   is
+      Next : Positive := 1;
    begin
       for Index in From .. Natural'Min (To, List.Last_Index) loop
          declare
@@ -459,7 +491,8 @@ is
                V1       => Glyph_V (Glyph.Atlas_Y + Glyph.Atlas_H, Glyph.Atlas_W, Glyph.V1),
                Color    => Glyph.Color,
                Textured => True,
-               Texture  => Texture_Text_Atlas);
+               Texture  => Texture_Text_Atlas,
+               Look     => Look_At (Looks, Index, Next));
             Counter := Counter + Natural (Result.Vertices.Length) - Before;
          end;
       end loop;
@@ -475,7 +508,7 @@ begin
    end if;
 
    --  The main layer, back to front: rectangles, triangles, icons, glyphs.
-   Emit_Rectangles (Rectangles, Result.Rectangle_Vertex_Count);
+   Emit_Rectangles (Rectangles, Result.Rectangle_Vertex_Count, Looks => Text.Rectangle_Looks);
    Emit_Triangles;
    Emit_Dynamic;
    if Result.Images in Invalid_Image | Image_Budget_Exceeded then
@@ -491,7 +524,7 @@ begin
    --  Glyphs only when the text was built: a failed build's glyphs index
    --  no atlas. The rest of each layer is drawn either way.
    if Text.Status = Guikit.Draw.Text_Render_Success then
-      Emit_Glyphs (Text.Glyphs, Result.Glyph_Vertex_Count);
+      Emit_Glyphs (Text.Glyphs, Result.Glyph_Vertex_Count, Looks => Text.Glyph_Looks);
    end if;
 
    --  The overlay layer on top of it, in the same order, a stacking level
@@ -503,12 +536,14 @@ begin
       procedure Level (Ends : Guikit.Draw.Overlay_Level) is
       begin
          Layer := Layer + 1;
-         Emit_Rectangles (Overlay_Rectangles, Result.Overlay_Vertex_Count, Done.Rectangles + 1, Ends.Rectangles);
+         Emit_Rectangles (Overlay_Rectangles, Result.Overlay_Vertex_Count, Done.Rectangles + 1, Ends.Rectangles,
+                          Text.Overlay_Rectangle_Looks);
          if Result.Icon_Atlas_Dirty then
             Emit_Overlay_Icons (Done.Icons + 1, Ends.Icons, Layer);
          end if;
          if Text.Status = Guikit.Draw.Text_Render_Success then
-            Emit_Glyphs (Text.Overlay_Glyphs, Result.Overlay_Vertex_Count, Done.Glyphs + 1, Ends.Glyphs);
+            Emit_Glyphs (Text.Overlay_Glyphs, Result.Overlay_Vertex_Count, Done.Glyphs + 1, Ends.Glyphs,
+                         Text.Overlay_Glyph_Looks);
          end if;
          Done := (Natural'Max (Done.Rectangles, Ends.Rectangles), Natural'Max (Done.Icons, Ends.Icons),
                   Natural'Max (Done.Glyphs, Ends.Glyphs));

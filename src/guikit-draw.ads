@@ -851,11 +851,31 @@ package Guikit.Draw is
    --  Boundaries separating successive overlay layers.
    package Overlay_Level_Vectors is new Ada.Containers.Vectors (Positive, Overlay_Level);
 
+   --  How one glyph or rectangle of a list is drawn other than plainly.
+   --
+   --  @field Index Its place in its list.
+   --  @field Skew A slant: each point moves right by Skew times its height
+   --  above Pivot_Y (a glyph's baseline), so 0.2 is a usual oblique.
+   --  @field Pivot_Y The height, in framebuffer pixels, that stays put.
+   --  @field Alpha Its opacity, which its colour's is multiplied by.
+   type Command_Look is record
+      Index   : Positive := 1;
+      Skew    : Float := 0.0;
+      Pivot_Y : Float := 0.0;
+      Alpha   : Float range 0.0 .. 1.0 := 1.0;
+   end record;
+   --  Looks in increasing Index; a command not listed is drawn plainly.
+   package Command_Look_Vectors is new Ada.Containers.Vectors (Positive, Command_Look);
+
    --  Positioned text and the atlas data needed to render it.
    --
    --  @field Status Outcome of text generation.
    --  @field Glyphs Positioned body text.
    --  @field Overlay_Glyphs Positioned overlay text.
+   --  @field Glyph_Looks How some glyphs are slanted or faded, by index.
+   --  @field Overlay_Glyph_Looks How some overlay glyphs are slanted or faded.
+   --  @field Rectangle_Looks How some rectangles drawn with this text are faded.
+   --  @field Overlay_Rectangle_Looks How some overlay rectangles are faded.
    --  @field Missing_Glyph_Count Characters without an available glyph.
    --  @field Atlas_Width Text texture width in pixels.
    --  @field Atlas_Height Text texture height in pixels.
@@ -871,6 +891,11 @@ package Guikit.Draw is
       --  rectangle covers a lower level's text. What comes after the last
       --  level's ends is one more level. Empty: the overlay is one level.
       Overlay_Levels : Overlay_Level_Vectors.Vector;
+      --  How some of the glyphs and overlay glyphs, and of the rectangles
+      --  and overlay rectangles drawn with this text, are slanted or
+      --  faded: by their index in those lists, in increasing order.
+      Glyph_Looks, Overlay_Glyph_Looks : Command_Look_Vectors.Vector;
+      Rectangle_Looks, Overlay_Rectangle_Looks : Command_Look_Vectors.Vector;
       --  Codepoints the font draws as pictures rather than outlines: emoji. They
       --  cannot be glyph quads, because those read the alpha atlas, where a
       --  coverage value has no colour to carry. They leave as icons instead and

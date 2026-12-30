@@ -47,6 +47,7 @@ package body Guikit_Suite.Frame_Analysis is
    procedure Test_Icon_Definitions_Come_From_The_Host (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Overlay_Drawn_Without_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Overlay_Levels (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_Looks (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  Write one RGBA pixel into Buffer at column X, row Y.
    procedure Set_Pixel
@@ -171,6 +172,8 @@ package body Guikit_Suite.Frame_Analysis is
         (T, Test_Icon_Definitions_Come_From_The_Host'Access,
          "guikit has no icons of its own: definitions come from the host's source");
       AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Command_Looks'Access, "a look slants a glyph about its pivot and fades a rectangle, by index");
+      AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Overlay_Drawn_Without_Text'Access,
          "an overlay panel is drawn even when the frame's text could not be built");
       AUnit.Test_Cases.Registration.Register_Routine
@@ -200,6 +203,49 @@ package body Guikit_Suite.Frame_Analysis is
    --  there is no icon at all (no application's icons are built in), and a
    --  registered source answers for exactly its own. The format header is
    --  the neutral format name, alone or after a producer's prefix.
+   --  A look slants a glyph: its top edge right and its bottom left of
+   --  the pivot, by the skew times their heights above it; and fades a
+   --  rectangle. Commands not listed are drawn plainly.
+   procedure Test_Command_Looks (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Boxes   : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      None    : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      No_Tri  : Guikit.Draw.Triangle_Command_Vectors.Vector;
+      No_Icon : Guikit.Draw.Icon_Command_Vectors.Vector;
+      Text    : Guikit.Draw.Text_Render_Result :=
+        (Status => Guikit.Draw.Text_Render_Success, Atlas_Width => 64, Atlas_Height => 64, others => <>);
+      Layout  : Guikit.Draw.Layout_Metrics;
+      --  A clip-space X back in pixels.
+      function Pixel (Clip : Float) return Float is ((Clip + 1.0) / 2.0 * 100.0);
+   begin
+      Layout.Width := 100;
+      Layout.Height := 100;
+      Boxes.Append (Guikit.Draw.Rectangle_Command'(X => 0, Y => 0, Width => 10, Height => 10, others => <>));
+      Boxes.Append (Guikit.Draw.Rectangle_Command'(X => 20, Y => 0, Width => 10, Height => 10, others => <>));
+      Text.Glyphs.Append (Guikit.Draw.Glyph_Command'(X => 40.0, Y => 40.0, Width => 10.0, Height => 20.0,
+                                                     others => <>));
+      Text.Glyphs.Append (Guikit.Draw.Glyph_Command'(X => 60.0, Y => 40.0, Width => 10.0, Height => 20.0,
+                                                     others => <>));
+      Text.Rectangle_Looks.Append (Guikit.Draw.Command_Look'(Index => 2, Alpha => 0.5, others => <>));
+      Text.Glyph_Looks.Append (Guikit.Draw.Command_Look'(Index => 1, Skew => 0.25, Pivot_Y => 50.0, Alpha => 1.0));
+      declare
+         Batch : constant Guikit.Vulkan.Submission_Batch :=
+           Guikit.Vulkan.Build_Submission
+             (Rectangles => Boxes, Triangles => No_Tri, Icons => No_Icon, Overlay_Rectangles => None,
+              Layout => Layout, Theme => Guikit.Draw.Theme_Dark, Text => Text);
+         function At_Vertex (I : Positive) return Guikit.Vulkan.Vertex is (Batch.Vertices (I));
+      begin
+         Assert (Natural (Batch.Vertices.Length) = 24, "four quads:" & Batch.Vertices.Length'Image);
+         Assert (At_Vertex (1).Alpha = 1.0 and then At_Vertex (7).Alpha = 0.5, "the second box faded");
+         --  The first glyph: top (10 above the pivot) 2.5 right, bottom
+         --  (10 below) 2.5 left.
+         Assert (abs (Pixel (At_Vertex (13).X) - 42.5) < 0.01 and then abs (Pixel (At_Vertex (18).X) - 37.5) < 0.01,
+                 "the glyph slanted:" & Pixel (At_Vertex (13).X)'Image & Pixel (At_Vertex (18).X)'Image);
+         Assert (abs (Pixel (At_Vertex (19).X) - 60.0) < 0.01 and then abs (Pixel (At_Vertex (24).X) - 60.0) < 0.01,
+                 "the other upright");
+      end;
+   end Test_Command_Looks;
+
    procedure Test_Overlay_Drawn_Without_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       None    : Guikit.Draw.Rectangle_Command_Vectors.Vector;
