@@ -17,7 +17,8 @@ package Guikit.Menu_Tree is
    --  One visible tree row. X/Y/Width/Height is the row rectangle the caller
    --  computed (and hit-tests against); Triangle_X/Triangle_Width locate the
    --  expand affordance; the label is drawn one Line_Height to the right of the
-   --  triangle, vertically centred, and fitted to the remaining width.
+   --  triangle, vertically centred, and fitted to the remaining width. Icon_Room
+   --  is kept free before the label, for an icon the caller draws there.
    --
    --  @field Label Caption shown to the user.
    --  @field X Left edge in pixels.
@@ -26,6 +27,7 @@ package Guikit.Menu_Tree is
    --  @field Height Height in pixels.
    --  @field Triangle_X Left edge of the disclosure triangle in pixels.
    --  @field Triangle_Width Width of the disclosure triangle in pixels.
+   --  @field Icon_Room Width kept free before the label for the caller's icon
    --  @field Has_Children Whether this entry can disclose a submenu.
    --  @field Expanded Whether the child entries are visible.
    --  @field Selected Whether this entry is selected.
@@ -39,6 +41,7 @@ package Guikit.Menu_Tree is
       Height         : Natural := 0;
       Triangle_X     : Natural := 0;
       Triangle_Width : Natural := 0;
+      Icon_Room      : Natural := 0;
       Has_Children   : Boolean := False;
       Expanded       : Boolean := False;
       Selected       : Boolean := False;

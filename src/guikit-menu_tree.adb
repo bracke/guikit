@@ -93,7 +93,9 @@ package body Guikit.Menu_Tree is
 
       for Row of Rows loop
          declare
-            Label_X : constant Natural := Guikit.Layout.Saturating_Add (Row.Triangle_X, Line_Height);
+            Label_X : constant Natural :=
+              Guikit.Layout.Saturating_Add
+                (Guikit.Layout.Saturating_Add (Row.Triangle_X, Line_Height), Row.Icon_Room);
             Right   : constant Natural := Guikit.Layout.Saturating_Add (Label_X, Padding);
             Row_End : constant Natural := Guikit.Layout.Saturating_Add (Row.X, Row.Width);
             Label_W : constant Natural := (if Row_End > Right then Row_End - Right else 0);
