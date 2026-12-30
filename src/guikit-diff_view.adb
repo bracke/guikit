@@ -290,11 +290,15 @@ package body Guikit.Diff_View is
       end loop;
    end Common_Ends;
 
-   function Find
+   --  What Search finds in each side's shown text, in the order of the rows.
+   function Found_In
      (Rows       : Row_Vectors.Vector;
       Left_Line  : not null access function (Index : Positive) return String;
       Right_Line : not null access function (Index : Positive) return String;
-      Query      : String)
+      Search     : not null access function
+                     (Line_Count : Natural;
+                      Line       : not null access function (Index : Positive) return String)
+                      return Guikit.Text_Preview.Match_Vectors.Vector)
       return Match_Vectors.Vector
    is
       Count : constant Natural := Natural (Rows.Length);
@@ -305,9 +309,9 @@ package body Guikit.Diff_View is
         (if Rows (Index).Right > 0 then Shown_Text (Right_Line (Rows (Index).Right)) else "");
 
       Left     : constant Guikit.Text_Preview.Match_Vectors.Vector :=
-        Guikit.Text_Preview.Find (Count, Left_Row'Access, Query);
+        Search (Count, Left_Row'Access);
       Right    : constant Guikit.Text_Preview.Match_Vectors.Vector :=
-        Guikit.Text_Preview.Find (Count, Right_Row'Access, Query);
+        Search (Count, Right_Row'Access);
       Next     : Positive := 1;
       Result   : Match_Vectors.Vector;
 
@@ -336,6 +340,39 @@ package body Guikit.Diff_View is
          Add (Right (Index), Right_Row (Right (Index).Line), On_Right => True);
       end loop;
       return Result;
+   end Found_In;
+
+   function Find
+     (Rows       : Row_Vectors.Vector;
+      Left_Line  : not null access function (Index : Positive) return String;
+      Right_Line : not null access function (Index : Positive) return String;
+      Query      : String)
+      return Match_Vectors.Vector
+   is
+      function Search
+        (Line_Count : Natural;
+         Line       : not null access function (Index : Positive) return String)
+         return Guikit.Text_Preview.Match_Vectors.Vector is
+        (Guikit.Text_Preview.Find (Line_Count, Line, Query));
+   begin
+      return Found_In (Rows, Left_Line, Right_Line, Search'Access);
+   end Find;
+
+   function Find
+     (Rows       : Row_Vectors.Vector;
+      Left_Line  : not null access function (Index : Positive) return String;
+      Right_Line : not null access function (Index : Positive) return String;
+      Next       : not null access procedure
+                     (Content : String; From : Positive; First : out Positive; Last : out Natural))
+      return Match_Vectors.Vector
+   is
+      function Search
+        (Line_Count : Natural;
+         Line       : not null access function (Index : Positive) return String)
+         return Guikit.Text_Preview.Match_Vectors.Vector is
+        (Guikit.Text_Preview.Find (Line_Count, Line, Next));
+   begin
+      return Found_In (Rows, Left_Line, Right_Line, Search'Access);
    end Find;
 
    function Column_Scroll_To_Show

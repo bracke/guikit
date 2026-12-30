@@ -109,6 +109,27 @@ package Guikit.Text_Preview is
       Query      : String)
       return Match_Vectors.Vector;
 
+   --  Every place the caller's own search finds in the lines (an expression's
+   --  matches, say), top to bottom; none overlaps another.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Next Finds the next place in a line, Content: its bytes First ..
+   --    Last, counted from 1, none before byte From. Last before First is no
+   --    further one.
+   --  @param Index Which line.
+   --  @param Content The line's text.
+   --  @param From The byte to search from.
+   --  @param First The first byte found.
+   --  @param Last The last byte found.
+   --  @return The matches.
+   function Find
+     (Line_Count : Natural;
+      Line       : not null access function (Index : Positive) return String;
+      Next       : not null access procedure
+                     (Content : String; From : Positive; First : out Positive; Last : out Natural))
+      return Match_Vectors.Vector;
+
    --  The row a match begins on.
    --
    --  @param Rows The rows the lines wrapped to (Wrap).

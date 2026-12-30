@@ -791,6 +791,35 @@ package body Guikit_Suite.Input is
                     and then Command.X = Layout.Left_X + Layout.Gutter_Width + Cell / 2 + 4 * Cell),
                  "past the tab's cells");
       end;
+
+      --  The caller's own search, here for digits, finds both sides' in the
+      --  order of the rows.
+      declare
+         function Left_Text (Index : Positive) return String is (if Index = 1 then "a12b3" else "none");
+         function Right_Text (Index : Positive) return String is (if Index = 1 then "7" else "x");
+
+         procedure Digits_From (Content : String; From : Positive; First : out Positive; Last : out Natural) is
+            Text : constant String (1 .. Content'Length) := Content;
+         begin
+            First := From;
+            while First <= Text'Last and then Text (First) not in '0' .. '9' loop
+               First := First + 1;
+            end loop;
+            Last := First - 1;
+            while Last < Text'Last and then Text (Last + 1) in '0' .. '9' loop
+               Last := Last + 1;
+            end loop;
+         end Digits_From;
+
+         Found : DV.Match_Vectors.Vector;
+      begin
+         Changes.Clear;
+         Found := DV.Find (DV.Rows_Of (2, 2, Changes), Left_Text'Access, Right_Text'Access, Digits_From'Access);
+         Assert (Natural (Found.Length) = 3, "every match is found once:" & Found.Length'Image);
+         Assert (not Found (1).On_Right and then Found (1).First = 1 and then not Found (2).On_Right
+                 and then Found (2).First = 4 and then Found (3).On_Right and then Found (3).First = 0,
+                 "left before right, along the row");
+      end;
    end Test_Diff_View;
 
    procedure Test_Text_Preview (T : in out AUnit.Test_Cases.Test_Case'Class) is

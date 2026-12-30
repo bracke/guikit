@@ -151,6 +151,34 @@ package body Guikit.Text_Preview is
       return Result;
    end Find;
 
+   function Find
+     (Line_Count : Natural;
+      Line       : not null access function (Index : Positive) return String;
+      Next       : not null access procedure
+                     (Content : String; From : Positive; First : out Positive; Last : out Natural))
+      return Match_Vectors.Vector
+   is
+      Result : Match_Vectors.Vector;
+
+      procedure Search_Line (Number : Positive; Content : String) is
+         From  : Positive := 1;
+         First : Positive;
+         Last  : Natural;
+      begin
+         while From <= Content'Length loop
+            Next (Content, From, First, Last);
+            exit when Last < First or else First < From or else Last > Content'Length;
+            Result.Append (Match'(Number, First, Last));
+            From := Last + 1;
+         end loop;
+      end Search_Line;
+   begin
+      for Number in 1 .. Line_Count loop
+         Search_Line (Number, Line (Number));
+      end loop;
+      return Result;
+   end Find;
+
    function Row_Of (Rows : Row_Vectors.Vector; Found : Match) return Natural is
       Result : Natural := 0;
    begin

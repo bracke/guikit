@@ -282,6 +282,29 @@ package Guikit.Diff_View is
       Query      : String)
       return Match_Vectors.Vector;
 
+   --  Every place the caller's own search finds in either side's text as it
+   --  is shown, in the same order.
+   --
+   --  @param Rows The aligned rows.
+   --  @param Left_Line The left text's line, 1-based, with or without its
+   --    line end.
+   --  @param Right_Line The right text's line, likewise.
+   --  @param Next Finds the next place in a line, as for
+   --    Guikit.Text_Preview.Find.
+   --  @param Index Which line.
+   --  @param Content The line's text.
+   --  @param From The byte to search from.
+   --  @param First The first byte found.
+   --  @param Last The last byte found.
+   --  @return Where it is.
+   function Find
+     (Rows       : Row_Vectors.Vector;
+      Left_Line  : not null access function (Index : Positive) return String;
+      Right_Line : not null access function (Index : Positive) return String;
+      Next       : not null access procedure
+                     (Content : String; From : Positive; First : out Positive; Last : out Natural))
+      return Match_Vectors.Vector;
+
    --  The cells to cut off each side's left so that a match is seen: as many
    --  as now while it is.
    --
