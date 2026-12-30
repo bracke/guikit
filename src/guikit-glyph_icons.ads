@@ -41,6 +41,8 @@ package Guikit.Glyph_Icons is
    --  @enum Whitespace Toggle visible whitespace.
    --  @enum Tree Show or hide the tree of folders.
    --  @enum Search_Options Show or hide what a search is narrowed by.
+   --  @enum Keep Put away for later, as a search under a name.
+   --  @enum Reset Put every choice back to what it was at first.
    type Glyph_Kind is
      (Menu,
       Home,
@@ -67,7 +69,9 @@ package Guikit.Glyph_Icons is
       Undo,
       Whitespace,
       Tree,
-      Search_Options);
+      Search_Options,
+      Keep,
+      Reset);
 
    --  The identifier of a glyph, as a definition names it ("toolbar-back").
    --

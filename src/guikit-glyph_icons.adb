@@ -27,7 +27,9 @@ package body Guikit.Glyph_Icons is
          when Undo         => "toolbar-undo",
          when Whitespace   => "toolbar-whitespace",
          when Tree         => "toolbar-tree",
-         when Search_Options => "toolbar-search-options");
+         when Search_Options => "toolbar-search-options",
+         when Keep         => "toolbar-keep",
+         when Reset        => "toolbar-reset");
 
    function Definition
      (Icon_Id  : String;
@@ -273,6 +275,48 @@ package body Guikit.Glyph_Icons is
            & L ("rect=26,29,12,6,border")
            & L ("tri=18,32,28,22,28,42,border")
            & L ("tri=46,32,36,22,36,42,border");
+      elsif Icon_Id = "toolbar-keep" then
+         --  An arrow going down into an open box.
+         return Header
+           & L ("rect=29,8,6,22,border")
+           & L ("tri=18,26,46,26,32,43,border")
+           & L ("rect=10,37,5,18,border")
+           & L ("rect=49,37,5,18,border")
+           & L ("rect=10,50,44,5,border");
+      elsif Icon_Id = "toolbar-reset" then
+         --  A ring open at the left, an arrowhead turning it back. (The
+         --  rectangle a definition needs lies in the ring's foot.)
+         return Header
+           & L ("rect=31,50,6,4,border")
+           & L ("tri=23,17,30,14,31,19,border")
+           & L ("tri=23,17,31,19,26,21,border")
+           & L ("tri=30,14,38,14,37,19,border")
+           & L ("tri=30,14,37,19,31,19,border")
+           & L ("tri=38,14,45,16,42,21,border")
+           & L ("tri=38,14,42,21,37,19,border")
+           & L ("tri=45,16,50,21,46,25,border")
+           & L ("tri=45,16,46,25,42,21,border")
+           & L ("tri=50,21,54,28,49,29,border")
+           & L ("tri=50,21,49,29,46,25,border")
+           & L ("tri=54,28,55,35,49,35,border")
+           & L ("tri=54,28,49,35,49,29,border")
+           & L ("tri=55,35,53,43,48,41,border")
+           & L ("tri=55,35,48,41,49,35,border")
+           & L ("tri=53,43,48,49,45,45,border")
+           & L ("tri=53,43,45,45,48,41,border")
+           & L ("tri=48,49,42,53,40,48,border")
+           & L ("tri=48,49,40,48,45,45,border")
+           & L ("tri=42,53,35,55,35,49,border")
+           & L ("tri=42,53,35,49,40,48,border")
+           & L ("tri=35,55,27,53,29,49,border")
+           & L ("tri=35,55,29,49,35,49,border")
+           & L ("tri=27,53,21,50,24,46,border")
+           & L ("tri=27,53,24,46,29,49,border")
+           & L ("tri=21,50,16,44,21,41,border")
+           & L ("tri=21,50,21,41,24,46,border")
+           & L ("tri=16,44,14,37,19,36,border")
+           & L ("tri=16,44,19,36,21,41,border")
+           & L ("tri=10,28,19,9,30,28,border");
       else
          return "";
       end if;
