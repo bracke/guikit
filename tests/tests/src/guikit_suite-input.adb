@@ -876,6 +876,12 @@ package body Guikit_Suite.Input is
       TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "notes.txt",
                Scroll => 9999, Line_Height => LH, Numbers => 3 * Cell);
       Assert (Drawn ("30", Guikit.Draw.Syntax_Comment_Color, 100 - 3 * Cell), "numbers end alike");
+      Text.Clear;
+      TP.Draw (Rects, Text, 2000, 2000, 100, 50, Width, 5 * LH, 30, Preview_Line'Access, "notes.txt",
+               Line_Height => LH, Numbers => 5 * Cell, First_Number => 2_801);
+      Assert (Drawn ("2801", Guikit.Draw.Syntax_Comment_Color, 100 - 5 * Cell)
+              and then Drawn ("2803", Guikit.Draw.Syntax_Comment_Color, 100 - 5 * Cell),
+              "a part of a longer text has the numbers it has there");
       Rects.Clear;
 
       --  A search: any case, letters outside ASCII included, by the line's

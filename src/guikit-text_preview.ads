@@ -242,6 +242,8 @@ package Guikit.Text_Preview is
    --  @param Selected What is selected, marked behind the matches.
    --  @param Numbers The room left of X for the lines' numbers
    --    (Numbers_Width), each beside its line's first row; 0 for none.
+   --  @param First_Number The first line's number: more than 1 where the
+   --    lines are a part of a longer text.
    procedure Draw
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -261,6 +263,7 @@ package Guikit.Text_Preview is
       Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
       Current     : Natural := 0;
       Selected    : Selection := No_Selection;
-      Numbers     : Natural := 0);
+      Numbers     : Natural := 0;
+      First_Number : Positive := 1);
 
 end Guikit.Text_Preview;

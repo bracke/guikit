@@ -323,7 +323,8 @@ package body Guikit.Text_Preview is
       Matches     : Match_Vectors.Vector := Match_Vectors.Empty_Vector;
       Current     : Natural := 0;
       Selected    : Selection := No_Selection;
-      Numbers     : Natural := 0)
+      Numbers     : Natural := 0;
+      First_Number : Positive := 1)
    is
       package CH renames Guikit.Code_Highlight;
       use type CH.Language;
@@ -418,7 +419,7 @@ package body Guikit.Text_Preview is
 
       --  A line's number beside its first row, ending a cell short of it.
       procedure Draw_Number (Item : Row; Row_Y : Natural) is
-         Image    : constant String := Number_Image (Item.Line);
+         Image    : constant String := Number_Image (First_Number - 1 + Item.Line);
          Number_W : constant Natural := Image'Length * Cell_W;
       begin
          if Item.First = 1 and then Number_W + Cell_W <= Natural'Min (Numbers, X) then
