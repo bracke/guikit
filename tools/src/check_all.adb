@@ -1334,6 +1334,9 @@ procedure Check_All is
          [To_Unbounded_String ("Guikit.Fonts"),
           To_Unbounded_String ("Guikit.Settings_Panel")]);
       Require_Layer ("guikit-display_scale", No_Deps);
+      Require_Layer ("guikit-tab_strips", No_Deps);
+      Require_Layer ("guikit-browser_controls", [To_Unbounded_String ("Guikit.Draw"),
+                                               To_Unbounded_String ("Guikit.Utf8")]);
       Require_Layer ("guikit-error_log", No_Deps);
       --  The start-up report reads the renderer's state and writes it to the
       --  error log.

@@ -3,6 +3,9 @@ with AUnit.Assertions;
 with AUnit.Test_Cases;
 
 with Guikit.Layout;
+with Guikit.Browser_Controls;
+with Guikit.Tab_Strips;
+with Guikit.Draw;
 with Guikit.Text_Fields;
 
 --  Geometry tests for Guikit.Layout. Every calculator is exercised with known
@@ -17,6 +20,26 @@ package body Guikit_Suite.Layout is
 
    overriding function Name (T : Layout_Test_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Layout_Test_Case);
+
+   procedure Test_Browser (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Guikit.Browser_Controls;
+      use Guikit.Tab_Strips;
+      W : Sizes := [50, 180, 260];
+      V : Guikit.Draw.Triangle_Command_Vectors.Vector;
+      S : constant String := "a" & Character'Val (195) & Character'Val (169) & "z";
+   begin
+      Fit (250, W);
+      Assert (W = [50, 100, 100] and then Visible_Count (10, 4) = 1, "limited tab strip");
+      Fit (0, W);
+      Assert (W = [0, 0, 0], "no space");
+      Assert (Step (S, 1, True) = 3 and then Step (S, 3, False) = 1, "UTF-8 boundaries");
+      Assert (Viewport (S, 3, 2) = S (2 .. 3) & "|", "caret window");
+      Assert (Filter_Width (360, False) = 0 and then Filter_Width (360, True) > 0, "compact filter");
+      Assert (Fraction (-1, 0, 100) = 0.0 and then Fraction (99, 0, 100) = 1.0, "slider endpoints");
+      Star (V, 10.0, 10.0, True);
+      Assert (not V.Is_Empty, "star geometry");
+   end Test_Browser;
 
    procedure Test_Within (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Saturating (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -42,6 +65,8 @@ package body Guikit_Suite.Layout is
 
    overriding procedure Register_Tests (T : in out Layout_Test_Case) is
    begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Browser'Access, "Browser controls and tab geometry");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Within'Access, "Within and Within_Rect test point containment");
       AUnit.Test_Cases.Registration.Register_Routine

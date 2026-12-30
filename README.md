@@ -320,3 +320,11 @@ atlas and dynamic image. Reusing resident textures leaves it unchanged.
 ## License
 
 MIT OR Apache-2.0 WITH LLVM-exception.
+
+## Browser widgets
+
+Use `Guikit.Tab_Strips.Visible_Count` to reserve navigation space and `Fit` to cap each
+preferred tab width without enlarging short labels. `Guikit.Browser_Controls` provides
+`Star`, `Filter_Width`, `Step`, `Viewport` and `Fraction`. The caller owns focus, labels,
+tab identity, drag policy and accessibility. For example, `Step (Value, Caret, True)`
+advances a UTF-8 byte offset by one scalar.
