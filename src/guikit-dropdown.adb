@@ -151,6 +151,22 @@ package body Guikit.Dropdown is
       end if;
    end Scroll;
 
+   procedure Press_Scrollbar (List : in out List_State; X, Y : Integer; Taken : out Boolean) is
+   begin
+      Taken := False;
+      if List.Opened then
+         Guikit.Scroll_Bars.Press (List.Bar, X, Y, List.First, Taken);
+         List.Reveal := List.Reveal and then not Taken;
+      end if;
+   end Press_Scrollbar;
+
+   procedure Drag_Scrollbar (List : in out List_State; Y : Integer) is
+   begin
+      if List.Opened then
+         Guikit.Scroll_Bars.Drag (List.Bar, Y, List.First);
+      end if;
+   end Drag_Scrollbar;
+
    function Click (List : in out List_State; X : Integer; Y : Integer) return Outcome is
    begin
       if not List.Opened then
@@ -161,11 +177,11 @@ package body Guikit.Dropdown is
          Close (List);
          return Dismissed;
       elsif X >= List.X + List.W - List.Bar_W then
-         if Y < List.Thumb_Y then
-            Scroll (List, -List.Rows);
-         elsif Y >= List.Thumb_Y + List.Thumb_H then
-            Scroll (List, List.Rows);
-         end if;
+         declare
+            Taken : Boolean;
+         begin
+            Press_Scrollbar (List, X, Y, Taken);
+         end;
          return Updated;
       else
          List.Highlight := List.First + (Y - List.Y) / List.Row_H + 1;
@@ -379,8 +395,9 @@ package body Guikit.Dropdown is
                  Max_Scroll      => Max_First (List),
                  Min_Length      => Guikit.Layout.Scrollbar_Min_Thumb (Line_Height));
          begin
-            List.Thumb_Y := List.Y + Thumb.Offset;
-            List.Thumb_H := Thumb.Length;
+            Guikit.Scroll_Bars.Place
+              (List.Bar, List.X + List.W - Natural'Min (List.W, List.Bar_W), List.Y, List.Bar_W, Track, Thumb,
+               Page => List.Rows, Furthest => Max_First (List));
             Guikit.Widgets.Draw_Scrollbar
               (Rectangles, Right, Bottom,
                Track_X      => List.X + List.W - Natural'Min (List.W, List.Bar_W),
@@ -390,6 +407,8 @@ package body Guikit.Dropdown is
                Line_Height  => Line_Height,
                Room         => List.W);
          end;
+      else
+         Guikit.Scroll_Bars.Remove (List.Bar);
       end if;
    end Draw_List;
 

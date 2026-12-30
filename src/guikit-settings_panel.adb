@@ -682,6 +682,24 @@ package body Guikit.Settings_Panel is
    function Scroll_Offset (P : Panel) return Natural is
      (if List_Is_Open (P) then Guikit.Dropdown.Scroll_Offset (P.List) else P.Offset);
 
+   procedure Press_Scrollbar (P : in out Panel; X, Y : Integer; Taken : out Boolean) is
+   begin
+      if List_Is_Open (P) then
+         Guikit.Dropdown.Press_Scrollbar (P.List, X, Y, Taken);
+      else
+         Guikit.Scroll_Bars.Press (P.Bar, X, Y, P.Offset, Taken);
+      end if;
+   end Press_Scrollbar;
+
+   procedure Drag_Scrollbar (P : in out Panel; Y : Integer) is
+   begin
+      if List_Is_Open (P) then
+         Guikit.Dropdown.Drag_Scrollbar (P.List, Y);
+      else
+         Guikit.Scroll_Bars.Drag (P.Bar, Y, P.Offset);
+      end if;
+   end Drag_Scrollbar;
+
    function Click (P : in out Panel; X : Integer; Y : Integer) return Boolean is
    begin
       --  The open list has every click: one outside it only closes it.

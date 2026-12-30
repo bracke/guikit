@@ -4,6 +4,7 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Dropdown;
 with Guikit.Input;
+with Guikit.Scroll_Bars;
 with Guikit.Text_Fields;
 
 package Guikit.Row_Form is
@@ -176,6 +177,22 @@ package Guikit.Row_Form is
    --  @return Whether a control took it.
    function Click (F : in out Form; X, Y : Integer) return Boolean;
 
+   --  Offer the scrollbar a press: on its thumb it takes hold of it for
+   --  Drag_Scrollbar, beside the thumb it turns a page.  An open list
+   --  has the press and the drag instead.
+   --
+   --  @param F The form.
+   --  @param X Pointer X in pixels.
+   --  @param Y Pointer Y in pixels.
+   --  @param Taken Whether the press was on the bar, and is nothing else's.
+   procedure Press_Scrollbar (F : in out Form; X, Y : Integer; Taken : out Boolean);
+
+   --  Have the thumb held since such a press follow the pointer.
+   --
+   --  @param F The form.
+   --  @param Y Pointer Y in pixels.
+   procedure Drag_Scrollbar (F : in out Form; Y : Integer);
+
    --  Scroll the open list, or the rows.
    --
    --  @param F The form.
@@ -298,6 +315,7 @@ private
    --  @field First How many rows are scrolled off above the view.
    --  @field In_View How many of the scrolling rows the last frame showed.
    --  @field Moving How many rows scroll.
+   --  @field Bar The rows' scrollbar as last drawn.
    --  @field Reveal Whether the next frame scrolls to the focus.
    --  @field Hits Where the last frame drew the controls.
    --  @field Drawn Where it drew the focused text field.
@@ -311,6 +329,7 @@ private
       First   : Natural := 0;
       In_View : Natural := 0;
       Moving  : Natural := 0;
+      Bar     : Guikit.Scroll_Bars.Bar;
       Reveal  : Boolean := False;
       Hits    : Hit_Vectors.Vector;
       Drawn   : Guikit.Text_Fields.Drawn_Field;

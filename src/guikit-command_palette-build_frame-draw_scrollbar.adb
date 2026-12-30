@@ -21,5 +21,10 @@ begin
          Track_Length => Layout.Results_Height,
          Thumb        => Thumb,
          Line_Height  => LH);
+      Guikit.Scroll_Bars.Place
+        (P.Bar, Layout.X + Layout.Width - Bar_Width, Layout.Results_Y, Bar_Width, Layout.Results_Height, Thumb,
+         Page => P.Visible_Rows, Furthest => Max_Scroll);
+   else
+      Guikit.Scroll_Bars.Remove (P.Bar);
    end if;
 end Draw_Scrollbar;

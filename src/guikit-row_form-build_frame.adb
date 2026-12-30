@@ -291,6 +291,16 @@ is
       F.In_View := Last_In_View (F.First) - F.First;
    end Settle_View;
 
+   --  How many rows are scrolled off with the last one in view.
+   function Last_First return Natural is
+      Off : Natural := F.First;
+   begin
+      while Off < Moving and then Last_In_View (Off) < Moving loop
+         Off := Off + 1;
+      end loop;
+      return Off;
+   end Last_First;
+
    Close : constant Close_Button_Layout := Panel_Close_Button (X, Y, Width, Height, LH);
 begin
    Rectangles.Clear;
@@ -319,20 +329,31 @@ begin
    end if;
 
    if F.In_View < Moving and then Rows_H > 0 then
-      Guikit.Widgets.Draw_Scrollbar
-        (Rectangles, Clip_Width, Clip_Height,
-         Track_X      => X + Width - Natural'Min (Width, Bar_W),
-         Track_Y      => Rows_Top,
-         Track_Length => Rows_H,
-         Thumb        =>
+      declare
+         Track_X  : constant Natural := X + Width - Natural'Min (Width, Bar_W);
+         Furthest : constant Natural := Last_First;
+         Thumb    : constant Scrollbar_Thumb :=
            Calculate_Scrollbar_Thumb
              (Track_Length    => Rows_H,
               Visible_Amount  => F.In_View,
               Total_Amount    => Moving,
               Scroll_Position => F.First,
-              Max_Scroll      => Moving - F.In_View,
-              Min_Length      => Scrollbar_Min_Thumb (LH)),
-         Line_Height  => LH);
+              Max_Scroll      => Furthest,
+              Min_Length      => Scrollbar_Min_Thumb (LH));
+      begin
+         Guikit.Widgets.Draw_Scrollbar
+           (Rectangles, Clip_Width, Clip_Height,
+            Track_X      => Track_X,
+            Track_Y      => Rows_Top,
+            Track_Length => Rows_H,
+            Thumb        => Thumb,
+            Line_Height  => LH);
+         Guikit.Scroll_Bars.Place
+           (F.Bar, Track_X, Rows_Top, Bar_W, Rows_H, Thumb, Page => Natural'Max (1, F.In_View),
+            Furthest => Furthest);
+      end;
+   else
+      Guikit.Scroll_Bars.Remove (F.Bar);
    end if;
 
    if Close.Visible then

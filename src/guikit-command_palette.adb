@@ -242,6 +242,35 @@ package body Guikit.Command_Palette is
       Move_Selection (P, (if Down then Step else -Step));
    end Page;
 
+   --  Bring the selection into the results the offset shows, which the next
+   --  frame would otherwise scroll back to it.
+   procedure Select_In_View (P : in out Palette) is
+   begin
+      if P.Selected > 0 and then P.Visible_Rows > 0 then
+         P.Selected :=
+           Natural'Min
+             (Ranked_Count (P),
+              Natural'Max (P.Offset + 1, Natural'Min (P.Selected, P.Offset + P.Visible_Rows)));
+      end if;
+   end Select_In_View;
+
+   procedure Press_Scrollbar (P : in out Palette; X, Y : Integer; Taken : out Boolean) is
+   begin
+      Guikit.Scroll_Bars.Press (P.Bar, X, Y, P.Offset, Taken);
+      if Taken then
+         Select_In_View (P);
+      end if;
+   end Press_Scrollbar;
+
+   procedure Drag_Scrollbar (P : in out Palette; Y : Integer) is
+      Before : constant Natural := P.Offset;
+   begin
+      Guikit.Scroll_Bars.Drag (P.Bar, Y, P.Offset);
+      if P.Offset /= Before then
+         Select_In_View (P);
+      end if;
+   end Drag_Scrollbar;
+
    function Click (P : in out Palette; X : Integer; Y : Integer) return Boolean is
    begin
       for Row of P.Rows loop

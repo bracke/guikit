@@ -1156,6 +1156,38 @@ package body Guikit_Suite.Settings_Panel is
       Assert (SP.Take_Change (P).Kind = SP.Value_Changed, "editing the focused row emits its change");
       Render;
       Assert (Drawn ("B2"), "editing the scrolled-away focused row brings it back into view");
+
+      --  The scrollbar, at the right edge: its thumb is at the top.
+      declare
+         Track : Guikit.Draw.Rectangle_Command;
+         Taken : Boolean;
+      begin
+         SP.Scroll (P, -100);
+         Render;
+         for R of Rects loop
+            if R.X + R.Width = 500 and then R.Width in 8 .. 40 and then R.Height > Track.Height then
+               Track := R;
+            end if;
+         end loop;
+         Assert (Track.Height > 0, "the track is drawn");
+         SP.Press_Scrollbar (P, 300, Track.Y + 5, Taken);
+         Assert (not Taken, "a press beside the bar is not the bar's");
+         SP.Press_Scrollbar (P, 494, Track.Y + 5, Taken);
+         Assert (Taken and then SP.Scroll_Offset (P) = 0, "a press on the thumb takes hold of it, moving nothing");
+         SP.Drag_Scrollbar (P, Track.Y + Track.Height / 4);
+         Render;
+         Assert (SP.Scroll_Offset (P) in 1 .. 7 and then not Drawn ("B1"), "the rows follow the thumb");
+         SP.Drag_Scrollbar (P, 5_000);
+         Render;
+         Assert (Drawn ("B15"), "past its end it is at the last row");
+         SP.Drag_Scrollbar (P, -5_000);
+         Render;
+         Assert (Drawn ("B1"), "and past its start at the first");
+         SP.Press_Scrollbar (P, 494, Track.Y + Track.Height - 2, Taken);
+         Assert (Taken and then SP.Scroll_Offset (P) = 7, "a press under the thumb turns a page");
+         SP.Drag_Scrollbar (P, Track.Y);
+         Assert (SP.Scroll_Offset (P) = 7, "and takes no hold");
+      end;
    end Test_Wheel_Scroll_Sticks;
 
    procedure Test_Disabled_Buttons (T : in out AUnit.Test_Cases.Test_Case'Class) is

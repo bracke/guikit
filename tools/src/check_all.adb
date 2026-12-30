@@ -1039,6 +1039,7 @@ procedure Check_All is
    --      Input.Mouse_Buttons, Utf8, Utf8.Editing and Bidi.Data are leaves.
    --    * Guikit.Draw       -> Errors, Shared_Bytes (the pixels its icons carry)
    --    * Guikit.Layout     -> Utf8
+   --    * Guikit.Scroll_Bars -> Layout
    --    * Guikit.Bidi       -> its children (Carets, Data, Levels, Shaping), Utf8
    --    * Guikit.Mirroring  -> Bidi, Draw, Utf8
    --    * Guikit.Text       -> Bidi, Draw, Layout, Shared_Bytes, Utf8
@@ -1263,6 +1264,7 @@ procedure Check_All is
       Require_Layer ("guikit-code_highlight", No_Deps);
       Require_Layer ("guikit-utf8-editing", No_Deps);
       Require_Layer ("guikit-layout", [1 => To_Unbounded_String ("Guikit.Utf8")]);
+      Require_Layer ("guikit-scroll_bars", [1 => To_Unbounded_String ("Guikit.Layout")]);
       --  Right-to-left text is pure text processing: the bidi algorithm and
       --  its children name only their own tables and the UTF-8 helpers,
       --  never anything that draws or lays out.
@@ -1460,6 +1462,7 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Input"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Palette"),
+          To_Unbounded_String ("Guikit.Scroll_Bars"),
           To_Unbounded_String ("Guikit.Shared_Bytes"),
           To_Unbounded_String ("Guikit.Text_Fields"),
           To_Unbounded_String ("Guikit.Utf8"),
@@ -1470,6 +1473,7 @@ procedure Check_All is
          [To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Input"),
           To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Scroll_Bars"),
           To_Unbounded_String ("Guikit.Sort_Keys"),
           To_Unbounded_String ("Guikit.Utf8"),
           To_Unbounded_String ("Guikit.Widgets")]);
@@ -1479,6 +1483,7 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Dropdown"),
           To_Unbounded_String ("Guikit.Input"),
           To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Scroll_Bars"),
           To_Unbounded_String ("Guikit.Segmented"),
           To_Unbounded_String ("Guikit.Text_Fields"),
           To_Unbounded_String ("Guikit.Utf8"),
@@ -1490,6 +1495,7 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Dropdown"),
           To_Unbounded_String ("Guikit.Input"),
           To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Scroll_Bars"),
           To_Unbounded_String ("Guikit.Text_Fields"),
           To_Unbounded_String ("Guikit.Widgets")]);
       Require_Layer

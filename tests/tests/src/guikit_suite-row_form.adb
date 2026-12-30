@@ -211,6 +211,22 @@ package body Guikit_Suite.Row_Form is
       RF.Scroll (F, -100);
       Draw (F, Height => Whole / 2);
       Assert (Shown (" 1"), "the wheel scrolls away from it");
+      --  Its bar is somewhere at the right edge under the title.
+      declare
+         Taken : Boolean := False;
+      begin
+         for Top in 0 .. Whole / 2 loop
+            RF.Press_Scrollbar (F, 10 + Wide - 3, Top, Taken);
+            exit when Taken;
+         end loop;
+         Assert (Taken, "the bar takes a press");
+         RF.Drag_Scrollbar (F, 5_000);
+         Draw (F, Height => Whole / 2);
+         Assert (Shown (" 12") and then not Shown (" 1"), "its thumb is dragged to the last row");
+         RF.Drag_Scrollbar (F, -5_000);
+         Draw (F, Height => Whole / 2);
+         Assert (Shown (" 1"), "and back");
+      end;
       --  Nothing leaves a panel too small for anything.
       for Width in 1 .. 12 loop
          Draw (F, Width => Width * 25, Height => Width * 12);

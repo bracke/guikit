@@ -273,6 +273,24 @@ package body Guikit.Row_Form is
       return False;
    end Handle_Key;
 
+   procedure Press_Scrollbar (F : in out Form; X, Y : Integer; Taken : out Boolean) is
+   begin
+      if List_Is_Open (F) then
+         Guikit.Dropdown.Press_Scrollbar (F.List, X, Y, Taken);
+      else
+         Guikit.Scroll_Bars.Press (F.Bar, X, Y, F.First, Taken);
+      end if;
+   end Press_Scrollbar;
+
+   procedure Drag_Scrollbar (F : in out Form; Y : Integer) is
+   begin
+      if List_Is_Open (F) then
+         Guikit.Dropdown.Drag_Scrollbar (F.List, Y);
+      else
+         Guikit.Scroll_Bars.Drag (F.Bar, Y, F.First);
+      end if;
+   end Drag_Scrollbar;
+
    function Click (F : in out Form; X, Y : Integer) return Boolean is
    begin
       if List_Is_Open (F) then

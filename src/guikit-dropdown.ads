@@ -3,6 +3,7 @@ with Ada.Strings.Unbounded;
 
 with Guikit.Draw;
 with Guikit.Input;
+with Guikit.Scroll_Bars;
 
 package Guikit.Dropdown is
    --  A dropdown: a box showing the chosen option and an arrow, which opens a
@@ -103,6 +104,21 @@ package Guikit.Dropdown is
    --  @param List List to scroll; closed, nothing changes.
    --  @param Rows Options to scroll by (positive scrolls down).
    procedure Scroll (List : in out List_State; Rows : Integer);
+
+   --  Offer the scrollbar a press: on its thumb it takes hold of it for
+   --  Drag_Scrollbar, beside the thumb it turns a page.
+   --
+   --  @param List The list.
+   --  @param X Pointer X in pixels.
+   --  @param Y Pointer Y in pixels.
+   --  @param Taken Whether the press was on the bar, and is nothing else's.
+   procedure Press_Scrollbar (List : in out List_State; X, Y : Integer; Taken : out Boolean);
+
+   --  Have the thumb held since such a press follow the pointer.
+   --
+   --  @param List The list.
+   --  @param Y Pointer Y in pixels.
+   procedure Drag_Scrollbar (List : in out List_State; Y : Integer);
 
    --  A press anywhere in the window while the list is open, tested against
    --  where Draw_List last put it: on an option it chooses that one, on the
@@ -209,8 +225,7 @@ private
    --  @field Seen_Y Last observed vertical pointer coordinate.
    --  @field Row_H Height of an option in pixels.
    --  @field Bar_W Scrollbar width in pixels.
-   --  @field Thumb_Y Top of the thumb in pixels.
-   --  @field Thumb_H Thumb height in pixels.
+   --  @field Bar The scrollbar as last drawn.
    type List_State is record
       Opened    : Boolean := False;
       Count     : Natural := 0;
@@ -228,8 +243,7 @@ private
       X, Y, W   : Natural := 0;
       Row_H     : Positive := 1;
       Bar_W     : Natural := 0;
-      Thumb_Y   : Natural := 0;
-      Thumb_H   : Natural := 0;
+      Bar       : Guikit.Scroll_Bars.Bar;
    end record;
 
    --  Check whether the dropdown is displaying its options.

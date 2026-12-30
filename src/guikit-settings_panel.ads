@@ -4,6 +4,7 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Dropdown;
 with Guikit.Input;
+with Guikit.Scroll_Bars;
 with Guikit.Text_Fields;
 
 package Guikit.Settings_Panel is
@@ -337,6 +338,22 @@ package Guikit.Settings_Panel is
    --  @return The scroll offset in rows; 0 at the top.
    function Scroll_Offset (P : Panel) return Natural;
 
+   --  Offer the scrollbar a press: on its thumb it takes hold of it for
+   --  Drag_Scrollbar, beside the thumb it turns a page.  An open list
+   --  has the press and the drag instead.
+   --
+   --  @param P The panel.
+   --  @param X Pointer X in pixels.
+   --  @param Y Pointer Y in pixels.
+   --  @param Taken Whether the press was on the bar, and is nothing else's.
+   procedure Press_Scrollbar (P : in out Panel; X, Y : Integer; Taken : out Boolean);
+
+   --  Have the thumb held since such a press follow the pointer.
+   --
+   --  @param P The panel.
+   --  @param Y Pointer Y in pixels.
+   procedure Drag_Scrollbar (P : in out Panel; Y : Integer);
+
    --  Hit-test a window coordinate using the most recent render: focus a row,
    --  flip a toggle, pick a choice cell, step a number, or press a button. Emits
    --  the corresponding change.
@@ -505,6 +522,7 @@ private
    --  @field Scrolled How that field's value was scrolled.
    --  @field Glyphs The glyph buttons' glyphs of the last frame.
    --  @field Pending Change waiting for the application.
+   --  @field Bar The rows' scrollbar as last drawn.
    --  @field Listed Index of the open dropdown or zero.
    --  @field Box_X Left edge of the dropdown anchor in pixels.
    --  @field Box_Y Top of the anchor in pixels.
@@ -543,6 +561,7 @@ private
       Hits          : Hit_Rect_Vectors.Vector;   --  from the last Build_Frame
       Glyphs        : Placed_Glyph_Vectors.Vector;   --  from it, too
       Pending       : Change;
+      Bar           : Guikit.Scroll_Bars.Bar;
       --  The open list, that of the Dropdown Listed (a 1-based index into
       --  Fields), and where the last frame drew that field's box.
       List          : Guikit.Dropdown.List_State;

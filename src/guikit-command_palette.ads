@@ -4,6 +4,7 @@ with Ada.Strings.Unbounded;
 with Guikit.Draw;
 with Guikit.Input;
 with Guikit.Palette;
+with Guikit.Scroll_Bars;
 with Guikit.Shared_Bytes;
 with Guikit.Text_Fields;
 
@@ -211,6 +212,22 @@ package Guikit.Command_Palette is
    --  @param Down True to move down, False to move up.
    procedure Page (P : in out Palette; Down : Boolean);
 
+   --  Offer the scrollbar a press: on its thumb it takes hold of it for
+   --  Drag_Scrollbar, beside the thumb it turns a page.  The selection
+   --  stays among the results in view.
+   --
+   --  @param P The palette.
+   --  @param X Pointer X in pixels.
+   --  @param Y Pointer Y in pixels.
+   --  @param Taken Whether the press was on the bar, and is nothing else's.
+   procedure Press_Scrollbar (P : in out Palette; X, Y : Integer; Taken : out Boolean);
+
+   --  Have the thumb held since such a press follow the pointer.
+   --
+   --  @param P The palette.
+   --  @param Y Pointer Y in pixels.
+   procedure Drag_Scrollbar (P : in out Palette; Y : Integer);
+
    --  Select the result at a window coordinate, using the most recent layout.
    --  A query or command-list change since then drops that layout (it maps to
    --  the old results), so a click before the next Build_Frame hits nothing.
@@ -350,6 +367,7 @@ private
    --  @field Ranked_Query Query used to populate Ranked.
    --  @field Ranked_Revision Command revision used to populate Ranked.
    --  @field Offset Number of ranked entries above the viewport.
+   --  @field Bar The results' scrollbar as last drawn.
    type Palette is record
       Config       : Configuration;
       Results_Name : UString;   --  the result list's accessible name
@@ -366,6 +384,7 @@ private
       Ranked_Revision : Revision_Number := 0;
       Selected     : Natural := 0;   --  1-based into the results, 0 = none
       Offset       : Natural := 0;
+      Bar          : Guikit.Scroll_Bars.Bar;
       Rows         : Row_Rect_Vectors.Vector;  --  from the last Build_Frame
       Visible_Rows : Natural := 0;             --  from the last Build_Frame
    end record;

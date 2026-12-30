@@ -191,6 +191,13 @@ package body Guikit_Suite.Dropdown is
               and then not DD.Is_Open (List), "a press chooses the option it lands on, scrolled as it is");
       DD.Open (List, 30, 1);
       Draw (List, Labels, 1, Shown);
+      declare
+         Taken : Boolean;
+      begin
+         DD.Press_Scrollbar (List, Whole.X + Whole.Width - 3, Whole.Y + 3, Taken);
+         DD.Drag_Scrollbar (List, Whole.Y + 5_000);
+         Assert (Taken and then DD.Is_Open (List) and then DD.Scroll_Offset (List) = 18, "its thumb is dragged");
+      end;
       Assert (DD.Click (List, 10, 10) = DD.Dismissed and then not DD.Is_Open (List),
               "a press outside closes it without a choice");
    end Test_Pointer;

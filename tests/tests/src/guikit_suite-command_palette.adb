@@ -413,6 +413,21 @@ package body Guikit_Suite.Command_Palette is
          Assert (Seen_Shadow, "the drop shadow starts the scaled offset in from the corner" & Where);
          Assert (CP.Icon_Size (LH) = Icon_Slot, "Icon_Size is the icon column's width" & Where);
          Assert (not Icons.Is_Empty, "the rows' icons are drawn" & Where);
+         --  Its thumb is dragged, the selection staying among what is shown.
+         declare
+            Taken : Boolean := False;
+         begin
+            for Top in 0 .. Height loop
+               CP.Press_Scrollbar (P, Width - Bar / 2, Top, Taken);
+               exit when Taken;
+            end loop;
+            Assert (Taken, "the bar takes a press" & Where);
+            CP.Drag_Scrollbar (P, 50_000);
+            CP.Build_Frame
+              (P, 0, 0, Width, Height, Width + 100, Height + 100, False, -1, -1, Rects, Text, Icons, Nodes);
+            Assert ((for some Command of Text => Command.Text = "Entry 60"),
+                    "dragged to its end it shows the last result" & Where);
+         end;
          for Icon of Icons loop
             Assert (Icon.Size <= CP.Icon_Size (LH),
                     "no icon is drawn larger than Icon_Size, so one decoded at it is never stretched" & Where);
