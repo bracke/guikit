@@ -123,8 +123,7 @@ package body Guikit.File_Icons is
             & L ("tri=15,28,21,21,25,28,border"));
       elsif Icon_Id = "executable" then
          return Page
-           (L ("tri=10,12,10,22,18,17,accent")
-            & L ("rect=12,25,10,2,border"));
+           (L ("tri=11,8,11,24,23,16,accent"));
       elsif Icon_Id = "link" then
          return Page
            (L ("tri=12,25,15,25,22,12,accent")
