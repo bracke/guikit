@@ -632,6 +632,8 @@ package Guikit.Widgets is
    --  @param Selected_From Zero-based byte offset where the selected text
    --    begins; drawn while the field has the keyboard.
    --  @param Selected_To Just past its end; Selected_From when none is.
+   --  @param Found False when nothing matches what is typed: it and the count
+   --    are in the error colour.
    procedure Draw_Search_Field
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -653,7 +655,8 @@ package Guikit.Widgets is
       Hovered     : Boolean := False;
       Pressed     : Boolean := False;
       Selected_From : Natural := 0;
-      Selected_To   : Natural := 0);
+      Selected_To   : Natural := 0;
+      Found         : Boolean := True);
 
    --  Draw a hover tooltip beside the pointer: right of it if it fits inside
    --  the frame's margin, else left of it, else clamped to the frame; below

@@ -825,7 +825,8 @@ package body Guikit.Widgets is
       Hovered     : Boolean := False;
       Pressed     : Boolean := False;
       Selected_From : Natural := 0;
-      Selected_To   : Natural := 0)
+      Selected_To   : Natural := 0;
+      Found         : Boolean := True)
    is
       Cell_W : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
       View   : constant Guikit.Text_Fields.View :=
@@ -876,12 +877,13 @@ package body Guikit.Widgets is
                Content, Selected_From, Selected_To, View.Skip_Bytes, Line_Height);
          end if;
          Write
-           (Text_X, Text_Width, Content (Content'First + View.Skip_Bytes .. Content'Last), Text_Color,
-            View.Cut_Columns);
+           (Text_X, Text_Width, Content (Content'First + View.Skip_Bytes .. Content'Last),
+            (if Found then Text_Color else Error_Text_Color), View.Cut_Columns);
          declare
             Wide : constant Natural := Natural'Min (Count_Width, Guikit.Layout.Label_Pixel_Width (Count, Cell_W));
          begin
-            Write (Saturating_Add (Text_X, Text_Width + Count_Width - Wide), Wide, Count, Muted_Text_Color);
+            Write (Saturating_Add (Text_X, Text_Width + Count_Width - Wide), Wide, Count,
+                   (if Found then Muted_Text_Color else Error_Text_Color));
          end;
       end if;
       Draw_Field_State

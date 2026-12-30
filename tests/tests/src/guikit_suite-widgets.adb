@@ -628,14 +628,15 @@ package body Guikit_Suite.Widgets is
          Draw_Toolbar_Button (Rects, 500, 500, Area, Hovered => Hovered, Pressed => Pressed, On => On);
       end Button;
 
-      procedure Field (Content : String; Focused : Boolean) is
+      procedure Field (Content : String; Focused : Boolean; Found : Boolean := True) is
       begin
          Rects.Clear;
          Text.Clear;
          Draw_Search_Field
            (Rects, Text, 500, 500, 100, 6, 200, 28,
             Text_X => 108, Text_Width => 120, Count_Width => 60, Content => Content, Cursor => Content'Length,
-            Placeholder => "find", Count => "3/12", Line_Height => LH, Focused => Focused);
+            Placeholder => "find", Count => "3/12", Line_Height => LH, Focused => Focused,
+            Found => Found);
       end Field;
    begin
       Assert (Area.X > 0 and then Area.X + Area.Width < 32 and then Area.Y > 6 and then Area.Y + Area.Height <= 34,
@@ -660,6 +661,12 @@ package body Guikit_Suite.Widgets is
       Assert (Wrote ("abc") and then Wrote ("3/12") and then not Drawn (Focus_Ring), "then the text and the count");
       Field ("abc", Focused => True);
       Assert (Drawn (Focus_Ring), "focused, it has the ring and the caret");
+      Assert (not (for some Command of Text => Command.Color = Error_Text_Color), "with matches nothing is red");
+      Field ("abc", Focused => True, Found => False);
+      Assert (Wrote ("abc") and then (for all Command of Text => Command.Color = Error_Text_Color),
+              "without any, what is typed and the count are");
+      Field ("", Focused => True, Found => False);
+      Assert (not (for some Command of Text => Command.Color = Error_Text_Color), "an empty field searches nothing");
 
       Rects.Clear;
       Text.Clear;
