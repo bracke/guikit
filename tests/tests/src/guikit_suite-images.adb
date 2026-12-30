@@ -3,6 +3,7 @@ with AUnit.Test_Cases;
 with Ada.Containers;
 with Ada.Strings.Unbounded;
 with Guikit.Draw; use Guikit.Draw;
+with Guikit.Picture_Scaling;
 with Guikit.Shared_Bytes;
 with Guikit.Vulkan; use Guikit.Vulkan;
 with Interfaces;
@@ -185,9 +186,76 @@ package body Guikit_Suite.Images is
               and then Batch.Vertices (19).Texture = Texture_Icon_Atlas, "lower glyph, cover, icon, upper glyph");
    end Test_Overlay_Order;
 
+   --  Averaged where it shrinks, blended where it grows, nothing hidden
+   --  under transparent pixels let out.
+   procedure Test_Scaling (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Black : constant Byte_Vectors.Vector := [0, 0, 0, 255];
+      White : constant Byte_Vectors.Vector := [255, 255, 255, 255];
+      Clear : constant Byte_Vectors.Vector := [255, 0, 0, 0];
+
+      function Shown (Pixels : Byte_Vectors.Vector; W, H, To_W, To_H : Positive) return Byte_Vectors.Vector is
+        (Guikit.Picture_Scaling.Scaled (Guikit.Shared_Bytes.To_Shared (Pixels), W, H, To_W, To_H).To_Vector);
+      use type Byte_Vectors.Vector;
+
+      Halved : constant Byte_Vectors.Vector := Shown (Black & White & White & Black, 2, 2, 1, 1);
+      Third  : constant Byte_Vectors.Vector := Shown (Black & White & White, 3, 1, 2, 1);
+      Grown  : constant Byte_Vectors.Vector := Shown (Black & White, 2, 1, 4, 1);
+      Edge   : constant Byte_Vectors.Vector := Shown (Clear & Black, 2, 1, 1, 1);
+   begin
+      Assert (Halved = [128, 128, 128, 255], "four pixels are averaged into one");
+      Assert (Third (1) = 85 and then Third (5) = 255, "a pixel counts by the part of it that is covered");
+      Assert (Grown (1) = 0 and then Grown (5) = 64 and then Grown (9) = 191 and then Grown (13) = 255,
+              "a larger picture blends between its pixels");
+      Assert (Edge (1) = 0 and then Edge (4) >= 127 and then Edge (4) <= 128,
+              "a transparent pixel's colour does not show");
+      Assert (Shown (Black & White, 2, 1, 2, 1) = Black & White, "its own size leaves a picture as it is");
+   end Test_Scaling;
+
+   --  A thumbnail's tile has the size it is drawn at, its lines averaged; a
+   --  preview drawn larger than it is keeps its own pixels.
+   procedure Test_Thumbnail_Resized (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Pixels : Byte_Vectors.Vector;
+      Thumb  : Icon_Command;
+
+      function Frame return Submission_Batch is
+        (Build_Submission
+           ([], [], [Thumb], Rectangle_Command_Vectors.Empty_Vector,
+            (Width => 512, Height => 512, others => <>), Theme_Dark, (others => <>)));
+      function Tile_Width (Batch : Submission_Batch) return Float is
+        ((Batch.Vertices (3).U - Batch.Vertices (1).U) * Float (Batch.Icon_Atlas_Width));
+   begin
+      --  Black and white lines, one pixel each.
+      for Y in 0 .. 199 loop
+         for Ignored in 0 .. 199 loop
+            for Ignored_Channel in 1 .. 3 loop
+               Pixels.Append (Interfaces.Unsigned_8'(if Y mod 2 = 0 then 0 else 255));
+            end loop;
+            Pixels.Append (255);
+         end loop;
+      end loop;
+      Thumb := (Size => 100, Thumbnail_Width => 200, Thumbnail_Height => 200,
+                Thumbnail_Pixels => Guikit.Shared_Bytes.To_Shared (Pixels), others => <>);
+      declare
+         Batch : constant Submission_Batch := Frame;
+      begin
+         Assert (abs (Tile_Width (Batch) - 100.0) < 0.01, "the tile is as wide as the thumbnail is drawn");
+         Assert (Batch.Icon_Atlas_Pixels.Element (1) = 128
+                 and then Batch.Icon_Atlas_Pixels.Element (Batch.Icon_Atlas_Width * 4 + 1) = 128,
+                 "no line is dropped: they are averaged");
+      end;
+      Thumb.Size := 300;
+      Assert (abs (Tile_Width (Frame) - 300.0) < 0.01, "a thumbnail drawn larger is blended");
+      Thumb.Overlay := True;
+      Assert (abs (Tile_Width (Frame) - 200.0) < 0.01, "a preview drawn larger keeps its pixels");
+   end Test_Thumbnail_Resized;
+
    overriding procedure Register_Tests (T : in out Image_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Test_Scaling'Access, "pictures are resized smoothly");
+      Register_Routine (T, Test_Thumbnail_Resized'Access, "a thumbnail is resized to the size it is drawn at");
       Register_Routine (T, Test_Dynamic'Access, "A01-04 dynamic image independence and bounds");
       Register_Routine (T, Test_Clipping'Access, "A01-01 four-edge clip and RGBA");
       Register_Routine (T, Test_Reuse'Access, "A01-02 adjacent scaled tiles and reuse");

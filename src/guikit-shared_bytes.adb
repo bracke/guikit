@@ -31,6 +31,16 @@ package body Guikit.Shared_Bytes is
       end return;
    end Create;
 
+   procedure Query (Value : Bytes; Read : not null access procedure (Data : Byte_Buffer)) is
+      Nothing : constant Byte_Buffer (1 .. 0) := [others => 0];
+   begin
+      if Value.Ref = null then
+         Read (Nothing);
+      else
+         Read (Value.Ref.Data);
+      end if;
+   end Query;
+
    procedure Copy_To (Value : Bytes; Target : out Byte_Buffer) is
    begin
       if Target'Length /= Value.Length then

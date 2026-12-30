@@ -42,11 +42,33 @@ procedure Build_Icon_Atlas is
       and then Icon.Thumbnail_Width > 0
       and then Icon.Thumbnail_Height > 0);
 
+   --  A small picture of the listing's (a thumbnail) is resized smoothly to
+   --  the size it is drawn at, which is then its tile's: the sampler takes
+   --  the nearest pixel, and dropped lines of a page of text. Not one that
+   --  several icons share (a colour glyph), drawn at several sizes; nor a
+   --  picture over the listing drawn larger than it is, which a preview
+   --  shows pixel by pixel.
+   function Drawn_Width (Icon : Guikit.Draw.Icon_Command) return Natural is
+     (if Icon.Draw_Width > 0 then Icon.Draw_Width else Icon.Size);
+   function Drawn_Height (Icon : Guikit.Draw.Icon_Command) return Natural is
+     (if Icon.Draw_Height > 0 then Icon.Draw_Height else Icon.Size);
+   function Is_Resized (Icon : Guikit.Draw.Icon_Command) return Boolean is
+     (Natural_Tile (Icon)
+      and then Length (Icon.Shared_Tile_Id) = 0
+      and then Icon.Thumbnail_Width <= Max_Resized_Side
+      and then Icon.Thumbnail_Height <= Max_Resized_Side
+      and then Drawn_Width (Icon) in 1 .. Max_Resized_Side
+      and then Drawn_Height (Icon) in 1 .. Max_Resized_Side
+      and then (not Icon.Overlay
+                or else (Drawn_Width (Icon) <= Icon.Thumbnail_Width
+                         and then Drawn_Height (Icon) <= Icon.Thumbnail_Height)));
+
    --  An Exact tile, one of the frame's images, ignores Cap: an image is
    --  never resampled, so only the other large pictures shrink to fit.
    function Tile_W_For
      (Icon : Guikit.Draw.Icon_Command; Cap : Positive; Exact : Boolean) return Positive is
      (if Exact then Icon.Thumbnail_Width
+      elsif Is_Resized (Icon) then Natural'Min (Drawn_Width (Icon), Natural'Max (Cap, Tile_Size))
       elsif Icon.Thumbnail_Width > Tile_Size
       then Natural'Min (Icon.Thumbnail_Width, Natural'Min (Max_Overlay_Tile, Cap))
       elsif Natural_Tile (Icon)
@@ -55,6 +77,7 @@ procedure Build_Icon_Atlas is
    function Tile_H_For
      (Icon : Guikit.Draw.Icon_Command; Cap : Positive; Exact : Boolean) return Positive is
      (if Exact then Icon.Thumbnail_Height
+      elsif Is_Resized (Icon) then Natural'Min (Drawn_Height (Icon), Natural'Max (Cap, Tile_Size))
       elsif Icon.Thumbnail_Height > Tile_Size
       then Natural'Min (Icon.Thumbnail_Height, Natural'Min (Max_Overlay_Tile, Cap))
       elsif Natural_Tile (Icon)
@@ -146,6 +169,25 @@ procedure Build_Icon_Atlas is
         Atlas_H <= Max_Atlas_Dimension
         and then Atlas_W * Atlas_H * Icon_Atlas_Channels <= Max_Icon_Atlas_Bytes;
    end Layout_Tiles;
+
+   --  The resized pictures of this atlas, which replace the last one's.
+   Resized_Here : Scaled_Picture_Maps.Map;
+
+   --  Icon's picture at Width by Height, resized unless the last atlas had
+   --  it so.
+   function Resized (Icon : Guikit.Draw.Icon_Command; Width, Height : Positive) return Guikit.Shared_Bytes.Bytes is
+      Key : constant Unbounded_String :=
+        To_Unbounded_String
+          (Natural'Image (Icon.Thumbnail_Pixels.Serial) & Natural'Image (Width) & Natural'Image (Height));
+      Found : constant Scaled_Picture_Maps.Cursor := Scaled_Pictures.Find (Key);
+      Picture : constant Guikit.Shared_Bytes.Bytes :=
+        (if Scaled_Picture_Maps.Has_Element (Found) then Scaled_Picture_Maps.Element (Found)
+         else Guikit.Picture_Scaling.Scaled
+           (Icon.Thumbnail_Pixels, Icon.Thumbnail_Width, Icon.Thumbnail_Height, Width, Height));
+   begin
+      Resized_Here.Include (Key, Picture);
+      return Picture;
+   end Resized;
 
    --  The atlas being built, shared once it is complete.
    Pixels : Guikit.Shared_Bytes.Byte_Vectors.Vector;
@@ -300,15 +342,23 @@ procedure Build_Icon_Atlas is
       end Fill_Triangle;
 
       function Rasterize_Thumbnail return Boolean is
-         Source_Width  : constant Natural := Icon.Thumbnail_Width;
-         Source_Height : constant Natural := Icon.Thumbnail_Height;
+         Whole         : constant Boolean :=
+           Icon.Thumbnail_Width > 0
+           and then Icon.Thumbnail_Height > 0
+           and then Icon.Thumbnail_Pixels.Length = Icon.Thumbnail_Width * Icon.Thumbnail_Height * 4;
+         Smooth        : constant Boolean :=
+           Whole
+           and then Tile_Index >= Natural (Visible.Length)
+           and then Is_Resized (Icon)
+           and then (Tile.W /= Icon.Thumbnail_Width or else Tile.H /= Icon.Thumbnail_Height);
+         Source_Width  : constant Natural := (if Smooth then Tile.W else Icon.Thumbnail_Width);
+         Source_Height : constant Natural := (if Smooth then Tile.H else Icon.Thumbnail_Height);
+         Picture       : constant Guikit.Shared_Bytes.Bytes :=
+           (if Smooth then Resized (Icon, Tile.W, Tile.H) else Icon.Thumbnail_Pixels);
          --  One copy out of the shared buffer, then plain indexing.
-         Pixels        : constant Guikit.Draw.Byte_Vectors.Vector := Icon.Thumbnail_Pixels.To_Vector;
+         Pixels        : constant Guikit.Draw.Byte_Vectors.Vector := Picture.To_Vector;
       begin
-         if Source_Width = 0
-           or else Source_Height = 0
-           or else Icon.Thumbnail_Pixels.Length /= Source_Width * Source_Height * 4
-         then
+         if not Whole then
             return False;
          end if;
 
@@ -477,6 +527,7 @@ procedure Build_Icon_Atlas is
          Tile_Index := Tile_Index + 1;
       end loop;
       Result.Icon_Atlas_Pixels := Guikit.Shared_Bytes.To_Shared (Pixels);
+      Scaled_Pictures.Move (Resized_Here);
    end Rasterize_Tiles;
 
    --  Keep Result's atlas in Icon_Atlas_Cache, in place of the entry used

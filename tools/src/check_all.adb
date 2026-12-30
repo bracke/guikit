@@ -1045,8 +1045,10 @@ procedure Check_All is
    --    * Guikit.Text_Fields -> Bidi, Draw, Layout, Mirroring, Utf8
    --    * Guikit.Widgets    -> Draw, Layout (label text metrics), Text_Fields (a
    --      search field's text and caret), Utf8 (text fitting)
-   --    * Guikit.Vulkan     -> Draw, Errors, Frame_Analysis, Shared_Bytes
-   --      (an icon atlas is uploaded again only when its pixels' serial moves)
+   --    * Guikit.Picture_Scaling -> Shared_Bytes
+   --    * Guikit.Vulkan     -> Draw, Errors, Frame_Analysis, Picture_Scaling (a
+   --      thumbnail at the size it is drawn), Shared_Bytes (an icon atlas is
+   --      uploaded again only when its pixels' serial moves)
    --    * Guikit.Fonts      -> Errors, Text
    --    * Guikit.Icon_Themes is a leaf: it finds files, and draws nothing.
    --    * Guikit.Display_Scale is a leaf: arithmetic on the window's sizes.
@@ -1246,6 +1248,7 @@ procedure Check_All is
       end Require_Every_Unit_Layered;
    begin
       Require_Layer ("guikit-shared_bytes", No_Deps);
+      Require_Layer ("guikit-picture_scaling", [1 => To_Unbounded_String ("Guikit.Shared_Bytes")]);
       --  Where any layer reports what it caught: a leaf every layer may name.
       Require_Layer ("guikit-errors", No_Deps);
       Require_Layer
@@ -1314,6 +1317,7 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Errors"),
           To_Unbounded_String ("Guikit.Frame_Analysis"),
+          To_Unbounded_String ("Guikit.Picture_Scaling"),
           To_Unbounded_String ("Guikit.Shared_Bytes")]);
       --  Font discovery feeds the text layer and reports what it carries on
       --  past; it draws nothing itself.

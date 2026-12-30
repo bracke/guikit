@@ -33,6 +33,12 @@ package Guikit.Shared_Bytes is
    --  @return Immutable bytes, or Empty for zero size.
    function Create (Size : Natural; Fill : not null access procedure (Data : out Byte_Buffer)) return Bytes;
 
+   --  Hand the bytes themselves, uncopied, to a reader of many of them.
+   --
+   --  @param Value The bytes; an empty value hands an empty buffer.
+   --  @param Read Called once with them.
+   procedure Query (Value : Bytes; Read : not null access procedure (Data : Byte_Buffer));
+
    --  Copy the retained data into an equally sized destination.
    --  @param Value Immutable source.
    --  @param Target Destination, exactly Length (Value) bytes.

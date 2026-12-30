@@ -1,6 +1,7 @@
 with Ada.Unchecked_Conversion;
 with Guikit.Device_Memory;
 with Guikit.Errors;
+with Guikit.Picture_Scaling;
 with Ada.Containers.Hashed_Maps;
 with Ada.Numerics.Elementary_Functions;
 with Ada.Strings.Hash;
@@ -48,6 +49,9 @@ package body Guikit.Vulkan is
    --  image too. Bounded so the icon atlas stays within Max_Icon_Atlas_Bytes:
    --  tiles shrink together when the frame's images do not fit at their size.
    Max_Overlay_Tile : constant Positive := 2_048;
+   --  The largest side of a picture, its own and as drawn, that is resized
+   --  smoothly to the size it is drawn at: thumbnails, not previews.
+   Max_Resized_Side : constant Positive := 512;
    Max_Atlas_Dimension : constant Positive := 16_384;
 
    --  Placement of one icon's tile within the icon atlas. When every tile is the
@@ -1318,6 +1322,17 @@ package body Guikit.Vulkan is
 
    Icon_Atlas_Cache : array (1 .. 4) of Cached_Icon_Atlas;
    Icon_Atlas_Clock : Natural := 0;
+
+   --  The pictures the last atlas showed at another size than their own, by
+   --  their buffer's serial and that size: a listing scrolled by a row
+   --  resizes only the row that came in.
+   package Scaled_Picture_Maps is new Ada.Containers.Hashed_Maps
+     (Key_Type        => Unbounded_String,
+      Element_Type    => Guikit.Shared_Bytes.Bytes,
+      Hash            => Hash_Unbounded,
+      Equivalent_Keys => "=",
+      "="             => Guikit.Shared_Bytes."=");
+   Scaled_Pictures : Scaled_Picture_Maps.Map;
 
    function Build_Submission
      (Rectangles         : Guikit.Draw.Rectangle_Command_Vectors.Vector;
