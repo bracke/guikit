@@ -169,11 +169,11 @@ package body Guikit_Suite.Layout is
       Narrow : constant Toolbar_Layout := Calculate_Toolbar_Layout (100);
    begin
       Assert (Wide.Left_X = 0, "the left section starts at the origin");
-      Assert (Wide.Left_Width = 224, "the left section fits all seven 32px buttons");
+      Assert (Wide.Left_Width = 256, "the left section fits all eight 32px buttons");
       Assert (Wide.Right_Width = 250, "the right section is a quarter of the window");
       Assert (Wide.Right_X = 750, "the right section is right-aligned");
-      Assert (Wide.Middle_X = 224, "the middle section follows the left section");
-      Assert (Wide.Middle_Width = 526, "the middle section fills the remaining width");
+      Assert (Wide.Middle_X = 256, "the middle section follows the left section");
+      Assert (Wide.Middle_Width = 494, "the middle section fills the remaining width");
       Assert
         (Wide.Left_Width + Wide.Middle_Width + Wide.Right_Width = 1000,
          "the three sections span the whole window");
@@ -191,7 +191,7 @@ package body Guikit_Suite.Layout is
       Assert (Toolbar_Left_Button_X (Toolbar, 0) = 0, "the first button starts at the left edge");
       Assert (Toolbar_Left_Button_X (Toolbar, 3) = 96, "the fourth button starts at 3 * 32px");
       Assert (Toolbar_Left_Button_Width (Toolbar, 0) = 32, "each button in a full toolbar is 32px wide");
-      Assert (Toolbar_Left_Button_Width (Toolbar, 7) = 0, "a button beyond the count has no width");
+      Assert (Toolbar_Left_Button_Width (Toolbar, 8) = 0, "a button beyond the count has no width");
    end Test_Toolbar_Buttons;
 
    procedure Test_Scope_Chip (T : in out AUnit.Test_Cases.Test_Case'Class) is

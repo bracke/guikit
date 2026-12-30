@@ -25,7 +25,7 @@ package Guikit.Layout is
    Toolbar_Button_Width : constant Natural := 32;
 
    --  Number of buttons in the standard toolbar.
-   Toolbar_Button_Count : constant Natural := 7;
+   Toolbar_Button_Count : constant Natural := 8;
 
    --  The line height the fixed chrome sizes above were drawn for: a 16 px
    --  font. Chrome follows text from there: on a 2x display (or a larger

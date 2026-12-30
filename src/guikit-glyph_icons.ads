@@ -39,6 +39,7 @@ package Guikit.Glyph_Icons is
    --  @enum Print Send to a printer.
    --  @enum Undo Reverse the last edit.
    --  @enum Whitespace Toggle visible whitespace.
+   --  @enum Tree Show or hide the tree of folders.
    type Glyph_Kind is
      (Menu,
       Home,
@@ -63,7 +64,8 @@ package Guikit.Glyph_Icons is
       Full_Size,
       Print,
       Undo,
-      Whitespace);
+      Whitespace,
+      Tree);
 
    --  The identifier of a glyph, as a definition names it ("toolbar-back").
    --

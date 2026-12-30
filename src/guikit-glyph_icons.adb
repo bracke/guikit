@@ -25,7 +25,8 @@ package body Guikit.Glyph_Icons is
          when Full_Size    => "toolbar-full-size",
          when Print        => "toolbar-print",
          when Undo         => "toolbar-undo",
-         when Whitespace   => "toolbar-whitespace");
+         when Whitespace   => "toolbar-whitespace",
+         when Tree         => "toolbar-tree");
 
    function Definition
      (Icon_Id  : String;
@@ -188,6 +189,15 @@ package body Guikit.Glyph_Icons is
            & L ("rect=8,47,48,5,border")
            & L ("rect=8,12,5,40,border")
            & L ("rect=36,12,20,40,border");
+      elsif Icon_Id = "toolbar-tree" then
+         --  A folder and the two in it, joined as a tree's rows are.
+         return Header
+           & L ("rect=10,12,20,10,border")
+           & L ("rect=17,22,5,27,border")
+           & L ("rect=22,29,11,5,border")
+           & L ("rect=22,44,11,5,border")
+           & L ("rect=33,27,21,10,border")
+           & L ("rect=33,42,21,10,border");
       elsif Icon_Id = "toolbar-open-outside" then
          --  A box open at its top right corner, and an arrow leaving by it.
          return Header
