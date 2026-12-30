@@ -1486,6 +1486,13 @@ procedure Check_All is
       Require_Layer
         ("guikit-file_icons",
          [To_Unbounded_String ("Guikit.Draw")]);
+      --  A browser's controls draw their own glyphs, and a tab strip is
+      --  geometry alone.
+      Require_Layer
+        ("guikit-browser_controls",
+         [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Utf8")]);
+      Require_Layer ("guikit-tab_strips", No_Deps);
       Require_Every_Unit_Layered;
    end Check_Layering;
 
