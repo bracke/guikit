@@ -4,21 +4,29 @@ package body Guikit.File_Icons is
 
    function Id (Kind : Icon_Kind) return String is
      (case Kind is
-         when Folder       => "folder",
-         when Folder_Empty => "folder-empty",
-         when Text         => "text",
-         when Image        => "image",
-         when Executable   => "executable",
-         when Link         => "link",
-         when Ada_Source   => "ada",
-         when Markdown     => "markdown",
-         when Archive      => "archive",
-         when Audio        => "audio",
-         when Video        => "video",
-         when Pdf          => "pdf",
-         when Document     => "document",
-         when Spreadsheet  => "spreadsheet",
-         when Unknown      => "unknown");
+         when Folder           => "folder",
+         when Folder_Empty     => "folder-empty",
+         when Text             => "text",
+         when Image            => "image",
+         when Executable       => "executable",
+         when Link             => "link",
+         when Ada_Source       => "ada",
+         when Markdown         => "markdown",
+         when Archive          => "archive",
+         when Audio            => "audio",
+         when Video            => "video",
+         when Pdf              => "pdf",
+         when Document         => "document",
+         when Spreadsheet      => "spreadsheet",
+         when Code             => "code",
+         when Software_Package => "package",
+         when Email            => "email",
+         when Presentation     => "presentation",
+         when Settings         => "settings",
+         when Ebook            => "ebook",
+         when Font             => "font",
+         when Model            => "model",
+         when Unknown          => "unknown");
 
    function Definition
      (Icon_Id       : String;
@@ -44,6 +52,14 @@ package body Guikit.File_Icons is
          & L ("rect=5,0,13,32,base")
          & L ("rect=18,7,9,25,base")
          & L ("tri=18,0,27,7,18,7," & Corner_Role)
+         & Glyph);
+
+      --  The page on a grid twice as fine.
+      function Fine_Page (Glyph : String) return String is
+        (Header ("64")
+         & L ("rect=10,0,26,64,base")
+         & L ("rect=36,14,18,50,base")
+         & L ("tri=36,0,54,14,36,14," & Corner_Role)
          & Glyph);
    begin
       if Icon_Id = "folder" then
@@ -184,6 +200,71 @@ package body Guikit.File_Icons is
             & L ("rect=16,17,7,4,base")
             & L ("rect=9,22,6,5,base")
             & L ("rect=16,22,7,5,base"));
+      elsif Icon_Id = "code" then
+         return Fine_Page
+           (L ("tri=23,26,28,29,19,39,border")
+            & L ("tri=23,26,19,39,13,39,border")
+            & L ("tri=13,39,19,39,28,49,border")
+            & L ("tri=13,39,28,49,23,52,border")
+            & L ("tri=41,26,36,29,45,39,border")
+            & L ("tri=41,26,45,39,51,39,border")
+            & L ("tri=51,39,45,39,36,49,border")
+            & L ("tri=51,39,36,49,41,52,border")
+            & L ("tri=33,23,38,23,31,55,accent")
+            & L ("tri=33,23,31,55,26,55,accent"));
+      elsif Icon_Id = "package" then
+         return Fine_Page
+           (L ("rect=14,22,36,9,accent")
+            & L ("rect=16,33,32,22,accent")
+            & L ("rect=29,22,6,17,base")
+            & L ("rect=29,31,6,2,base"));
+      elsif Icon_Id = "email" then
+         return Fine_Page
+           (L ("rect=14,25,36,26,accent")
+            & L ("tri=14,25,18,25,32,38,border")
+            & L ("tri=14,25,32,38,32,42,border")
+            & L ("tri=50,25,46,25,32,38,border")
+            & L ("tri=50,25,32,38,32,42,border"));
+      elsif Icon_Id = "presentation" then
+         return Fine_Page
+           (L ("rect=12,20,40,3,border")
+            & L ("rect=14,23,36,23,accent")
+            & L ("rect=20,36,5,7,base")
+            & L ("rect=29,31,5,12,base")
+            & L ("rect=38,27,5,16,base")
+            & L ("rect=30,46,4,7,border")
+            & L ("rect=21,53,22,3,border"));
+      elsif Icon_Id = "settings" then
+         return Fine_Page
+           (L ("rect=15,25,34,3,border")
+            & L ("rect=15,38,34,3,border")
+            & L ("rect=15,51,34,3,border")
+            & L ("rect=36,22,6,9,accent")
+            & L ("rect=21,35,6,9,accent")
+            & L ("rect=33,48,6,9,accent"));
+      elsif Icon_Id = "ebook" then
+         return Fine_Page
+           (L ("rect=17,20,30,37,accent")
+            & L ("rect=21,20,2,37,border")
+            & L ("rect=28,27,14,3,base")
+            & L ("rect=28,33,9,3,base")
+            & L ("rect=23,51,24,3,base"));
+      elsif Icon_Id = "font" then
+         return Fine_Page
+           (L ("rect=16,21,32,6,border")
+            & L ("rect=16,21,4,12,border")
+            & L ("rect=44,21,4,12,border")
+            & L ("rect=29,21,6,30,border")
+            & L ("rect=24,47,16,4,border")
+            & L ("rect=16,55,32,3,accent"));
+      elsif Icon_Id = "model" then
+         return Fine_Page
+           (L ("tri=32,20,49,29,32,38,accent")
+            & L ("tri=32,20,32,38,15,29,accent")
+            & L ("tri=15,31,31,40,31,58,accent")
+            & L ("tri=15,31,31,58,15,49,accent")
+            & L ("tri=49,31,33,40,33,58,accent")
+            & L ("tri=49,31,33,58,49,49,accent"));
       else
          return "";
       end if;
@@ -213,11 +294,15 @@ package body Guikit.File_Icons is
       declare
          Ext : constant String := Ada.Characters.Handling.To_Lower (Name (Dot + 1 .. Name'Last));
       begin
-         if Ext in "txt" | "log" | "ini" | "cfg" | "conf" | "toml" | "yaml" | "yml" | "json" | "xml"
-                 | "html" | "htm" | "css" | "js" | "ts" | "c" | "h" | "cpp" | "hpp" | "py" | "rs" | "go"
-                 | "java" | "sh" | "bat" | "ps1" | "gpr" | "tex" | "rst" | "srt"
-         then
+         if Ext in "txt" | "log" | "tex" | "rst" | "srt" then
             return Text;
+         elsif Ext in "ini" | "cfg" | "conf" | "toml" | "yaml" | "yml" | "json" | "xml" then
+            return Settings;
+         elsif Ext in "html" | "htm" | "css" | "js" | "mjs" | "ts" | "tsx" | "jsx" | "c" | "h" | "cc" | "cpp" | "cxx"
+                    | "hpp" | "cs" | "py" | "rb" | "php" | "pl" | "lua" | "rs" | "go" | "java" | "kt" | "swift" | "sql"
+                    | "sh" | "bash" | "bat" | "ps1" | "gpr"
+         then
+            return Code;
          elsif Ext in "ads" | "adb" | "ada" then
             return Ada_Source;
          elsif Ext in "md" | "markdown" then
@@ -227,20 +312,32 @@ package body Guikit.File_Icons is
          then
             return Image;
          elsif Ext in "zip" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "tbz2" | "xz" | "txz" | "zst" | "rar"
-                    | "jar" | "cab" | "iso" | "deb" | "rpm" | "dmg"
+                    | "jar" | "cab" | "iso" | "dmg"
          then
             return Archive;
+         elsif Ext in "deb" | "rpm" | "appimage" | "flatpak" | "snap" | "apk" | "msi" then
+            return Software_Package;
+         elsif Ext in "eml" | "msg" | "mbox" then
+            return Email;
+         elsif Ext in "ppt" | "pptx" | "odp" then
+            return Presentation;
+         elsif Ext in "epub" | "mobi" | "azw3" | "cbz" | "cbr" | "cb7" then
+            return Ebook;
+         elsif Ext in "ttf" | "otf" | "ttc" | "woff" | "woff2" then
+            return Font;
+         elsif Ext in "stl" | "obj" | "glb" | "gltf" | "3mf" | "step" | "stp" | "blend" | "fcstd" then
+            return Model;
          elsif Ext in "mp3" | "wav" | "flac" | "ogg" | "oga" | "opus" | "m4a" | "aac" | "wma" | "mid" | "midi" then
             return Audio;
          elsif Ext in "mp4" | "mkv" | "webm" | "avi" | "mov" | "wmv" | "m4v" | "mpg" | "mpeg" | "flv" then
             return Video;
          elsif Ext = "pdf" then
             return Pdf;
-         elsif Ext in "doc" | "docx" | "odt" | "rtf" | "pages" | "ppt" | "pptx" | "odp" | "epub" then
+         elsif Ext in "doc" | "docx" | "odt" | "rtf" | "pages" then
             return Document;
          elsif Ext in "xls" | "xlsx" | "ods" | "csv" | "tsv" | "numbers" then
             return Spreadsheet;
-         elsif Ext in "exe" | "msi" | "com" | "appimage" | "bin" | "run" then
+         elsif Ext in "exe" | "com" | "bin" | "run" then
             return Executable;
          elsif Ext in "lnk" | "url" | "desktop" then
             return Link;
@@ -278,6 +375,10 @@ package body Guikit.File_Icons is
                   when Video | Pdf             => Accent_Red_Color,
                   when Spreadsheet             => Accent_Green_Color,
                   when Executable | Ada_Source => Icon_Program_Color,
+                  when Software_Package        => Accent_Yellow_Color,
+                  when Presentation            => Accent_Red_Color,
+                  when Model                   => Accent_Purple_Color,
+                  when Code | Email | Settings | Ebook | Font => Accent_Blue_Color,
                   when others                  => Selection_Color),
             --  What is drawn on a page is cut out of it in the colour behind.
             when Icon_Asset_Border =>

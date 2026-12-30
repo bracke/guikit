@@ -70,6 +70,14 @@ package body Guikit_Suite.File_Icons is
       Assert (FI.Kind_Of_Name ("photo.jpeg") = FI.Image, "a picture");
       Assert (FI.Kind_Of_Name ("main.adb") = FI.Ada_Source, "Ada source");
       Assert (FI.Kind_Of_Name ("notes.txt") = FI.Text, "text");
+      Assert (FI.Kind_Of_Name ("main.py") = FI.Code, "a program's source");
+      Assert (FI.Kind_Of_Name ("tool.deb") = FI.Software_Package, "software to install");
+      Assert (FI.Kind_Of_Name ("offer.eml") = FI.Email, "mail");
+      Assert (FI.Kind_Of_Name ("talk.odp") = FI.Presentation, "slides");
+      Assert (FI.Kind_Of_Name ("alire.toml") = FI.Settings, "settings");
+      Assert (FI.Kind_Of_Name ("novel.epub") = FI.Ebook, "a book");
+      Assert (FI.Kind_Of_Name ("serif.otf") = FI.Font, "a font");
+      Assert (FI.Kind_Of_Name ("part.stl") = FI.Model, "a model");
       Assert (FI.Kind_Of_Name ("README") = FI.Unknown, "a name with no extension says nothing");
       Assert (FI.Kind_Of_Name ("v1.2/README") = FI.Unknown, "a dot in a folder's name is not an extension");
       Assert (FI.Kind_Of_Name ("odd.") = FI.Unknown, "nor is a trailing dot");

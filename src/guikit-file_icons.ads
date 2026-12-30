@@ -28,6 +28,14 @@ package Guikit.File_Icons is
    --  @enum Pdf PDF document.
    --  @enum Document Word processing document.
    --  @enum Spreadsheet Spreadsheet workbook.
+   --  @enum Code Program source, a script or a web page.
+   --  @enum Software_Package Software to install.
+   --  @enum Email Saved electronic mail.
+   --  @enum Presentation Slides.
+   --  @enum Settings Settings or structured data.
+   --  @enum Ebook Electronic book or comic book.
+   --  @enum Font Font file.
+   --  @enum Model Three-dimensional model.
    --  @enum Unknown Fallback for unrecognized files.
    type Icon_Kind is
      (Folder,
@@ -44,6 +52,14 @@ package Guikit.File_Icons is
       Pdf,
       Document,
       Spreadsheet,
+      Code,
+      Software_Package,
+      Email,
+      Presentation,
+      Settings,
+      Ebook,
+      Font,
+      Model,
       Unknown);
 
    --  The identifier of an icon, as a definition names it ("folder", "pdf").
