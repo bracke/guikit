@@ -47,6 +47,11 @@ is
    function Row_Size (Row, Rows : Natural) return Natural is
      (Tab_Count / Rows + (if Row < Tab_Count mod Rows then 1 else 0));
 
+   --  Whether a row of Buttons is drawn as glyphs, and the room each takes.
+   function Has_Glyphs (F : Field) return Boolean is
+     (not F.Option_Icons.Is_Empty and then F.Option_Icons.Last_Index = F.Option_Labels.Last_Index);
+   Glyph_Room : constant Natural := Guikit.Layout.Scaled (Guikit.Layout.Toolbar_Button_Width, LH);
+
    --  The unstretched width a field's control needs. The value column is
    --  sized to the widest control across every section, so it stays put when
    --  switching sections.
@@ -101,6 +106,30 @@ is
      (if Option_Index (F) in 1 .. Natural (F.Option_Labels.Length)
       then F.Option_Labels.Element (Option_Index (F)) else F.Value);
 
+   --  The label of the glyph button under the pointer.
+   Pointed_Label : UString;
+
+   --  Leave out the glyphs under what was drawn since First.
+   procedure Drop_Covered_Glyphs (First : Positive) is
+   begin
+      for Index in reverse 1 .. P.Glyphs.Last_Index loop
+         declare
+            Glyph : constant Placed_Glyph := P.Glyphs (Index);
+         begin
+            if (for some Over in First .. Rectangles.Last_Index =>
+                  Rectangles (Over).X < Glyph.X + Glyph.Size
+                  and then Glyph.X < Rectangles (Over).X + Rectangles (Over).Width
+                  and then Rectangles (Over).Y < Glyph.Y + Glyph.Size
+                  and then Glyph.Y < Rectangles (Over).Y + Rectangles (Over).Height)
+            then
+               P.Glyphs.Delete (Index);
+            end if;
+         end;
+      end loop;
+   end Drop_Covered_Glyphs;
+
+   First_Above : Positive;
+
    procedure Add_Rect (X, Y, W, H : Natural; Color : Guikit.Draw.Render_Color) is
    begin
       if W > 0 and then H > 0 then
@@ -151,6 +180,7 @@ begin
    Text.Clear;
    Accessibility.Clear;
    P.Hits.Clear;
+   P.Glyphs.Clear;
    P.Drawn_Field := 0;
    Update_Rows;
 
@@ -160,6 +190,16 @@ begin
    Draw_Footer;
    Draw_Scrollbar;
    Draw_Close_Button;
+   First_Above := Rectangles.Last_Index + 1;
    Draw_Switch_Tooltip;
+   if Tooltip_Ready and then P.Listed = 0 and then Length (Pointed_Label) > 0 then
+      Guikit.Widgets.Draw_Hover_Tooltip
+        (Rectangles, Text, Clip_Width, Clip_Height,
+         Pointer_X   => Natural (Hover_X),
+         Pointer_Y   => Natural (Hover_Y),
+         Label       => To_String (Pointed_Label),
+         Line_Height => LH);
+   end if;
    Draw_Open_List;
+   Drop_Covered_Glyphs (First_Above);
 end Build_Frame;

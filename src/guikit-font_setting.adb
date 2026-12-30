@@ -92,6 +92,7 @@ package body Guikit.Font_Setting is
          Value         => To_Unbounded_String (Chosen),
          Option_Values => Values,
          Option_Labels => Labels,
+         Option_Icons  => <>,
          Min           => 0,
          Max           => 0,
          Enabled       => True,

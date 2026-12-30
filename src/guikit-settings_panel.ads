@@ -50,6 +50,7 @@ package Guikit.Settings_Panel is
    --  @field Value Stored text or selected option token.
    --  @field Option_Values Choice tokens or action identifiers.
    --  @field Option_Labels Captions parallel to Option_Values.
+   --  @field Option_Icons Buttons: a glyph for each button (see Glyph_Kind).
    --  @field Min Inclusive lower bound for numbers.
    --  @field Max Inclusive upper bound for numbers.
    --  @field Enabled Whether the field accepts user interaction.
@@ -61,6 +62,10 @@ package Guikit.Settings_Panel is
       Value         : UString;
       Option_Values : UString_Vectors.Vector;
       Option_Labels : UString_Vectors.Vector;
+      --  A row of Buttons with as many glyphs' identifiers here as it has
+      --  buttons (Guikit.Glyph_Icons.Id) is drawn as a toolbar's buttons are:
+      --  each a glyph (Placed_Glyphs), with its label as the tooltip.
+      Option_Icons  : UString_Vectors.Vector;
       Min           : Integer := 0;
       Max           : Integer := 0;
       Enabled       : Boolean := True;
@@ -215,6 +220,32 @@ package Guikit.Settings_Panel is
    --  @return The field, of no width when no Text field is focused or it was
    --    not drawn.
    function Drawn_Text (P : Panel) return Guikit.Text_Fields.Drawn_Field;
+
+   --  A glyph button's glyph, where the last frame has it.
+   --
+   --  @field Id The glyph's identifier (Guikit.Glyph_Icons.Id).
+   --  @field X Left edge in pixels.
+   --  @field Y Top edge in pixels.
+   --  @field Size Side of its square in pixels.
+   --  @field Enabled Whether its button can be pressed.
+   type Placed_Glyph is record
+      Id      : UString;
+      X, Y    : Natural := 0;
+      Size    : Natural := 0;
+      Enabled : Boolean := True;
+   end record;
+
+   --  Glyphs in the order drawn.
+   package Placed_Glyph_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Placed_Glyph);
+
+   --  The glyphs of the last frame's glyph buttons, which the application
+   --  draws over the panel in its text colour (the disabled one for a button
+   --  that is not enabled): a panel drawn over other content has no triangles.
+   --  One under a tooltip or an open list is left out.
+   --
+   --  @param P Panel to query.
+   --  @return The glyphs.
+   function Placed_Glyphs (P : Panel) return Placed_Glyph_Vectors.Vector;
 
    --  Press-to-capture for Shortcut fields. Clicking a Shortcut row arms it; the
    --  panel then reports Is_Capturing so the caller can route the next physical
@@ -472,6 +503,7 @@ private
    --  @field Anchor Where the selection in Caret_Field began.
    --  @field Drawn_Field Field the last frame drew as edited, or zero.
    --  @field Scrolled How that field's value was scrolled.
+   --  @field Glyphs The glyph buttons' glyphs of the last frame.
    --  @field Pending Change waiting for the application.
    --  @field Listed Index of the open dropdown or zero.
    --  @field Box_X Left edge of the dropdown anchor in pixels.
@@ -509,6 +541,7 @@ private
       Content_Rows  : Natural := 0;   --  total rows from the last render
       Visible_Rows  : Natural := 0;   --  visible rows from the last render
       Hits          : Hit_Rect_Vectors.Vector;   --  from the last Build_Frame
+      Glyphs        : Placed_Glyph_Vectors.Vector;   --  from it, too
       Pending       : Change;
       --  The open list, that of the Dropdown Listed (a 1-based index into
       --  Fields), and where the last frame drew that field's box.

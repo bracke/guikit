@@ -512,6 +512,8 @@ package body Guikit.Settings_Panel is
       Line_Height => P.Config.Line_Height,
       Scrolled    => (if P.Drawn_Field = H.Field_Index then P.Scrolled else (others => <>)));
 
+   function Placed_Glyphs (P : Panel) return Placed_Glyph_Vectors.Vector is (P.Glyphs);
+
    function Drawn_Text (P : Panel) return Guikit.Text_Fields.Drawn_Field is
    begin
       for H of P.Hits loop

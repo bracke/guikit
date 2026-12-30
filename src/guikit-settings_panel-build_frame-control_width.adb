@@ -26,6 +26,9 @@ begin
             Count : constant Natural := Natural (F.Option_Labels.Length);
             Sum   : Natural := 0;
          begin
+            if Has_Glyphs (F) then
+               return Count * Glyph_Room;
+            end if;
             for J in 1 .. Count loop
                Sum := Sum
                  + Guikit.Layout.Button_Width (To_String (F.Option_Labels.Element (J)), LH);

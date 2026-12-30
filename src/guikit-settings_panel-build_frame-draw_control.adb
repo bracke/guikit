@@ -200,8 +200,48 @@ begin
       when Buttons =>
          declare
             Count : constant Natural := Natural (F.Option_Labels.Length);
+
+            --  The buttons as a toolbar has them, at the row's right edge.
+            procedure Draw_Glyph_Buttons is
+               Room  : constant Natural := Natural'Min (Glyph_Room, Content_W / Count);
+               Row_X : constant Natural := Content_X + Content_W - Count * Room;
+            begin
+               for J in 1 .. Count loop
+                  declare
+                     Area    : constant Guikit.Layout.Toolbar_Button_Area :=
+                       Guikit.Layout.Toolbar_Button_Area_Of (Row_X + (J - 1) * Room, Row_Y, Room, Row_H, LH);
+                     Over    : constant Boolean :=
+                       F.Enabled and then Hover_X >= Area.X and then Hover_X < Area.X + Area.Width
+                       and then Hover_Y >= Area.Y and then Hover_Y < Area.Y + Area.Height;
+                     Current : constant Boolean :=
+                       F.Enabled and then Focused and then I = P.Focused and then J = Focused_Button (P);
+                  begin
+                     Guikit.Widgets.Draw_Toolbar_Button (Rectangles, Clip_Width, Clip_Height, Area, Hovered => Over);
+                     if Current then
+                        Guikit.Widgets.Draw_Focus_Ring
+                          (Rectangles, Clip_Width, Clip_Height, Area.X, Area.Y, Area.Width, Area.Height);
+                     end if;
+                     if Over then
+                        Pointed_Label := F.Option_Labels.Element (J);
+                     end if;
+                     P.Glyphs.Append
+                       (Placed_Glyph'
+                          (Id => F.Option_Icons.Element (J), X => Area.Icon_X, Y => Area.Icon_Y,
+                           Size => Area.Icon_Size, Enabled => F.Enabled));
+                     Add_Hit (Hit_Button, I, J, Area.X, Area.Y, Area.Width, Area.Height);
+                     Accessibility.Append
+                       (Guikit.Draw.Accessibility_Node'
+                          (Role => Guikit.Draw.Role_Button,
+                           X => Area.X, Y => Area.Y, Width => Area.Width, Height => Area.Height,
+                           Name => F.Option_Labels.Element (J), Description => F.Label, Enabled => F.Enabled,
+                           Focused => Current, others => <>));
+                  end;
+               end loop;
+            end Draw_Glyph_Buttons;
          begin
-            if Count > 0 and then G.Ctrl_W > 0 then
+            if Count > 0 and then Has_Glyphs (F) then
+               Draw_Glyph_Buttons;
+            elsif Count > 0 and then G.Ctrl_W > 0 then
                declare
                   --  A column too narrow even for the gaps leaves no width.
                   Even_W : constant Natural :=

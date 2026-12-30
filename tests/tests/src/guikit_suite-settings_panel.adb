@@ -47,6 +47,7 @@ package body Guikit_Suite.Settings_Panel is
    procedure Test_Button_Layouts_Scale (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Wheel_Scroll_Sticks (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Disabled_Buttons (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Glyph_Buttons (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Short_Panel_Draws_No_Rows (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Handle_Key (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Button_Keys (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -220,6 +221,9 @@ package body Guikit_Suite.Settings_Panel is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Disabled_Buttons'Access,
          "a disabled button row draws muted and its buttons do not press");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Glyph_Buttons'Access,
+         "a row of buttons with glyphs draws them as a toolbar's, named by tooltip");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Short_Panel_Draws_No_Rows'Access,
          "a panel too short for a row draws none, and no row ever reaches past the panel's bottom");
@@ -1199,6 +1203,48 @@ package body Guikit_Suite.Settings_Panel is
       Assert (Change.Kind = SP.No_Change, "a disabled button does not press");
       Assert (Colour = Guikit.Draw.Disabled_Text_Color, "a disabled button's label is muted");
    end Test_Disabled_Buttons;
+
+   procedure Test_Glyph_Buttons (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P      : SP.Panel;
+      Fields : SP.Field_Vectors.Vector;
+      Rects  : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text   : Guikit.Draw.Text_Command_Vectors.Vector;
+      Nodes  : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      Glyphs : SP.Placed_Glyph_Vectors.Vector;
+
+      function Says (Label : String) return Boolean is
+        (for some Command of Text => To_String (Command.Text) = Label);
+
+      function Named (Label : String) return Boolean is
+        (for some Node of Nodes => To_String (Node.Name) = Label);
+   begin
+      Fields.Append
+        (SP.Field'(Key => U ("entry"), Label => U (""), Kind => SP.Buttons,
+                   Option_Values => Options ("add", "remove"),
+                   Option_Labels => Options ("Add", "Remove"),
+                   Option_Icons  => Options ("toolbar-create", "toolbar-delete"), others => <>));
+      SP.Set_Fields (P, Fields);
+      SP.Build_Frame (P, 0, 0, 500, 300, 500, 300, True, -1, -1, Rects, Text, Nodes);
+      Glyphs := SP.Placed_Glyphs (P);
+      Assert (Natural (Glyphs.Length) = 2 and then To_String (Glyphs (2).Id) = "toolbar-delete"
+              and then Glyphs (1).X + Glyphs (1).Size <= Glyphs (2).X,
+              "each button has its glyph, side by side");
+      Assert (not Says ("Add") and then not Says ("Remove"), "no label stands in the row");
+      Assert (Named ("Add") and then Named ("Remove"), "a screen reader has the labels");
+
+      declare
+         X : constant Natural := Glyphs (2).X + 2;
+         Y : constant Natural := Glyphs (2).Y + 2;
+      begin
+         SP.Build_Frame (P, 0, 0, 500, 300, 500, 300, True, X, Y, Rects, Text, Nodes, Tooltip_Ready => False);
+         Assert (not Says ("Remove"), "no tooltip while the pointer moves");
+         SP.Build_Frame (P, 0, 0, 500, 300, 500, 300, True, X, Y, Rects, Text, Nodes);
+         Assert (Says ("Remove"), "the tooltip names the button");
+         Assert (SP.Click (P, X, Y), "a click on the glyph lands on the panel");
+         Assert (To_String (SP.Take_Change (P).Value) = "remove", "and presses its button");
+      end;
+   end Test_Glyph_Buttons;
 
    procedure Test_Close_Button_Drawn_Where_Hit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
