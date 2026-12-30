@@ -209,7 +209,24 @@ package body Guikit_Suite.Command_Palette is
 
    procedure Test_Filter_And_Select (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
+      use type Guikit.Draw.Render_Color;
       P : CP.Palette;
+
+      --  The colour a frame draws the query in.
+      function Query_Color return Guikit.Draw.Render_Color is
+         Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+         Text  : Guikit.Draw.Text_Command_Vectors.Vector;
+         Icons : Guikit.Draw.Icon_Command_Vectors.Vector;
+         Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+      begin
+         CP.Build_Frame (P, 0, 0, 600, 400, 600, 400, True, -1, -1, Rects, Text, Icons, Nodes);
+         for Command of Text loop
+            if To_String (Command.Text) = CP.Query (P) then
+               return Command.Color;
+            end if;
+         end loop;
+         raise Program_Error with "the query is not drawn";
+      end Query_Color;
    begin
       CP.Set_Commands (P, Sample);
       Assert (CP.Result_Count (P) = 3, "all commands show for an empty query");
@@ -233,6 +250,7 @@ package body Guikit_Suite.Command_Palette is
 
       CP.Set_Query (P, "zzz");
       Assert (CP.Result_Count (P) = 0, "a non-matching query yields no results");
+      Assert (Query_Color = Guikit.Draw.Error_Text_Color, "and is red");
       --  Unfiltered, as a prompt: every row stays, whatever is typed.
       declare
          Config : CP.Configuration;
@@ -240,6 +258,7 @@ package body Guikit_Suite.Command_Palette is
          Config.Filter := False;
          CP.Set_Configuration (P, Config);
          Assert (CP.Result_Count (P) = 3 and then CP.Query (P) = "zzz", "unfiltered, every row shows");
+         Assert (Query_Color = Guikit.Draw.Text_Color, "and what is typed is not red");
          Config.Filter := True;
          CP.Set_Configuration (P, Config);
          Assert (CP.Result_Count (P) = 0, "filtered again, the query narrows them");
@@ -512,7 +531,9 @@ package body Guikit_Suite.Command_Palette is
          CP.Set_Query (P, Query);
          CP.Build_Frame (P, 0, 0, Width, Height, Width, Height, True, -1, -1, Rects, Text, Icons, Nodes);
          for Command of Text loop
-            if Command.X = Field_X and then Command.Color = Guikit.Draw.Text_Color and then Command.Y < Layout.Results_Y
+            if Command.X = Field_X and then Command.Y < Layout.Results_Y
+              and then Command.Color =
+                (if CP.Result_Count (P) = 0 then Guikit.Draw.Error_Text_Color else Guikit.Draw.Text_Color)
             then
                Shown := Command.Text;
                Field_W := Command.Width;
