@@ -153,6 +153,13 @@ package Guikit.Settings_Panel is
    --  @param Forward True for the next value, False for the previous one.
    procedure Cycle_Choice (P : in out Panel; Forward : Boolean);
 
+   --  Press the focused Buttons row's highlighted button (Focused_Button), as
+   --  a click on it does: emits Button_Pressed. Nothing happens when the
+   --  focused field is no Buttons row or is disabled.
+   --
+   --  @param P Panel to update.
+   procedure Press_Focused_Button (P : in out Panel);
+
    --  Step the focused Number up or down by one, clamped to [Min .. Max]. Emits
    --  Value_Changed when the value changes.
    --

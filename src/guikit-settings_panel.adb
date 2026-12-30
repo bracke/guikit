@@ -256,7 +256,6 @@ package body Guikit.Settings_Panel is
               else 1);
    end Focused_Button;
 
-   --  Press the focused Buttons row's highlighted button.
    procedure Press_Focused_Button (P : in out Panel) is
       Ok : Boolean;
       F  : constant Field := Focused_Field (P, Ok);
