@@ -7,6 +7,7 @@ with Guikit_Suite.Frame_Analysis;
 with Guikit_Suite.Palette;
 with Guikit_Suite.Command_Palette;
 with Guikit_Suite.Row_Form;
+with Guikit_Suite.Regexp_Helper;
 with Guikit_Suite.Settings_Panel;
 with Guikit_Suite.File_Icons;
 with Guikit_Suite.Segmented;
@@ -41,6 +42,7 @@ package body Guikit_Suite is
       Result.Add_Test (Guikit_Suite.Palette.Suite);
       Result.Add_Test (Guikit_Suite.Command_Palette.Suite);
       Result.Add_Test (Guikit_Suite.Row_Form.Suite);
+      Result.Add_Test (Guikit_Suite.Regexp_Helper.Suite);
       Result.Add_Test (Guikit_Suite.Settings_Panel.Suite);
       Result.Add_Test (Guikit_Suite.File_Icons.Suite);
       Result.Add_Test (Guikit_Suite.Segmented.Suite);

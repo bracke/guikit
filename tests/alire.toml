@@ -40,6 +40,9 @@ humanize = { path = "../../humanize" }
 [[pins]]
 a11y = { path = "../../a11ykit" }
 
+[[pins]]
+regexp = { path = "../../regexp" }
+
 [[depends-on]]
 aunit = "^26.0.0"
 

@@ -74,6 +74,15 @@ a11y = "*"
 [[pins]]
 a11y = { path = "../a11ykit" }
 
+# The regexp helper (Guikit.Regexp_Builder, Guikit.Regexp_Forms) compiles and
+# tries the expressions it builds with the regexp crate: a sibling checkout
+# too, pinned by every application that builds guikit.
+[[depends-on]]
+regexp = "~0.1.0-dev"
+
+[[pins]]
+regexp = { path = "../regexp" }
+
 # Build dependencies in the development profile (-Og) too, not the default release
 # (-O3). Alire only puts the *root* in development and leaves dependencies at -O3,
 # which is a lot of optimisation for code we are only about to test -- and the

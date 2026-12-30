@@ -78,7 +78,7 @@ jobs:
           clone_at truststores 90ce36a625ce8687685e0bf98ce279ee0f39c697
           clone_at tarlib 1a6f22ae04e89a2e634d00f283527d337e3d3b1b
           clone_at awklib 648bd7466e3b36112027c2116326b146224b2e21
-          clone_at regexp 1925917d84e16a7a8890df8a1668b45c69a2ac55
+          clone_at regexp da252cface76b32991eb4bb7f0f8c82aa65192e6
 
       - name: Compute an OS-stable i18n upstream cache key
         id: cldr_key

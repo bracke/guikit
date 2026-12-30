@@ -1344,6 +1344,16 @@ procedure Check_All is
       Require_Layer ("guikit-browser_controls", [To_Unbounded_String ("Guikit.Draw"),
                                                To_Unbounded_String ("Guikit.Utf8")]);
       Require_Layer ("guikit-error_log", No_Deps);
+      --  The regexp helper: the builder is text alone, the regexp crate's
+      --  and nothing of guikit's; its form is a row form, laid out by
+      --  guikit's layout, with the application's wording.
+      Require_Layer ("guikit-regexp_builder", No_Deps);
+      Require_Layer
+        ("guikit-regexp_forms",
+         [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Regexp_Builder"),
+          To_Unbounded_String ("Guikit.Row_Form")]);
       --  The start-up report reads the renderer's state and writes it to the
       --  error log.
       Require_Layer

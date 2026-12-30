@@ -80,6 +80,13 @@ applications; the `launcher` app is its second consumer.
 - `Guikit.Row_Form` is a dialog whose rows hold several controls side by side
   (captions, dropdowns, text fields, buttons, texts with a part marked). The
   caller hands over the rows and takes back what was changed (`Take_Change`).
+- `Guikit.Regexp_Builder` and `Guikit.Regexp_Forms` are the regexp helper, a row
+  form that builds a regular expression from blocks (text, digits, letters,
+  separators, dates, one of several words, anything), each repeated as chosen,
+  and says whether it is valid and where it is wrong while trying it on the
+  caller's names or lines. `Regexp_Forms` is generic over the application's
+  wording, a function from a `regexp.*` key and up to two named values to its
+  text; Files' catalogues hold the English keys and their translations.
 - **`Guikit.Layout`** — pure geometry helpers: caret advance, scrollbar, toolbar,
   bottom-bar, filter, settings and palette layouts + result-row/hit-testing,
   label measuring, and overflow-safe arithmetic.
@@ -217,8 +224,8 @@ the save. Use a regular file for `settings`. Symbolic links are skipped.
 ## Build
 
 The library and tests require sibling checkouts of `../textrender`,
-`../hostkit`, `../messages`, `../i18n`, `../humanize` and `../a11ykit`
-(the `a11y` crate). Applications using GuiKit need the same pins in their
+`../hostkit`, `../messages`, `../i18n`, `../humanize`, `../regexp` and
+`../a11ykit` (the `a11y` crate). Applications using GuiKit need the same pins in their
 root manifest because Alire only applies pins from the root crate.
 Alire resolves the Vulkan and GLFW bindings from its index.
 

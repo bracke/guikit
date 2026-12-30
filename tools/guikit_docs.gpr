@@ -6,6 +6,7 @@ with "i18n.gpr";
 with "messages.gpr";
 with "opengl-glfw.gpr";
 with "opengl.gpr";
+with "regexp.gpr";
 with "textrender.gpr";
 with "aunit.gpr";
 
@@ -31,6 +32,7 @@ project Guikit_Docs is
          Messages'Project_Dir & "messages.gpr",
          OpenGL.Glfw'Project_Dir & "opengl-glfw.gpr",
          OpenGL'Project_Dir & "opengl.gpr",
+         Regexp'Project_Dir & "regexp.gpr",
          Textrender'Project_Dir & "textrender.gpr");
    end Documentation;
 end Guikit_Docs;
