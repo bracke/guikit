@@ -1481,6 +1481,14 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Utf8.Editing"),
           To_Unbounded_String ("Guikit.Widgets")]);
       Require_Layer
+        ("guikit-row_form",
+         [To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Dropdown"),
+          To_Unbounded_String ("Guikit.Input"),
+          To_Unbounded_String ("Guikit.Layout"),
+          To_Unbounded_String ("Guikit.Text_Fields"),
+          To_Unbounded_String ("Guikit.Widgets")]);
+      Require_Layer
         ("guikit-glyph_icons",
          [To_Unbounded_String ("Guikit.Draw")]);
       Require_Layer

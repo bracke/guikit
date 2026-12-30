@@ -77,6 +77,9 @@ applications; the `launcher` app is its second consumer.
   chosen one (`Draw_Box`) and a scrolling list over everything else (`Draw_List`) that
   opens where there is room, driven by keys, typed letters, wheel and pointer through a
   `List_State`. `Guikit.Settings_Panel` offers it as the field kind `Dropdown`.
+- `Guikit.Row_Form` is a dialog whose rows hold several controls side by side
+  (captions, dropdowns, text fields, buttons, texts with a part marked). The
+  caller hands over the rows and takes back what was changed (`Take_Change`).
 - **`Guikit.Layout`** — pure geometry helpers: caret advance, scrollbar, toolbar,
   bottom-bar, filter, settings and palette layouts + result-row/hit-testing,
   label measuring, and overflow-safe arithmetic.
