@@ -8,12 +8,13 @@ procedure Emit_Codepoint
    Origin_X          : Float;
    Cell_Y            : Float)
 is
-   --  Whether a letter stands in the middle of its cells: Hebrew ones and
-   --  broad ones (Guikit.Utf8.Is_Broad_Letter). They come from faces of
+   --  Whether a letter stands in the middle of its cells: Hebrew, Thai and
+   --  Lao ones and broad ones (Guikit.Utf8.Is_Broad_Letter). They come from faces of
    --  letters of differing widths and join nothing; at its cell's left edge a
    --  narrow vav had all of its room on one side.
    function Is_Centred (Code : Natural) return Boolean is
-     (Code in 16#05D0# .. 16#05F4# | 16#FB1D# .. 16#FB4F# or else Guikit.Utf8.Is_Broad_Letter (Code));
+     (Code in 16#05D0# .. 16#05F4# | 16#FB1D# .. 16#FB4F# | 16#0E01# .. 16#0EDF#
+      or else Guikit.Utf8.Is_Broad_Letter (Code));
 
    Codepoint : Textrender.Codepoint;
    Metrics   : Textrender.Glyph_Metric;

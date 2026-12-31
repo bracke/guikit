@@ -14,6 +14,15 @@ is
    Skip    : Natural :=
      (if Text.Cut_Columns = Auto_Cut then Guikit.Bidi.Cut_Columns (Laid, Text.Width / R.Cell_Width)
       else Text.Cut_Columns);
+
+   --  The stroke that lengthens a join between Arabic letters.
+   Tatweel : constant := 16#0640#;
+
+   --  Whether a lam-alef ligature is joined to the letter before it, on its
+   --  right: one of the four final forms.
+   function Is_Joined_Ligature (Code : Natural) return Boolean is
+     (Code in 16#FEF6# | 16#FEF8# | 16#FEFA# | 16#FEFC#);
+
    --  The cluster's glyphs drawn one by one: none when it is one shape.
    Glyph_Count : Natural;
 begin
@@ -40,18 +49,30 @@ begin
          end if;
          for G in Item.Glyph_First .. Item.Glyph_First + Glyph_Count - 1 loop
             declare
-               Base : constant Boolean := G = Item.Glyph_First and then Item.Units > 0;
+               Base   : constant Boolean := G = Item.Glyph_First and then Item.Units > 0;
+               --  A lam-alef ligature is one glyph over two letters' cells.
+               --  Joined to the letter on its right it stands in the left
+               --  one, the stroke of the join drawn on through the other;
+               --  alone it stands in the middle of both.
+               Joined : constant Boolean :=
+                 Base and then Item.Ligature and then Item.Units = 2
+                 and then Is_Joined_Ligature (Laid.Glyphs (G)) and then Font_Has (Tatweel);
             begin
+               if Joined then
+                  Emit_Codepoint
+                    (Glyphs, Overlay, Text, Tatweel,
+                     Unit_Width => 1,
+                     Origin_X   => Cell_X + Float (R.Cell_Width),
+                     Cell_Y     => Cell_Y);
+               end if;
                Emit_Codepoint
                  (Glyphs,
                   Overlay,
                   Text,
                   Laid.Glyphs (G),
                   Unit_Width => (if Base then Item.Units else 0),
-                  --  A lam-alef ligature is one glyph over two
-                  --  letters' cells: centred across them.
                   Origin_X   =>
-                    (if Base and then Item.Ligature
+                    (if Base and then Item.Ligature and then not Joined
                      then Cell_X + Float (Sat_Mul (Item.Units - 1, R.Cell_Width)) / 2.0
                      else Cell_X),
                   Cell_Y     => Cell_Y);

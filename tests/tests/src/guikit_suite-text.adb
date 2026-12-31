@@ -38,7 +38,7 @@ package body Guikit_Suite.Text is
    procedure Test_Empty_Box_Draws_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Marks_Sit_On_Their_Letter (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Joined_Characters (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Hebrew_Letters_Are_Centred (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
@@ -551,15 +551,16 @@ package body Guikit_Suite.Text is
       Assert (Pictures ([16#1F1E9#, 16#1F1F0#]) <= 2, "a flag is one picture, or its two letters");
    end Test_Joined_Characters;
 
-   --  Hebrew letters of differing widths each stand in the middle of their
-   --  cell: a narrow vav has as much room before it as after it.
-   procedure Test_Hebrew_Letters_Are_Centred (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   --  Hebrew and Thai letters of differing widths each stand in the middle of
+   --  their cell: a narrow vav has as much room before it as after it. A
+   --  joined lam-alef reaches the letter it is joined to.
+   procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Cell  : constant := 40;
       R     : Guikit.Text.Renderer;
       Empty : Text_Command_Vectors.Vector;
    begin
-      if not Font_Available ("Hebrew letters are centred") then
+      if not Font_Available ("letters are evenly spaced") then
          return;
       end if;
       Assert
@@ -568,7 +569,7 @@ package body Guikit_Suite.Text is
             Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
             Pixel_Size => 64, Cell_Width => Cell, Cell_Height => 90) = Text_Render_Success,
          "the renderer loads");
-      for Letter of Codepoint_List'[16#05D5#, 16#05DD#, 16#05D9#] loop
+      for Letter of Codepoint_List'[16#05D5#, 16#05DD#, 16#05D9#, 16#0E40#, 16#0E01#] loop
          declare
             Glyphs : constant Glyph_Command_Vectors.Vector :=
               Guikit.Text.Build_Glyphs (R, Line (Guikit.Utf8.Encode (Letter)), Empty).Glyphs;
@@ -581,7 +582,28 @@ package body Guikit_Suite.Text is
             end if;
          end;
       end loop;
-   end Test_Hebrew_Letters_Are_Centred;
+
+      --  Seen, lam, alef: the ligature in the left cell, the join's stroke
+      --  in the middle one, seen in the right one.
+      if Guikit.Text.Can_Draw_Form (16#FEFC#) then
+         declare
+            Glyphs : constant Glyph_Command_Vectors.Vector :=
+              Guikit.Text.Build_Glyphs
+                (R, Line (Guikit.Utf8.Encode (16#0633#) & Guikit.Utf8.Encode (16#0644#)
+                          & Guikit.Utf8.Encode (16#0627#)), Empty).Glyphs;
+            Strokes : Natural := 0;
+         begin
+            for Glyph of Glyphs loop
+               if Glyph.Codepoint = 16#0640# then
+                  Strokes := Strokes + 1;
+                  Assert (Glyph.X in Float (Cell) - 6.0 .. Float (Cell) + 6.0,
+                          "the join is in the middle cell, at" & Glyph.X'Image);
+               end if;
+            end loop;
+            Assert (Strokes = 1, "a joined lam-alef has its join drawn on:" & Strokes'Image);
+         end;
+      end if;
+   end Test_Letters_Are_Evenly_Spaced;
 
    procedure Test_Right_To_Left_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -740,7 +762,7 @@ package body Guikit_Suite.Text is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Joined_Characters'Access, "code points that are one character are drawn as one");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Hebrew_Letters_Are_Centred'Access, "Hebrew letters stand in the middle of their cells");
+        (T, Test_Letters_Are_Evenly_Spaced'Access, "letters of differing widths are evenly spaced");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is
