@@ -253,6 +253,8 @@ package body Guikit_Suite.Utf8 is
               "a skin tone after a letter stands for itself");
       Assert (Guikit.Utf8.Display_Units ("1" & E (16#FE0F#) & E (16#20E3#) & "1") = 3,
               "a digit on a key is one picture of two cells, a digit alone one cell");
+      Assert (Guikit.Utf8.Display_Units (E (16#12A0#) & E (16#13B3#) & E (16#1D504#)) = 6,
+              "an Ethiopic, a Cherokee and a mathematical letter take two cells each");
       --  Hangul "han" as its three letters, and as a syllable and a final.
       Assert (Guikit.Utf8.Display_Units (E (16#1112#) & E (16#1161#) & E (16#11AB#)) = 2,
               "a Korean syllable stored as its letters is one of two cells");

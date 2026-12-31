@@ -84,10 +84,11 @@ is
       return False;
    end Already_Carried;
 
-   --  A codepoint, or several joined, the font holds as a picture leaves as an icon rather
-   --  than a glyph quad. The quads read the alpha atlas, and a coverage
-   --  value has nowhere to keep a colour; the icon pass already draws
-   --  arbitrary RGBA, so the picture goes there instead.
+   --  A codepoint, or several joined, the font holds as a picture leaves as
+   --  an icon rather than a glyph quad, reduced where it is wider than Units
+   --  cells. The quads read the alpha atlas, and a coverage value has nowhere
+   --  to keep a colour; the icon pass already draws arbitrary RGBA, so the
+   --  picture goes there instead.
    --
    --  False when there is no decoder installed, no picture for this
    --  sequence, or it decodes to nothing -- in which case the caller
@@ -96,7 +97,8 @@ is
      (Codes    : Textrender.Codepoint_List;
       Origin_X : Float;
       Cell_Y   : Float;
-      Overlay  : Boolean)
+      Overlay  : Boolean;
+      Units    : Positive := 2)
       return Boolean is separate;
 
    --  Where Mark, of these metrics, goes relative to the origin of the

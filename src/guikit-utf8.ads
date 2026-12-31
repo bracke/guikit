@@ -69,7 +69,7 @@ package Guikit.Utf8 is
    --  an invisible format character (zero-width space, non-joiner and joiner,
    --  directional marks, soft hyphen, word joiner, byte-order mark, emoji
    --  tags), 2 for an East Asian wide (including CJK Extension B and later) or
-   --  emoji codepoint, else 1. That is a codepoint alone: one that a character
+   --  emoji codepoint or a broad letter (Is_Broad_Letter), else 1. That is a codepoint alone: one that a character
    --  before it takes in is measured by Measure.
    --
    --  @param Codepoint A Unicode codepoint.
@@ -84,6 +84,15 @@ package Guikit.Utf8 is
    --  @param Codepoint A Unicode codepoint.
    --  @return True when nothing is drawn for it.
    function Is_Invisible_Codepoint (Codepoint : Natural) return Boolean;
+
+   --  Whether a codepoint is a letter of a script whose letters are too broad
+   --  for one cell: Ethiopic, Cherokee, and the mathematical letters.
+   --
+   --  @param Codepoint A Unicode codepoint.
+   --  @return True for a letter that takes two cells, though not East Asian.
+   function Is_Broad_Letter (Codepoint : Natural) return Boolean is
+     (Codepoint in 16#1200# .. 16#135A# | 16#1360# .. 16#13FF# | 16#2D80# .. 16#2DDF#
+        | 16#AB00# .. 16#AB2F# | 16#AB70# .. 16#ABBF# | 16#1D400# .. 16#1D7FF#);
 
    --  Whether a codepoint is a regional indicator, two of which make a flag.
    --

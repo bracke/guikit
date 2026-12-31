@@ -3,7 +3,8 @@ function Emit_Colour_Glyph
   (Codes    : Textrender.Codepoint_List;
    Origin_X : Float;
    Cell_Y   : Float;
-   Overlay  : Boolean)
+   Overlay  : Boolean;
+   Units    : Positive := 2)
    return Boolean
 is
    Colour    : Textrender.Colour_Glyph;
@@ -44,6 +45,14 @@ begin
    Icon.Draw_Height := Colour.Height;
    Icon.Thumbnail_Width := Colour.Width;
    Icon.Thumbnail_Height := Colour.Height;
+   if Colour.Width > Sat_Mul (Units, R.Cell_Width) then
+      --  Reduced to the cells it has, about the middle of its height.
+      Icon.Draw_Width := Natural'Max (1, Sat_Mul (Units, R.Cell_Width));
+      Icon.Draw_Height := Natural'Max (1, Sat_Mul (Colour.Height, Icon.Draw_Width) / Colour.Width);
+      Icon.Size := Icon.Draw_Width;
+      Icon.Y := Icon.Y + (Colour.Height - Icon.Draw_Height) / 2;
+      Append (Id, " in" & Units'Image);
+   end if;
    Icon.Overlay := Overlay;
    if Overlay then
       Icon.Glyph_Level := Result.Overlay_Levels.Last_Index + 1;

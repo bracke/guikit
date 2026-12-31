@@ -533,6 +533,10 @@ package body Guikit_Suite.Text is
             Pixel_Size => 32, Cell_Width => 20, Cell_Height => 40) = Text_Render_Success,
          "the renderer loads");
       Assert (Pictures ([Character'Pos ('a'), 16#AD#, Character'Pos ('b')]) = 2, "a soft hyphen is not drawn");
+      --  U+2600, a sun: a symbol of one cell unless asked to be a picture.
+      for Icon of Drawn ([16#2600#, Character'Pos ('b')]).Colour_Icons loop
+         Assert (Icon.Draw_Width <= 20, "a symbol of one cell stays in it:" & Icon.Draw_Width'Image);
+      end loop;
       Assert (Pictures ([16#1112#, 16#1161#, 16#11AB#]) = Pictures ([16#D55C#]),
               "a Korean syllable stored as its letters is drawn as one");
       Assert (Pictures ([16#1112#, 16#1161#, 16#11AB#, 16#1100#, 16#116E#, 16#11A8#])

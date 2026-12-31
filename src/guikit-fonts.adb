@@ -70,8 +70,10 @@ package body Guikit.Fonts is
    --  Sinhala, Thai, Lao, Tibetan (Noto Serif), Myanmar, Khmer, Mongolian,
    --  the scripts of Indonesia and the Philippines, Syriac and N'Ko, the
    --  Korean faces (Nanum Gothic, Un Dotum, Droid Sans Fallback, Noto Sans
-   --  CJK, Apple SD Gothic Neo, Malgun Gothic) after the CJK ones, so they answer for
-   --  Hangul and leave ideographs and kana to VL Gothic, and Windows'
+   --  CJK, Apple SD Gothic Neo, Malgun Gothic) after the CJK ones, so they
+   --  answer for Hangul and leave ideographs and kana to VL Gothic, Noto Sans'
+   --  faces of Ethiopic, Cherokee, further symbols and mathematical letters,
+   --  and Windows'
    --  Nirmala UI, Leelawadee UI, Myanmar Text, Microsoft Himalaya, Mongolian
    --  Baiti, Javanese Text and Estrangelo Edessa for those. A
    --  missing font is simply skipped.
@@ -153,6 +155,14 @@ package body Guikit.Fonts is
       At_Path ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc#1", False, 13, 16#AC00#),
       At_Path ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc#1", False, 13, 16#AC00#),
       At_Path ("/System/Library/Fonts/AppleSDGothicNeo.ttc", False, 13, 16#AC00#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansEthiopic-Regular.ttf", False, 13, 16#1208#),
+      At_Path ("/usr/share/fonts/noto/NotoSansEthiopic-Regular.ttf", False, 13, 16#1208#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansCherokee-Regular.ttf", False, 13, 16#13A0#),
+      At_Path ("/usr/share/fonts/noto/NotoSansCherokee-Regular.ttf", False, 13, 16#13A0#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf", False, 13, 16#2400#),
+      At_Path ("/usr/share/fonts/noto/NotoSansSymbols2-Regular.ttf", False, 13, 16#2400#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansMath-Regular.ttf", False, 13, 16#1D504#),
+      At_Path ("/usr/share/fonts/noto/NotoSansMath-Regular.ttf", False, 13, 16#1D504#),
       Named ("consola.ttf", Primary => True),
       Named ("Monaco.ttf", Primary => True),
       Named ("malgun.ttf", Primary => True, Text_Fallback => 13, Sample => 16#AC00#),

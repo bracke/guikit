@@ -8,12 +8,12 @@ procedure Emit_Codepoint
    Origin_X          : Float;
    Cell_Y            : Float)
 is
-   --  Whether a code point is a Hebrew letter. They mostly come from a face
-   --  of letters of differing widths and join nothing, so each stands in the
-   --  middle of its cell: a narrow vav at its left edge left all of its room
-   --  on one side.
-   function Is_Hebrew_Letter (Code : Natural) return Boolean is
-     (Code in 16#05D0# .. 16#05F4# | 16#FB1D# .. 16#FB4F#);
+   --  Whether a letter stands in the middle of its cells: Hebrew ones and
+   --  broad ones (Guikit.Utf8.Is_Broad_Letter). They come from faces of
+   --  letters of differing widths and join nothing; at its cell's left edge a
+   --  narrow vav had all of its room on one side.
+   function Is_Centred (Code : Natural) return Boolean is
+     (Code in 16#05D0# .. 16#05F4# | 16#FB1D# .. 16#FB4F# or else Guikit.Utf8.Is_Broad_Letter (Code));
 
    Codepoint : Textrender.Codepoint;
    Metrics   : Textrender.Glyph_Metric;
@@ -27,13 +27,26 @@ begin
    end if;
    Codepoint := Textrender.Codepoint (Decoded_Codepoint);
 
-   if Textrender.Has_Colour_Glyph (R.Backend, Codepoint) then
+   --  A codepoint of two cells is a picture where a font has one. One of a
+   --  single cell, a sun or a telephone, is a symbol of the text unless the
+   --  text asks for the picture (U+FE0F, which makes it two cells): the
+   --  picture, reduced to the cell, only where no font has the symbol.
+   if Unit_Width /= 2 then
+      Status :=
+        Textrender.Get_Glyph
+          (R.Backend, Codepoint, Metrics,
+           Style => (if Text.Italic then Textrender.Italic else Textrender.Regular));
+   end if;
+   if (Unit_Width = 2 or else Status /= Textrender.Success or else Metrics.W = 0)
+     and then Textrender.Has_Colour_Glyph (R.Backend, Codepoint)
+   then
       In_Colour :=
         Emit_Colour_Glyph
           ([Codepoint],
            Origin_X,
            Cell_Y,
-           Overlay);
+           Overlay,
+           Units => Positive'Max (1, Unit_Width));
    end if;
 
    if In_Colour then
@@ -43,7 +56,7 @@ begin
          U0 => 0.0, V0 => 0.0, U1 => 0.0, V1 => 0.0,
          Advance_X => 0.0, Bearing_X => 0.0, Bearing_Y => 0.0);
       Status := Textrender.Success;
-   else
+   elsif Unit_Width = 2 then
       Status :=
         Textrender.Get_Glyph
           (R.Backend, Codepoint, Metrics,
@@ -82,7 +95,7 @@ begin
         (Base    => Integer (Codepoint),
          Advance => Metrics.Advance_X,
          Shift   =>
-           (if Is_Hebrew_Letter (Natural (Codepoint))
+           (if Is_Centred (Natural (Codepoint))
             then (Float (Sat_Mul (Unit_Width, R.Cell_Width)) - Metrics.Advance_X) / 2.0
             else 0.0),
          others  => <>);

@@ -113,6 +113,7 @@ package body Guikit.Utf8 is
         or else Codepoint in 16#FF00# .. 16#FF60#
         or else Codepoint in 16#FFE0# .. 16#FFE6#
         or else Codepoint in 16#1F300# .. 16#1FAFF#
+        or else Is_Broad_Letter (Codepoint)
         --  The emoji outside that block that are pictures by default.
         or else Codepoint in 16#231A# .. 16#231B# | 16#23E9# .. 16#23EC# | 16#23F0# | 16#23F3#
           | 16#25FD# .. 16#25FE# | 16#2614# .. 16#2615# | 16#2648# .. 16#2653# | 16#267F# | 16#2693#
