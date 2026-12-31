@@ -323,6 +323,26 @@ package body Guikit_Suite.Bidi is
               [Character'Pos ('a'), Character'Pos ('b'), 32, Bet, Alef, 32, Character'Pos ('c')],
             "mixed drawn as" & Image (Drawn (Mixed)));
       end;
+
+      --  A character rule X9 removes stays in the run around it: U+180E, the
+      --  Mongolian vowel separator, which keeps a cluster of its own,
+      --  between the bet and the gimel.
+      declare
+         Removed : constant Guikit.Bidi.Line := Guikit.Bidi.Lay_Out ("x " & Utf8 ([Alef, Bet, 16#180E#, Gimel]));
+         Order : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         for C of Removed.Clusters loop
+            Ada.Strings.Unbounded.Append
+              (Order, (case C.First is
+                          when 0 => 'x', when 1 => ' ', when 2 => 'A', when 4 => 'B', when 6 => '-',
+                          when 9 => 'G', when others => '?'));
+            if C.First = 6 then
+               Assert (C.Right_To_Left, "the separator right to left");
+            end if;
+         end loop;
+         Assert (Ada.Strings.Unbounded.To_String (Order) in "x G-BA" | "x GBA",
+                 "a removed character in a right-to-left run: " & Ada.Strings.Unbounded.To_String (Order));
+      end;
    end Test_Hebrew_Reads_Right_To_Left;
 
    Beh  : constant := 16#0628#;

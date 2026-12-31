@@ -236,6 +236,23 @@ package body Guikit.Bidi is
 
          --  Clusters in stored order, each with its level.
          declare
+            --  A character rule X9 removed, such as a soft hyphen, takes the
+            --  level of the character before it, or after it at the start
+            --  (UAX #9, section 5.2), so it does not split the run it is in.
+            function Level_Of (I : Positive) return Natural is
+            begin
+               for K in reverse 1 .. I loop
+                  if Levels (K) /= Removed then
+                     return Levels (K);
+                  end if;
+               end loop;
+               for K in I + 1 .. Count loop
+                  if Levels (K) /= Removed then
+                     return Levels (K);
+                  end if;
+               end loop;
+               return Para;
+            end Level_Of;
             Stored       : Cluster_Vectors.Vector;
             Stored_Level : Level_Array (1 .. Count);
             Clusters     : Natural := 0;
@@ -254,7 +271,7 @@ package body Guikit.Bidi is
                   Units : constant Natural := Cells (I);
                   Starts_Cluster : constant Boolean :=
                     Clusters = 0 or else (Begins (I) and then not Swallow (I));
-                  Level : constant Natural := (if Levels (I) = Removed then Para else Levels (I));
+                  Level : constant Natural := Level_Of (I);
                begin
                   if Starts_Cluster then
                      Clusters := Clusters + 1;
