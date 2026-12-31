@@ -71,9 +71,9 @@ jobs:
           # i18n's pre-build generates the CLDR runtime data guikit's
           # localization tests read (formats, units, normalization); its
           # generator needs this tool closure, pinned as files' CI pins it.
-          clone_at zlib 64325f23003066d58eeddf2489ae7ba973ccf2e9
-          clone_at cryptolib 2e5c415f65fd49c2a496c97813740fa9b83e02fa
-          clone_at httpclient 0d453b63b55467fe3de42269fadbb8e3e6354d1c
+          clone_at zlib 0111d479d15cda0f344b8f61ef5adbd2d1e2d5d8
+          clone_at cryptolib cce3c24dd3e338008980a5f8b7536d454eb57cc5
+          clone_at httpclient f18937757194b441d92f50cdd2e4c609b57c0741
           clone_at ssllib d710181622c34124b637be6a44aa2d39bed3f57d
           clone_at truststores 90ce36a625ce8687685e0bf98ce279ee0f39c697
           clone_at tarlib 1a6f22ae04e89a2e634d00f283527d337e3d3b1b
