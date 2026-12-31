@@ -91,7 +91,8 @@ package Guikit.Joined_Scripts is
    function Is_Sign (Codepoint : Natural) return Boolean;
 
    --  Whether a codepoint joins the letter after it to the one before: a
-   --  virama, where the script writes the two as one shape, or Khmer's coeng.
+   --  virama, where the script writes the two as one shape, Khmer's coeng, or
+   --  a letter of Soyombo that is only written on the next.
    --
    --  @param Codepoint A Unicode codepoint.
    --  @return True when the next letter goes on with the same character.

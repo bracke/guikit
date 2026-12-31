@@ -504,7 +504,7 @@ package body Guikit.Joined_Scripts is
    function Joins_Next (Codepoint : Natural) return Boolean is
      (Codepoint in 16#094D# | 16#09CD# | 16#0A4D# | 16#0ACD# | 16#0B4D# | 16#0C4D# | 16#0CCD# | 16#0D4D#
         | 16#1039# | 16#17D2# | 16#1A60# | 16#1B44# | 16#1BAB# | 16#A9C0#
-        | 16#11133# | 16#1134D# | 16#115BF# | 16#11A47#);
+        | 16#11133# | 16#1134D# | 16#115BF# | 16#11A47# | 16#11A84# .. 16#11A89# | 16#11A99#);
 
    --  The tenths of its width a letter keeps after the virama Previous.
    function Tenths_After (Previous : Natural) return Natural is
@@ -521,7 +521,7 @@ package body Guikit.Joined_Scripts is
          when 16#1039# | 16#17D2# => 0,
          when 16#1A60# | 16#1B44# => 0,
          when 16#A9C0#          => 4,
-         when 16#11133# | 16#11A47# => 0,
+         when 16#11133# | 16#11A47# | 16#11A84# | 16#11A85# | 16#11A99# => 0,
          when 16#115BF# => 3,
          when 16#1134D# => 4,
          when 16#11442# | 16#1163F# => 8,

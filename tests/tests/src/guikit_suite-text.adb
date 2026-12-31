@@ -855,6 +855,13 @@ package body Guikit_Suite.Text is
       Check ("Lepcha", "NotoSansLepcha", [16#1C1B#, 16#1C29#], 2);
       --  A letter below another, whose virama is not seen.
       Check ("Chakma", "NotoSansChakma", [16#1111F#, 16#11133#, 16#11126#], 2);
+      Assert (Guikit.Utf8.Display_Units
+                (Guikit.Utf8.Encode (16#11A5C#) & Guikit.Utf8.Encode (16#11A99#) & Guikit.Utf8.Encode (16#11A72#))
+                = Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#11A5C#)),
+              "a Soyombo letter below another takes no room");
+      Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#11A86#) & Guikit.Utf8.Encode (16#11A5C#))
+                = Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#11A5C#)),
+              "nor one written on the next");
    end Test_Words_Beyond_India;
 
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
