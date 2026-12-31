@@ -63,9 +63,9 @@ package body Guikit.Fonts is
    --  drawing), DejaVu Sans for broad proportional symbol coverage, VL Gothic
    --  for CJK ideographs and kana, Noto Sans for broad
    --  international Latin, the Windows/macOS system faces for hosts without
-   --  those, and last Noto Sans Hebrew and Arabic UI for a host whose other
-   --  faces lack those scripts (Guikit.Bidi still shapes Arabic through the
-   --  presentation forms when a face before them has those), then the Noto
+   --  those, and last Noto Sans Hebrew and Arabic for the letters the faces
+   --  before them lack, as some of Urdu's (Guikit.Bidi still shapes Arabic
+   --  through the presentation forms where a face has those), then the Noto
    --  Sans faces of the Indic scripts from Devanagari to Malayalam and of
    --  Sinhala, Thai, Lao, Tibetan (Noto Serif), Myanmar, Khmer, Mongolian,
    --  the scripts of Indonesia and the Philippines, Syriac and N'Ko, the
@@ -92,8 +92,9 @@ package body Guikit.Fonts is
       At_Path ("/usr/share/fonts/truetype/freefont/FreeSans.ttf", Primary => True),
       At_Path ("/usr/share/fonts/truetype/fonts-japanese-gothic.ttf", Primary => True),
       At_Path ("/System/Library/Fonts/Supplemental/Arial.ttf", Primary => False, Text_Fallback => 10),
-      At_Path ("/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf", Primary => False, Text_Fallback => 11),
-      At_Path ("/usr/share/fonts/truetype/noto/NotoSansArabicUI-Regular.ttf", Primary => False, Text_Fallback => 12),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf", False, 11, 16#5D0#),
+      At_Path ("/usr/share/fonts/truetype/noto/NotoSansArabicUI-Regular.ttf", False, 12, 16#627#),
+      At_Path ("/usr/share/fonts/noto/NotoSansArabic-Regular.ttf", False, 12, 16#627#),
       At_Path ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf", False, 13, 16#915#),
       At_Path ("/usr/share/fonts/noto/NotoSansDevanagari-Regular.ttf", False, 13, 16#915#),
       At_Path ("/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf", False, 13, 16#995#),

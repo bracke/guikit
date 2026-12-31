@@ -35,8 +35,6 @@ begin
          Next     : Positive := Codes'First + 1;
       begin
          if First in Lead then
-            --  An old letter has no composed syllable: they are drawn on
-            --  each other.
             if Codes (Next) in Vowel then
                Composed :=
                  Syllable'First + ((First - Lead_Base) * 21 + (Codes (Next) - Vowel_Base)) * 28;
@@ -48,6 +46,20 @@ begin
          then
             Composed := Composed + (Codes (Next) - Final_Base);
             Next := Next + 1;
+         end if;
+         --  Old letters have no composed syllable. A font that has them makes
+         --  one of their forms; without it they are drawn on each other.
+         if Next <= Codes'Last then
+            declare
+               Syllable_Text : Unbounded_String;
+            begin
+               for Code of Codes loop
+                  Append (Syllable_Text, Guikit.Utf8.Encode (Natural (Code)));
+               end loop;
+               if Emit_Shaped (Glyphs, Text, To_String (Syllable_Text), 2, Origin_X, Cell_Y) then
+                  return True;
+               end if;
+            end;
          end if;
          Emit (Composed, 2, Origin_X);
          for Index in Next .. Codes'Last loop

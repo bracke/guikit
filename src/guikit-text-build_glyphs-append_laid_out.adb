@@ -59,6 +59,59 @@ is
       Cell_X := (if Last = Word_Last then Cell_X + Float (Sat_Mul (Units, R.Cell_Width)) else Limit_X);
    end Draw_Word;
 
+   --  Whether the cluster at Position is of a right-to-left run of Arabic
+   --  letters or of a script that joins as they do (Syriac, N'Ko, Mandaic).
+   function Is_Arabic (Position : Positive) return Boolean is
+     (Laid.Clusters (Position).Right_To_Left and then Laid.Clusters (Position).Glyph_Count > 0
+      and then Laid.Glyphs (Laid.Clusters (Position).Glyph_First) in
+        16#0600# .. 16#077F# | 16#07C0# .. 16#07FF# | 16#0840# .. 16#08FF# | 16#FB50# .. 16#FDFF#
+        | 16#FE70# .. 16#FEFC#);
+
+   --  Whether the cluster at Position is a letter Guikit.Bidi found no
+   --  presentation form for, and so left as it stands alone: most of what is
+   --  written beyond Arabic and Persian.
+   function Is_Unjoined (Position : Positive) return Boolean is
+     (Laid.Glyphs (Laid.Clusters (Position).Glyph_First) in
+        16#0620# .. 16#063F# | 16#0641# .. 16#064A# | 16#066E# .. 16#06D5# | 16#06EE# .. 16#06EF#
+        | 16#06FA# .. 16#06FF# | 16#0710# .. 16#077F# | 16#07CA# .. 16#07EA# | 16#0840# .. 16#0858#
+        | 16#08A0# .. 16#08C9#);
+
+   --  Draw the Arabic word whose leftmost, and so last, cluster is at
+   --  Position as its font shapes it. Only one with an unjoined letter: the
+   --  presentation forms of the others stand each in the middle of its cell.
+   --
+   --  @return False when the word is none of these, has no room or no font
+   --  shapes it, and nothing is drawn.
+   function Draw_Arabic (Position : Positive) return Boolean is
+      Last     : Natural := Position - 1;
+      Units    : Natural := 0;
+      Unjoined : Boolean := False;
+   begin
+      for Next in Position .. Laid.Clusters.Last_Index loop
+         --  The same run goes on: its next cluster to the right ends where
+         --  this one begins.
+         exit when not Is_Arabic (Next)
+           or else (Next > Position
+                    and then Laid.Clusters (Next).First + Laid.Clusters (Next).Length
+                             /= Laid.Clusters (Next - 1).First);
+         Last := Next;
+         Units := Units + Laid.Clusters (Next).Units;
+         Unjoined := Unjoined or else Is_Unjoined (Next);
+      end loop;
+      if not Unjoined or else Cell_X + Float (Sat_Mul (Units, R.Cell_Width)) > Limit_X
+        or else not Emit_Shaped
+          (Glyphs, Text,
+           Content (Content'First + Laid.Clusters (Last).First
+                    .. Content'First + Laid.Clusters (Position).First + Laid.Clusters (Position).Length - 1),
+           Units, Cell_X, Cell_Y, At_End => True)
+      then
+         return False;
+      end if;
+      Word_Last := Last;
+      Cell_X := Cell_X + Float (Sat_Mul (Units, R.Cell_Width));
+      return True;
+   end Draw_Arabic;
+
    Item : Guikit.Bidi.Cluster;
 begin
    for Position in 1 .. Laid.Clusters.Last_Index loop
@@ -67,6 +120,11 @@ begin
          null;
       elsif Skip = 0 and then Script_At (Position) /= Joined_Scripts.Not_Joined then
          Draw_Word (Position);
+      elsif Skip = 0
+        and then (Position = 1 or else Position - 1 = Word_Last or else not Is_Arabic (Position - 1))
+        and then Draw_Arabic (Position)
+      then
+         null;
       elsif Skip > 0 and then Item.Units > 0 then
          --  Cut off: a wide cluster the cut runs through leaves its
          --  remaining cells blank.

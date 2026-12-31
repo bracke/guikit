@@ -40,6 +40,7 @@ package body Guikit_Suite.Text is
    procedure Test_Joined_Characters (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Joined_Scripts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Shaped_Arabic_And_Korean (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
@@ -632,6 +633,73 @@ package body Guikit_Suite.Text is
       end loop;
    end Test_Joined_Scripts;
 
+   --  A word with a letter that has no presentation form -- of Sindhi, Syriac
+   --  or N'Ko -- is shaped by a font, whole and in its cells; an Arabic word
+   --  whose letters all have one is drawn by those. Urdu's letters are drawn,
+   --  and an old Korean syllable is one shape.
+   procedure Test_Shaped_Arabic_And_Korean (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Cell  : constant := 24;
+      R     : Guikit.Text.Renderer;
+      Empty : Text_Command_Vectors.Vector;
+
+      --  Codes drawn; a word a font shaped has its first letter's code point
+      --  on every glyph.
+      function Drawn (Codes : Codepoint_List; Missing : out Natural) return Glyph_Command_Vectors.Vector is
+         Text   : Ada.Strings.Unbounded.Unbounded_String;
+         Result : Text_Render_Result;
+      begin
+         for Code of Codes loop
+            Ada.Strings.Unbounded.Append (Text, Guikit.Utf8.Encode (Code));
+         end loop;
+         Result := Guikit.Text.Build_Glyphs (R, Line (Ada.Strings.Unbounded.To_String (Text)), Empty);
+         Missing := Result.Missing_Glyph_Count;
+         return Result.Glyphs;
+      end Drawn;
+
+      procedure Check (Name : String; Codes : Codepoint_List; Is_Shaped : Boolean; Cells : Positive) is
+         Missing : Natural;
+         Glyphs  : constant Glyph_Command_Vectors.Vector := Drawn (Codes, Missing);
+      begin
+         if Missing > 0 then
+            Ada.Text_IO.Put_Line ("SKIPPED: " & Name & ": no font has its letters");
+            return;
+         end if;
+         Assert (not Glyphs.Is_Empty, Name & " is drawn");
+         Assert ((for all Glyph of Glyphs => Glyph.Codepoint = Codes (Codes'First)) = Is_Shaped,
+                 Name & (if Is_Shaped then " is shaped whole" else " is drawn by its forms"));
+         for Glyph of Glyphs loop
+            Assert (Glyph.X >= -6.0 and then Glyph.X + Glyph.Width <= Float (Cells * Cell) + 6.0,
+                    Name & " stays in its cells, not" & Glyph.X'Image & " .." & Float'Image (Glyph.X + Glyph.Width));
+         end loop;
+      end Check;
+   begin
+      if not Font_Available ("shaped Arabic and Korean") then
+         return;
+      end if;
+      Assert
+        (Guikit.Text.Initialize
+           (R, Font_Path,
+            Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
+            Pixel_Size => 40, Cell_Width => Cell, Cell_Height => 56) = Text_Render_Success,
+         "the renderer loads");
+      Check ("the Arabic word", [16#0643#, 16#062A#, 16#0627#, 16#0628#], Is_Shaped => False, Cells => 4);
+      Check ("the Sindhi word", [16#06AA#, 16#062A#, 16#0627#, 16#0628#], Is_Shaped => True, Cells => 4);
+      Check ("the Syriac word", [16#072B#, 16#0720#, 16#0721#, 16#0710#], Is_Shaped => True, Cells => 4);
+      Check ("the N'Ko word", [16#07D2#, 16#07DE#, 16#07CF#], Is_Shaped => True, Cells => 3);
+      if Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/NotoSansArabicUI-Regular.ttf") then
+         declare
+            Missing : Natural;
+            Glyphs  : constant Glyph_Command_Vectors.Vector := Drawn ([16#06C1#, 16#06D2#], Missing);
+         begin
+            Assert (Missing = 0 and then not Glyphs.Is_Empty, "Urdu's heh and yeh are drawn");
+         end;
+      end if;
+      if Ada.Directories.Exists ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc") then
+         Check ("the old Korean syllable", [16#1112#, 16#119E#, 16#11AB#], Is_Shaped => True, Cells => 2);
+      end if;
+   end Test_Shaped_Arabic_And_Korean;
+
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Cell  : constant := 40;
@@ -843,6 +911,9 @@ package body Guikit_Suite.Text is
         (T, Test_Letters_Are_Evenly_Spaced'Access, "letters of differing widths are evenly spaced");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Joined_Scripts'Access, "a word of a joined script is drawn as one, in its cells");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Shaped_Arabic_And_Korean'Access,
+         "Arabic letters without a presentation form and old Korean syllables are shaped by a font");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is

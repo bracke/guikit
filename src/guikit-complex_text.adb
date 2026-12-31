@@ -2,7 +2,9 @@ with Ada.Containers;
 with Ada.Streams.Stream_IO;
 with Ada.Unchecked_Deallocation;
 
+with Shaping.Arabic;
 with Shaping.Faces;
+with Shaping.Hangul;
 with Shaping.Indic;
 with Shaping.Positioning;
 with Shaping.Results;
@@ -19,6 +21,7 @@ package body Guikit.Complex_Text is
    use type Ada.Containers.Count_Type;
    use type Joined_Scripts.Script;
    use type Shaping.Code_Point;
+   use type Shaping.Glyph_ID;
 
    procedure Free is new Ada.Unchecked_Deallocation (Shaping.Byte_Array, Bytes_Access);
 
@@ -27,6 +30,9 @@ package body Guikit.Complex_Text is
 
    --  A font file longer than this is none of these scripts'.
    Max_Font_Bytes : constant := 64 * 1024 * 1024;
+
+   --  A Korean syllable is one em wide.
+   Max_Syllable_Width : constant := 1.2;
 
    procedure Reset (Item : in out Shaper) is
    begin
@@ -99,25 +105,38 @@ package body Guikit.Complex_Text is
       Total  : Natural := 0;
       Result : Word;
 
-      --  Place the glyphs, whose script records are Tags.
-      procedure Place (Tags : String; Marks : Shaping.Positioning.Mark_Widths) is
+      --  Place the glyphs, whose script records are Tags. A right-to-left
+      --  word's last glyph is its leftmost.
+      procedure Place
+        (Tags          : String;
+         Marks         : Shaping.Positioning.Mark_Widths;
+         Right_To_Left : Boolean := False)
+      is
          Placed     : Shaping.Positioning.Positioned_Glyph_Array (1 .. Total);
          Positioned : Boolean;
          Pen        : Integer := 0;
          Em         : constant Float := Float (Font.Units);
       begin
+         if (for some K in Placed'Range => Glyphs (K).ID = 0) then
+            return;
+         end if;
          for K in Placed'Range loop
             Placed (K) := (ID => Glyphs (K).ID, Part => Glyphs (K).Part, others => 0);
          end loop;
          if Shaping.Results.Is_Success
-           (Shaping.Positioning.Position (Font.Font, Tags, False, Marks, Placed, Positioned))
+           (Shaping.Positioning.Position (Font.Font, Tags, Right_To_Left, Marks, Placed, Positioned))
          then
-            for Item of Placed loop
-               Result.Glyphs.Append
-                 (Placed_Glyph'(Glyph => Natural (Item.ID),
-                                X     => Float (Pen + Item.X_Offset) / Em,
-                                Y     => Float (Item.Y_Offset) / Em));
-               Pen := Pen + Item.X_Advance;
+            for K in Placed'Range loop
+               declare
+                  Item : Shaping.Positioning.Positioned_Glyph renames
+                    Placed (if Right_To_Left then Placed'Last + 1 - K else K);
+               begin
+                  Result.Glyphs.Append
+                    (Placed_Glyph'(Glyph => Natural (Item.ID),
+                                   X     => Float (Pen + Item.X_Offset) / Em,
+                                   Y     => Float (Item.Y_Offset) / Em));
+                  Pen := Pen + Item.X_Advance;
+               end;
             end loop;
             Result.Width := Float (Pen) / Em;
             Result.Valid := True;
@@ -132,7 +151,31 @@ package body Guikit.Complex_Text is
             First := Shaping.Code_Point (Point);
          end if;
       end loop;
-      if First = 0 or else Count > Shaping.Indic.Max_Text then
+      if Count = 0 or else Count > Shaping.Indic.Max_Text then
+         return Result;
+      elsif Shaping.Arabic.Is_Arabic (Points (1)) then
+         declare
+            Letters : Shaping.Arabic.Shaped_Glyph_Array (1 .. Glyphs'Length);
+         begin
+            if Shaping.Results.Is_Success (Shaping.Arabic.Shape (Font.Font, Points (1 .. Count), Letters, Total)) then
+               for K in 1 .. Total loop
+                  Glyphs (K) := (ID => Letters (K).ID, Part => Letters (K).Part, others => <>);
+               end loop;
+               Place (Shaping.Arabic.Script_Tag (Points (1 .. Count)), Shaping.Positioning.Zeroed_Last,
+                      Right_To_Left => True);
+            end if;
+         end;
+         return Result;
+      elsif Shaping.Hangul.Is_Hangul (Points (1)) then
+         if Shaping.Results.Is_Success (Shaping.Hangul.Shape (Font.Font, Points (1 .. Count), Glyphs, Total)) then
+            Place ("hang", Shaping.Positioning.Kept);
+         end if;
+         --  A font without the letters' joining forms sets them side by side.
+         if Result.Width > Max_Syllable_Width then
+            return (others => <>);
+         end if;
+         return Result;
+      elsif First = 0 then
          return Result;
       end if;
 

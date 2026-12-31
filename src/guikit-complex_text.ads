@@ -8,8 +8,9 @@ with Shaping;
 with Shaping.Fonts;
 
 private package Guikit.Complex_Text is
-   --  Words of the joined scripts (Guikit.Joined_Scripts) as the glyphs of a
-   --  font: which it takes, in which order and where, worked out by the shaping
+   --  Words of the joined scripts (Guikit.Joined_Scripts), of Arabic and its
+   --  relatives, and syllables of Korean letters, as the glyphs of a font:
+   --  which it takes, in which order and where, worked out by the shaping
    --  crate from the font's own tables. It draws nothing; Guikit.Text does.
 
    --  One glyph of a word.
@@ -50,9 +51,10 @@ private package Guikit.Complex_Text is
    --  @param Item Where fonts and words are kept.
    --  @param Font_Index The font's place in its renderer's chain.
    --  @param Font_Path The font's file, as Textrender names it.
-   --  @param Text UTF-8 text of one joined script, joiners included.
-   --  @return The word; not Valid when the font cannot be read or shaping
-   --  fails, as for more codepoints than the shaping crate takes at once.
+   --  @param Text UTF-8 text of one script, in stored order, joiners included.
+   --  @return The word; not Valid when the font cannot be read, lacks one of
+   --  the letters or shaping fails, as for more codepoints than the shaping
+   --  crate takes at once.
    function Shaped
      (Item       : in out Shaper;
       Font_Index : Natural;

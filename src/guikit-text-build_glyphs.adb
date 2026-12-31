@@ -127,6 +127,23 @@ is
      (Codepoint <= Natural (Textrender.Codepoint'Last)
       and then Textrender.Can_Draw (R.Backend, Textrender.Codepoint (Codepoint)));
 
+   --  Draw a word as one of the fonts that draw its letters shapes it
+   --  (Guikit.Complex_Text), at the font's own spacing in the Units cells it
+   --  was measured to, drawn together a little where it is wider than they are.
+   --
+   --  @param Word UTF-8 text of one script, joiners included.
+   --  @param At_End Whether a narrower word stands at the right of its cells.
+   --  @return False when no font shapes all of it, and nothing is drawn.
+   function Emit_Shaped
+     (Glyphs   : in out Glyph_Command_Vectors.Vector;
+      Text     : Text_Command;
+      Word     : String;
+      Units    : Natural;
+      Origin_X : Float;
+      Cell_Y   : Float;
+      At_End   : Boolean := False)
+      return Boolean is separate;
+
    --  Draw a character of several code points that is one shape: an emoji
    --  sequence as its one picture, or by its first emoji where the font does
    --  not join it (a flag by its two letters), and a Korean syllable stored
@@ -144,9 +161,8 @@ is
       return Boolean is separate;
 
    --  Draw a word of a joined script (Guikit.Joined_Scripts) in the Units
-   --  cells it was measured to: shaped by its font and at the font's own
-   --  spacing, drawn together a little where it is wider than they are.
-   --  Letter by letter, each in its own cells, where no font shapes it.
+   --  cells it was measured to (Emit_Shaped), or letter by letter, each in its
+   --  own cells, where no font shapes it.
    --
    --  @param Word UTF-8 text of one joined script, joiners included.
    procedure Emit_Word
