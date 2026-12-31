@@ -1,7 +1,8 @@
 --  The scripts whose letters join, change shape and change places within a
 --  syllable: Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu,
---  Kannada, Malayalam, Sinhala, Tibetan, Myanmar, Khmer and Mongolian (written
---  along the line, as text here is not vertical). A word of one of
+--  Kannada, Malayalam, Sinhala, Tibetan, Myanmar, Khmer, Mongolian (written
+--  along the line, as text here is not vertical), Tai Tham, Balinese,
+--  Sundanese, Javanese and Meetei Mayek. A word of one of
 --  them is drawn as a whole (Guikit.Text), at its font's own spacing, in as
 --  many cells as its letters are wide together. How wide each is, is known
 --  here without a font, so that text measures the same wherever it is laid out.
@@ -28,6 +29,11 @@ package Guikit.Joined_Scripts is
          when 16#1000# .. 16#109F# => 16#1000#,
          when 16#1780# .. 16#17FF# => 16#1780#,
          when 16#180B# .. 16#18AF# => 16#1800#,
+         when 16#1A20# .. 16#1AAF# => 16#1A20#,
+         when 16#1B00# .. 16#1B7F# => 16#1B00#,
+         when 16#1B80# .. 16#1BBF# => 16#1B80#,
+         when 16#A980# .. 16#A9DF# => 16#A980#,
+         when 16#ABC0# .. 16#ABFF# => 16#ABC0#,
          when others               => Not_Joined);
 
    --  Whether a codepoint is a sign that belongs to the letter before it: a

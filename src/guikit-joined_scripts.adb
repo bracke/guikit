@@ -146,20 +146,66 @@ package body Guikit.Joined_Scripts is
        33,  32,  43,  34,  35,  28,  37,  32,  27,  33,  32,  25,  29,  48, 128,  30,
        32,  32,  32,  32,  32];
 
+   Tai_Tham : constant Width_Table (16#1A20# .. 16#1AAF#) :=
+     [56,  33,  32,  35,  37,  63,  37,  35,  52,  34,  38,  57,  53,  40,  36,  30,
+       42,  62,  54,  42,  36,  37,  36,  35,  37,  40,  41,  37,  39,  52,  35,  56,
+       35,  41,  38,  52,  34,  33,  35,  52,  51,  52,  37,  51,  52,  38,  49,  33,
+       34,  35,  64,  52,  73, 144, 128, 144, 128, 128, 128, 128, 128, 128, 128,  32,
+      128, 155, 128, 158, 141, 128, 128, 128, 128, 128, 128, 128, 128, 143, 159, 190,
+      161, 161, 161, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128,  32,  32, 128,
+       32,  33,  28,  36,  35,  33,  34,  37,  34,  31,  32,  32,  32,  32,  32,  32,
+       33,  40,  27,  56,  39,  41,  42,  41,  42,  54,  32,  32,  32,  32,  32,  32,
+       39,  39,  56,  44,  39,  40,  37,  35,  17,  25,  34,  42,  73,  35,  32,  32];
+
+   Balinese : constant Width_Table (16#1B00# .. 16#1B7F#) :=
+     [128, 128, 128, 128, 148,  59,  72,  50,  80,  41,  67,  45,  75,  50,  52,  41,
+       65,  52,  81,  64,  67,  57,  71,  52,  53,  62,  44,  65,  76,  46,  46,  52,
+       41,  58,  57,  46,  51,  51,  53,  46,  44,  64,  49,  45,  58,  47,  65,  46,
+       57,  45,  52,  59, 128, 157, 128, 128, 128, 128, 128, 160, 128, 159, 156, 158,
+      215, 215, 128, 159, 143,  64,  95,  57,  46,  46,  53,  96,  32,  32,  32,  32,
+       32,  64,  51,  51,  25,  41,  42,  55,  33,  51,  53,  78,  25,  14,  20,  30,
+       24,  32,  28,  26,  32,  32,  32,  32,  32,  71,  20, 128, 128, 128, 128, 128,
+      128, 128, 128, 128,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32,  32];
+
+   Sundanese : constant Width_Table (16#1B80# .. 16#1BBF#) :=
+     [128, 128, 149,  46,  30,  41,  49,  43,  42,  46,  42,  43,  43,  39,  40,  43,
+       44,  57,  46,  38,  38,  42,  42,  36,  52,  37,  46,  29,  42,  36,  43,  43,
+       41, 139, 128, 128, 128, 128, 148, 148, 128, 128, 142, 128, 128, 128,  74,  88,
+       44,  43,  37,  41,  29,  46,  35,  40,  43,  40,  19,  38,  63,  71,  57,  39];
+
+   Javanese : constant Width_Table (16#A980# .. 16#A9DF#) :=
+     [128, 128, 128, 147,  71,  52,  64,  64,  52,  51,  52,  52,  42,  42,  52,  65,
+       65,  69,  50,  67,  52,  56,  79,  53,  53,  62,  77,  52,  52,  57,  45,  64,
+       63,  52,  57,  55,  53,  51,  55,  64,  54,  52,  74,  49,  69,  64,  52,  50,
+       54,  58,  64, 128, 150, 151, 128, 128, 128, 128, 164, 164, 128, 128, 148, 141,
+      149,  83,  83, 107, 106, 106,  32,  14,  25,  37,  13,  23,  16,  16,  32,  23,
+       32,  50,  52,  72,  31,  40,  42,  64,  55,  74,  32,  32,  32,  32,  31,  36];
+
+   Meetei_Mayek : constant Width_Table (16#ABC0# .. 16#ABFF#) :=
+     [49,  45,  34,  40,  52,  38,  42,  41,  38,  48,  35,  44,  44,  38,  43,  39,
+       39,  43,  42,  35,  44,  36,  32,  41,  42,  30,  37,  48,  31,  34,  44,  41,
+       36,  38,  39, 143, 148, 128, 144, 144, 128, 128, 128,  27, 142, 128,  32,  32,
+       35,  31,  34,  45,  30,  34,  36,  41,  34,  35,  32,  32,  32,  32,  32,  32];
+
    function Code_Of (Codepoint : Natural) return Width_Code is
      (case Codepoint is
-         when Indic'Range     => Indic (Codepoint),
-         when Tibetan'Range   => Tibetan (Codepoint),
-         when Myanmar'Range   => Myanmar (Codepoint),
-         when Khmer'Range     => Khmer (Codepoint),
-         when Mongolian'Range => Mongolian (Codepoint),
-         when others          => 0);
+         when Indic'Range        => Indic (Codepoint),
+         when Tibetan'Range      => Tibetan (Codepoint),
+         when Myanmar'Range      => Myanmar (Codepoint),
+         when Khmer'Range        => Khmer (Codepoint),
+         when Mongolian'Range    => Mongolian (Codepoint),
+         when Tai_Tham'Range     => Tai_Tham (Codepoint),
+         when Balinese'Range     => Balinese (Codepoint),
+         when Sundanese'Range    => Sundanese (Codepoint),
+         when Javanese'Range     => Javanese (Codepoint),
+         when Meetei_Mayek'Range => Meetei_Mayek (Codepoint),
+         when others             => 0);
 
    function Is_Sign (Codepoint : Natural) return Boolean is (Code_Of (Codepoint) >= Sign_Flag);
 
    function Joins_Next (Codepoint : Natural) return Boolean is
      (Codepoint in 16#094D# | 16#09CD# | 16#0A4D# | 16#0ACD# | 16#0B4D# | 16#0C4D# | 16#0CCD# | 16#0D4D#
-        | 16#1039# | 16#17D2#);
+        | 16#1039# | 16#17D2# | 16#1A60# | 16#1B44# | 16#1BAB# | 16#A9C0#);
 
    --  The tenths of its width a letter keeps after the virama Previous.
    function Tenths_After (Previous : Natural) return Natural is
@@ -174,6 +220,8 @@ package body Guikit.Joined_Scripts is
          when 16#0CCD#          => 2,
          when 16#0D4D#          => 6,
          when 16#1039# | 16#17D2# => 0,
+         when 16#1A60# | 16#1B44# => 0,
+         when 16#A9C0#          => 4,
          when others            => 10);
 
    function Width_Of (Codepoint, Previous : Natural) return Natural is

@@ -42,7 +42,7 @@ package body Guikit_Suite.Text is
    procedure Test_Joined_Scripts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shaped_Arabic_And_Korean (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Rare_Scripts_And_Marks (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Mongolian (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Words_Beyond_India (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
@@ -790,26 +790,46 @@ package body Guikit_Suite.Text is
       Check_Font ("Gothic", "NotoSansGothic", 16#10330#);
    end Test_Rare_Scripts_And_Marks;
 
-   --  A Mongolian word is shaped whole: its letters take the forms they have
-   --  within a word, beside one another and not over one another, in its cells.
-   procedure Test_Mongolian (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   --  A word of Mongolian or of a script of Indonesia, Manipur or northern
+   --  Thailand is shaped whole: its letters take the forms they have within a
+   --  word and stand in its cells, and a consonant below another takes none.
+   procedure Test_Words_Beyond_India (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Cell  : constant := 24;
-      --  "Mongol".
-      Codes : constant Codepoint_List := [16#182E#, 16#1823#, 16#1829#, 16#182D#, 16#1823#, 16#182F#];
-      Word  : Ada.Strings.Unbounded.Unbounded_String;
       R     : Guikit.Text.Renderer;
       Empty : Text_Command_Vectors.Vector;
+
+      procedure Check (Name, Font : String; Codes : Codepoint_List; Shapes : Positive) is
+         Word : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         if not Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/" & Font & "-Regular.ttf") then
+            Ada.Text_IO.Put_Line ("SKIPPED: " & Name & ": its font is not installed");
+            return;
+         end if;
+         for Code of Codes loop
+            Ada.Strings.Unbounded.Append (Word, Guikit.Utf8.Encode (Code));
+         end loop;
+         declare
+            Text   : constant String := Ada.Strings.Unbounded.To_String (Word);
+            Room   : constant Float := Float (Guikit.Utf8.Display_Units (Text) * Cell);
+            Result : constant Text_Render_Result := Guikit.Text.Build_Glyphs (R, Line (Text), Empty);
+            Ends   : Float := 0.0;
+         begin
+            Assert (Result.Missing_Glyph_Count = 0 and then Natural (Result.Glyphs.Length) = Shapes,
+                    Name & " is drawn in" & Result.Glyphs.Length'Image & " shapes, not" & Shapes'Image);
+            for Glyph of Result.Glyphs loop
+               Assert (Glyph.Codepoint = Codes (Codes'First), Name & " is shaped whole");
+               Ends := Float'Max (Ends, Glyph.X + Glyph.Width);
+            end loop;
+            Assert (Ends <= Room + Float (Cell) / 4.0 and then Ends > Room - 1.7 * Float (Cell),
+                    Name & " of" & Room'Image & " pixels reaches to" & Ends'Image);
+         end;
+      end Check;
    begin
-      for Code of Codes loop
-         Ada.Strings.Unbounded.Append (Word, Guikit.Utf8.Encode (Code));
-      end loop;
       Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#1820#) & Guikit.Utf8.Encode (16#180B#))
                 = Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#1820#)),
-              "a variation selector takes no room");
-      if not Font_Available ("Mongolian")
-        or else not Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/NotoSansMongolian-Regular.ttf")
-      then
+              "a Mongolian variation selector takes no room");
+      if not Font_Available ("words beyond India") then
          return;
       end if;
       Assert
@@ -818,22 +838,14 @@ package body Guikit_Suite.Text is
             Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
             Pixel_Size => 40, Cell_Width => Cell, Cell_Height => 56) = Text_Render_Success,
          "the renderer loads");
-      declare
-         Text   : constant String := Ada.Strings.Unbounded.To_String (Word);
-         Room   : constant Float := Float (Guikit.Utf8.Display_Units (Text) * Cell);
-         Result : constant Text_Render_Result := Guikit.Text.Build_Glyphs (R, Line (Text), Empty);
-         Ends   : Float := 0.0;
-      begin
-         Assert (Result.Missing_Glyph_Count = 0 and then not Result.Glyphs.Is_Empty, "the word is drawn");
-         for Glyph of Result.Glyphs loop
-            Assert (Glyph.Codepoint = Codes (Codes'First), "it is shaped whole");
-            Assert (Glyph.X >= Ends - Float (Cell) / 3.0, "its letters stand beside one another");
-            Ends := Float'Max (Ends, Glyph.X + Glyph.Width);
-         end loop;
-         Assert (Ends <= Room + Float (Cell) / 4.0 and then Ends > Room - 1.7 * Float (Cell),
-                 "a word of" & Room'Image & " pixels reaches to" & Ends'Image);
-      end;
-   end Test_Mongolian;
+      Check ("Mongolian", "NotoSansMongolian", [16#182E#, 16#1823#, 16#1829#, 16#182D#, 16#1823#, 16#182F#], 6);
+      --  "Aksara": the sa stands with the ka before it, whose virama is not seen.
+      Check ("Javanese", "NotoSansJavanese", [16#A9B2#, 16#A98F#, 16#A9C0#, 16#A9B1#, 16#A9AB#], 4);
+      Check ("Balinese", "NotoSansBalinese", [16#1B05#, 16#1B13#, 16#1B44#, 16#1B31#, 16#1B2D#], 4);
+      Check ("Sundanese", "NotoSansSundanese", [16#1B98#, 16#1B9E#], 2);
+      Check ("Tai Tham", "NotoSansTaiTham", [16#1A3D#, 16#1A63#, 16#1A48#, 16#1A63#], 4);
+      Check ("Meetei Mayek", "NotoSansMeeteiMayek", [16#ABC3#, 16#ABE4#, 16#ABC7#, 16#ABE9#], 4);
+   end Test_Words_Beyond_India;
 
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -1053,7 +1065,7 @@ package body Guikit_Suite.Text is
         (T, Test_Rare_Scripts_And_Marks'Access,
          "marks take no cell, and a rare script's font is opened when its letters are drawn");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Mongolian'Access, "a Mongolian word is shaped whole, its letters beside one another");
+        (T, Test_Words_Beyond_India'Access, "words of Mongolian and Indonesia's scripts are shaped whole");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is
