@@ -25,6 +25,19 @@ is
    Stale_Glyphs      : Ada.Containers.Count_Type := 0;
    Stale_Overlay     : Ada.Containers.Count_Type := 0;
 
+   --  What a mark attaches to: the character drawn before it, the mark
+   --  drawn on that before it, and where that mark went relative to the
+   --  character. No_Glyph where there is none.
+   No_Glyph : constant Integer := -1;
+   type Attachment is record
+      Base    : Integer := No_Glyph;
+      Advance : Float := 0.0;
+      Mark    : Integer := No_Glyph;
+      Mark_X  : Float := 0.0;
+      Mark_Y  : Float := 0.0;
+   end record;
+   Attached : Attachment;
+
    --  Called once a glyph's metrics are in hand and before it is appended:
    --  if fetching them emptied the atlas, every glyph already appended, in
    --  either layer, is stale, and this one -- packed after the emptying --
@@ -83,6 +96,13 @@ is
       Cell_Y   : Float;
       Overlay  : Boolean)
       return Boolean is separate;
+
+   --  Where Mark, of these metrics, goes relative to the origin of the
+   --  character before it, Y downwards, noted in Attached for a mark on top
+   --  of it: where the font attaches it to the mark or character before it,
+   --  or, where the font says nothing, at the character's origin -- its end
+   --  for a mark drawn back over what precedes it.
+   procedure Attach_Mark (Mark : Textrender.Codepoint; Metrics : Textrender.Glyph_Metric) is separate;
 
    --  Draw one code point of Text: its colour picture or outline glyph,
    --  or the '?' standing in for a missing one. Origin_X is the left
@@ -178,6 +198,7 @@ is
             First_Glyph  : constant Positive := Glyphs.Last_Index + 1;
             First_Colour : constant Positive := Result.Colour_Icons.Last_Index + 1;
          begin
+            Attached := (others => <>);
             if Text.Width = 0 then
                null;
             elsif Guikit.Bidi.Needs_Layout (Content) then

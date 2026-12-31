@@ -36,6 +36,9 @@ package body Guikit_Suite.Text is
    procedure Test_Right_To_Left_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Align_End (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Box_Draws_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Marks_Sit_On_Their_Letter (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
    --  A monospace face each host has, as textrender's own tests look for.
    Font_Candidates : constant array (Positive range <>) of access constant String :=
@@ -444,6 +447,55 @@ package body Guikit_Suite.Text is
          "no glyph is drawn for a box with no width");
    end Test_Empty_Box_Draws_Nothing;
 
+   --  A name stored decomposed, as macOS writes it, is drawn with each accent
+   --  on its own letter: over its middle, in every face there is, not over
+   --  the letter before it.
+   procedure Test_Marks_Sit_On_Their_Letter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Ring  : constant String := Guikit.Utf8.Encode (16#030A#);
+      Acute : constant String := Guikit.Utf8.Encode (16#0301#);
+      Empty : Text_Command_Vectors.Vector;
+
+      function Middle (Glyph : Glyph_Command) return Float is (Glyph.X + Glyph.Width / 2.0);
+
+      procedure Check (Face : String) is
+         R : Guikit.Text.Renderer;
+      begin
+         Assert
+           (Guikit.Text.Initialize
+              (R, Face, Guikit.Text.Font_Path_Vectors.Empty_Vector,
+               Pixel_Size => 64, Cell_Width => 40, Cell_Height => 90) = Text_Render_Success,
+            "the renderer loads " & Face);
+         for Marked of Text_List'
+           [Ada.Strings.Unbounded.To_Unbounded_String ("na" & Ring),
+            Ada.Strings.Unbounded.To_Unbounded_String ("ne" & Acute),
+            Ada.Strings.Unbounded.To_Unbounded_String ("nA" & Ring)]
+         loop
+            declare
+               Glyphs : constant Glyph_Command_Vectors.Vector :=
+                 Guikit.Text.Build_Glyphs (R, Line (Ada.Strings.Unbounded.To_String (Marked)), Empty).Glyphs;
+            begin
+               --  A face without the mark draws the letters alone.
+               if Natural (Glyphs.Length) = 3 then
+                  Assert
+                    (abs (Middle (Glyphs (3)) - Middle (Glyphs (2))) < 12.0,
+                     "the accent is over its letter in " & Face & ":" & Middle (Glyphs (3))'Image & " against"
+                     & Middle (Glyphs (2))'Image);
+               end if;
+            end;
+         end loop;
+      end Check;
+   begin
+      if not Font_Available ("marks sit on their letter") then
+         return;
+      end if;
+      for Candidate of Font_Candidates loop
+         if Ada.Directories.Exists (Candidate.all) then
+            Check (Candidate.all);
+         end if;
+      end loop;
+   end Test_Marks_Sit_On_Their_Letter;
+
    procedure Test_Right_To_Left_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Face  : access constant String := null;
@@ -596,6 +648,8 @@ package body Guikit_Suite.Text is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Empty_Box_Draws_Nothing'Access,
          "text in a box with no width draws nothing, not even a leading mark");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Marks_Sit_On_Their_Letter'Access, "an accent stored on its own is drawn on its letter");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is

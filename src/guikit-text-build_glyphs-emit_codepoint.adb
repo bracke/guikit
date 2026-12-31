@@ -67,6 +67,12 @@ begin
 
    Note_Atlas_Generation;
 
+   if Unit_Width > 0 then
+      Attached := (Base => Integer (Codepoint), Advance => Metrics.Advance_X, others => <>);
+   elsif Metrics.W > 0 then
+      Attach_Mark (Codepoint, Metrics);
+   end if;
+
    if Metrics.W > 0 and then Metrics.H > 0 then
       declare
 
@@ -105,7 +111,10 @@ begin
          Draw_X   : Float;
          Draw_Y   : Float;
       begin
-         Placement := Textrender.Place_Glyph_In_Cell (R.Backend, Metrics, Origin_X, Cell_Y);
+         Placement :=
+           (if Unit_Width > 0 then Textrender.Place_Glyph_In_Cell (R.Backend, Metrics, Origin_X, Cell_Y)
+            else Textrender.Place_Glyph_In_Cell
+                   (R.Backend, Metrics, Origin_X + Attached.Mark_X, Cell_Y + Attached.Mark_Y));
          if Text.Scale_To_Box then
             Draw_X := Float (Text.X) + (Float (Text.Width) - Scaled_W) / 2.0;
             Draw_Y := Float (Text.Y) + (Float (Text.Height) - Scaled_H) / 2.0;
