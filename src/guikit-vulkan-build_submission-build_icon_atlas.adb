@@ -235,6 +235,8 @@ procedure Build_Icon_Atlas is
             Put (Icon.Border_Color);
          when Guikit.Draw.Icon_Asset_Muted =>
             Put ((R => 112, G => 120, B => 130));
+         when Guikit.Draw.Icon_Asset_Second =>
+            Put ((R => 240, G => 214, B => 77));
       end case;
       A := 255;
    end Role_Color;

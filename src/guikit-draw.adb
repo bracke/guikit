@@ -397,6 +397,9 @@ package body Guikit.Draw is
          elsif Clean = "muted" then
             Role := Icon_Asset_Muted;
             return True;
+         elsif Clean = "second" then
+            Role := Icon_Asset_Second;
+            return True;
          else
             Role := Icon_Asset_Base;
             return False;

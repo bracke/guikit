@@ -221,11 +221,13 @@ package Guikit.Draw is
    --  @enum Icon_Asset_Accent Contrasting highlight.
    --  @enum Icon_Asset_Border Outline colour.
    --  @enum Icon_Asset_Muted Secondary low-emphasis fill.
+   --  @enum Icon_Asset_Second A second accent, where one colour does not say it.
    type Icon_Asset_Color_Role is
      (Icon_Asset_Base,
       Icon_Asset_Accent,
       Icon_Asset_Border,
-      Icon_Asset_Muted);
+      Icon_Asset_Muted,
+      Icon_Asset_Second);
 
    --  Filled rectangle in the icon's logical grid.
    --

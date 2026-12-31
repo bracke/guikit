@@ -17,7 +17,7 @@ package Guikit.File_Icons is
    --  @enum Folder Directory with unspecified contents.
    --  @enum Folder_Empty Known empty directory.
    --  @enum Text Plain text file.
-   --  @enum Image Bitmap or vector image.
+   --  @enum Image Picture made of pixels.
    --  @enum Executable Runnable program.
    --  @enum Link Symbolic link.
    --  @enum Ada_Source Ada specification or body.
@@ -28,7 +28,7 @@ package Guikit.File_Icons is
    --  @enum Pdf PDF document.
    --  @enum Document Word processing document.
    --  @enum Spreadsheet Spreadsheet workbook.
-   --  @enum Code Program source, a script or a web page.
+   --  @enum Code Program source or a script.
    --  @enum Software_Package Software to install.
    --  @enum Email Saved electronic mail.
    --  @enum Presentation Slides.
@@ -36,6 +36,17 @@ package Guikit.File_Icons is
    --  @enum Ebook Electronic book or comic book.
    --  @enum Font Font file.
    --  @enum Model Three-dimensional model.
+   --  @enum Web_Page Web page.
+   --  @enum Style_Sheet Style sheet of a web page.
+   --  @enum Vector_Image Drawing made of shapes.
+   --  @enum Disk_Image Image of a disk or a disc.
+   --  @enum Database Database file.
+   --  @enum Certificate Key, certificate or signature.
+   --  @enum Calendar Calendar.
+   --  @enum Contact Contacts of an address book.
+   --  @enum Subtitles Subtitles of a film.
+   --  @enum Library Library or object code of programs.
+   --  @enum Drawing Technical drawing.
    --  @enum Unknown Fallback for unrecognized files.
    type Icon_Kind is
      (Folder,
@@ -60,6 +71,17 @@ package Guikit.File_Icons is
       Ebook,
       Font,
       Model,
+      Web_Page,
+      Style_Sheet,
+      Vector_Image,
+      Disk_Image,
+      Database,
+      Certificate,
+      Calendar,
+      Contact,
+      Subtitles,
+      Library,
+      Drawing,
       Unknown);
 
    --  The identifier of an icon, as a definition names it ("folder", "pdf").

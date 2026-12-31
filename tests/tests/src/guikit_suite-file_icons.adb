@@ -78,6 +78,17 @@ package body Guikit_Suite.File_Icons is
       Assert (FI.Kind_Of_Name ("novel.epub") = FI.Ebook, "a book");
       Assert (FI.Kind_Of_Name ("serif.otf") = FI.Font, "a font");
       Assert (FI.Kind_Of_Name ("part.stl") = FI.Model, "a model");
+      Assert (FI.Kind_Of_Name ("index.xhtml") = FI.Web_Page, "a web page");
+      Assert (FI.Kind_Of_Name ("site.scss") = FI.Style_Sheet, "a style sheet");
+      Assert (FI.Kind_Of_Name ("logo.svg") = FI.Vector_Image, "a drawing of shapes");
+      Assert (FI.Kind_Of_Name ("system.iso") = FI.Disk_Image, "a disk image");
+      Assert (FI.Kind_Of_Name ("mail.sqlite") = FI.Database, "a database");
+      Assert (FI.Kind_Of_Name ("server.crt") = FI.Certificate, "a certificate");
+      Assert (FI.Kind_Of_Name ("trips.ics") = FI.Calendar, "a calendar");
+      Assert (FI.Kind_Of_Name ("friends.vcf") = FI.Contact, "contacts");
+      Assert (FI.Kind_Of_Name ("film.srt") = FI.Subtitles, "subtitles");
+      Assert (FI.Kind_Of_Name ("libz.so") = FI.Library, "a library");
+      Assert (FI.Kind_Of_Name ("house.dwg") = FI.Drawing, "a technical drawing");
       Assert (FI.Kind_Of_Name ("README") = FI.Unknown, "a name with no extension says nothing");
       Assert (FI.Kind_Of_Name ("v1.2/README") = FI.Unknown, "a dot in a folder's name is not an extension");
       Assert (FI.Kind_Of_Name ("odd.") = FI.Unknown, "nor is a trailing dot");
@@ -115,6 +126,13 @@ package body Guikit_Suite.File_Icons is
       Assert ((for some R of Rects => R.X = 0 and then R.Width = 2)
               and then (for some R of Rects => R.X = 18 and then R.Width = 2),
               "its two sides are equally thick at the size of a row");
+
+      Rects.Clear;
+      Tris.Clear;
+      FI.Draw (Rects, Tris, 200, 200, FI.Style_Sheet, 0, 0, 32);
+      Assert ((for some R of Rects => R.Color = Guikit.Draw.Accent_Purple_Color)
+              and then (for some R of Rects => R.Color = Guikit.Draw.Accent_Yellow_Color),
+              "a style sheet's swatches are of two colours");
 
       Rects.Clear;
       Tris.Clear;
