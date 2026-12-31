@@ -9,12 +9,14 @@ procedure Emit_Codepoint
    Cell_Y            : Float)
 is
    --  Whether a letter stands in the middle of its cells: Hebrew, Thai and
-   --  Lao ones and broad ones (Guikit.Utf8.Is_Broad_Letter). They come from faces of
+   --  Lao ones, those of rare scripts (Guikit.Rare_Scripts) and broad ones
+   --  (Guikit.Utf8.Is_Broad_Letter). They come from faces of
    --  letters of differing widths and join nothing; at its cell's left edge a
    --  narrow vav had all of its room on one side.
    function Is_Centred (Code : Natural) return Boolean is
      (Code in 16#05D0# .. 16#05F4# | 16#FB1D# .. 16#FB4F# | 16#0E01# .. 16#0EDF#
-      or else Guikit.Utf8.Is_Broad_Letter (Code));
+      or else Guikit.Utf8.Is_Broad_Letter (Code)
+      or else Guikit.Rare_Scripts."/=" (Guikit.Rare_Scripts.Block_Of (Code), Guikit.Rare_Scripts.No_Block));
 
    Codepoint : Textrender.Codepoint;
    Metrics   : Textrender.Glyph_Metric;
@@ -27,6 +29,7 @@ begin
       return;
    end if;
    Codepoint := Textrender.Codepoint (Decoded_Codepoint);
+   Seek_Rare_Font (Decoded_Codepoint);
 
    --  A codepoint of two cells is a picture where a font has one. One of a
    --  single cell, a sun or a telephone, is a symbol of the text unless the

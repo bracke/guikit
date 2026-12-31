@@ -109,6 +109,31 @@ is
    --  for a mark drawn back over what precedes it.
    procedure Attach_Mark (Mark : Textrender.Codepoint; Metrics : Textrender.Glyph_Metric) is separate;
 
+   --  Open the font of a rare script (Guikit.Rare_Scripts) as the first of its
+   --  letters is met, before any font is asked for it: what a font lacks is
+   --  remembered. Nothing for a codepoint of any other script.
+   procedure Seek_Rare_Font (Codepoint : Natural) is
+      use type Guikit.Rare_Scripts.Block_Number;
+      Block : constant Guikit.Rare_Scripts.Block_Number := Guikit.Rare_Scripts.Block_Of (Codepoint);
+   begin
+      if Block = Guikit.Rare_Scripts.No_Block or else R.Rare_Sought (Block) then
+         return;
+      end if;
+      R.Rare_Sought (Block) := True;
+      if not Textrender.Can_Draw (R.Backend, Textrender.Codepoint (Codepoint)) then
+         declare
+            Path  : constant String := Guikit.Rare_Scripts.Font_Path (Block);
+            Added : constant Boolean :=
+              Path /= ""
+              and then Textrender.Add_Fallback_Font (R.Backend, Path, Mapped => True) = Textrender.Success;
+            --  Without the font the letters are drawn as '?'.
+            pragma Unreferenced (Added);
+         begin
+            null;
+         end;
+      end if;
+   end Seek_Rare_Font;
+
    --  Draw one code point of Text: its colour picture or outline glyph,
    --  or the '?' standing in for a missing one. Origin_X is the left
    --  edge of its cell -- of the cell before it for a zero-width mark.

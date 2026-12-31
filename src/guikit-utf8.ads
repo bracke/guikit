@@ -86,13 +86,27 @@ package Guikit.Utf8 is
    function Is_Invisible_Codepoint (Codepoint : Natural) return Boolean;
 
    --  Whether a codepoint is a letter of a script whose letters are too broad
-   --  for one cell: Ethiopic, Cherokee, and the mathematical letters.
+   --  for one cell: Ethiopic, Cherokee, the mathematical letters, and those of
+   --  Indonesia (Javanese, Balinese and their kin) and of Guikit.Rare_Scripts
+   --  whose letters are mostly wider, as hieroglyphs.
    --
    --  @param Codepoint A Unicode codepoint.
    --  @return True for a letter that takes two cells, though not East Asian.
    function Is_Broad_Letter (Codepoint : Natural) return Boolean is
-     (Codepoint in 16#1200# .. 16#135A# | 16#1360# .. 16#13FF# | 16#2D80# .. 16#2DDF#
-        | 16#AB00# .. 16#AB2F# | 16#AB70# .. 16#ABBF# | 16#1D400# .. 16#1D7FF#);
+     (Codepoint in 16#800# .. 16#82D# | 16#1200# .. 16#13FF# | 16#1700# .. 16#1773# | 16#1980# .. 16#19DA#
+        | 16#1A00# .. 16#1AAD# | 16#1B00# .. 16#1C7D# | 16#2C00# .. 16#2C5E# | 16#2D80# .. 16#2DDF#
+        | 16#A500# .. 16#A62B# | 16#A800# .. 16#A82C# | 16#A840# .. 16#A8D9# | 16#A900# .. 16#A92D#
+        | 16#A980# .. 16#A9DF# | 16#AA00# .. 16#AA5F# | 16#AA80# .. 16#AB2F# | 16#AB70# .. 16#ABF9#
+        | 16#10000# .. 16#10133# | 16#102A0# .. 16#102D0# | 16#10330# .. 16#1034A# | 16#10380# .. 16#103D5#
+        | 16#10480# .. 16#104A9# | 16#10600# .. 16#10767# | 16#10800# .. 16#1085F# | 16#108E0# .. 16#1091B#
+        | 16#10980# .. 16#109FF# | 16#10A80# .. 16#10A9F# | 16#10AC0# .. 16#10AEF# | 16#10B00# .. 16#10BAF#
+        | 16#10F30# .. 16#10F54# | 16#10FE0# .. 16#10FF6# | 16#11100# .. 16#11146# | 16#11180# .. 16#111DC#
+        | 16#11200# .. 16#1123E# | 16#11280# .. 16#11374# | 16#11480# .. 16#114D9# | 16#11580# .. 16#115DD#
+        | 16#11600# .. 16#11659# | 16#11700# .. 16#1173B# | 16#11A00# .. 16#11A47# | 16#11AC0# .. 16#11AF8#
+        | 16#11C00# .. 16#11C6C# | 16#11D00# .. 16#11DA9# | 16#12000# .. 16#12399# | 16#12400# .. 16#1342E#
+        | 16#14400# .. 16#14646# | 16#16800# .. 16#16A69# | 16#16AD0# .. 16#16B8F# | 16#16E40# .. 16#16E96#
+        | 16#16FE0# .. 16#18AF2# | 16#1B170# .. 16#1B2FB# | 16#1D400# .. 16#1D7FF# | 16#1E800# .. 16#1E8D6#
+        | 16#1E900# .. 16#1E959# | 16#1EC71# .. 16#1ECB4#);
 
    --  Whether a codepoint is a regional indicator, two of which make a flag.
    --

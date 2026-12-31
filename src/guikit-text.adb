@@ -98,6 +98,7 @@ package body Guikit.Text is
       R.Is_Loaded := False;
       Forget (R.Joined);
       Guikit.Complex_Text.Reset (R.Words);
+      R.Rare_Sought := [others => False];
 
       if Font_Path = "" then
          Textrender.Reset (R.Backend);

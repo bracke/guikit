@@ -41,6 +41,7 @@ package body Guikit_Suite.Text is
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Joined_Scripts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shaped_Arabic_And_Korean (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rare_Scripts_And_Marks (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
@@ -591,6 +592,9 @@ package body Guikit_Suite.Text is
       --  "Khmer": a coeng joins the mo below the kho.
       Khmer : constant String := Text_Of ([16#1781#, 16#17D2#, 16#1798#, 16#17C2#, 16#179A#]);
       Alef  : constant String := Guikit.Utf8.Encode (16#0627#);
+
+      Noto_Fonts : constant Boolean :=
+        Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf");
    begin
       if not Font_Available ("words of joined scripts") then
          return;
@@ -606,7 +610,8 @@ package body Guikit_Suite.Text is
          return;
       end if;
 
-      Assert (Natural (Drawn (Hindi).Length) = 5, "the na and its virama are one glyph, got"
+      --  Noto Sans has a half na; Windows' Nirmala UI has it and the da as one.
+      Assert (Natural (Drawn (Hindi).Length) in 4 .. 5, "the na and its virama are one glyph, got"
               & Drawn (Hindi).Length'Image);
       for Word of Text_List'[Ada.Strings.Unbounded.To_Unbounded_String (Hindi),
                              Ada.Strings.Unbounded.To_Unbounded_String (Tamil),
@@ -623,7 +628,8 @@ package body Guikit_Suite.Text is
             end loop;
             Assert (Right <= Room + Float (Cell) / 4.0,
                     "a word of" & Room'Image & " pixels reaches to" & Right'Image);
-            Assert (Right > Room - 1.7 * Float (Cell),
+            --  Cells are counted by the widths of Noto's letters.
+            Assert (not Noto_Fonts or else Right > Room - 1.7 * Float (Cell),
                     "a word of" & Room'Image & " pixels ends at" & Right'Image & " already");
             Assert (Natural (Drawn (Content & " " & Alef).Length) = Natural (Glyphs.Length) + 1,
                     "the word is shaped within right-to-left text too");
@@ -699,6 +705,79 @@ package body Guikit_Suite.Text is
          Check ("the old Korean syllable", [16#1112#, 16#119E#, 16#11AB#], Is_Shaped => True, Cells => 2);
       end if;
    end Test_Shaped_Arabic_And_Korean;
+
+   --  A Lao, Thaana or N'Ko mark stands on its letter and takes no cell, and
+   --  the letters of a script none of the fallback fonts has are drawn with
+   --  the font installed for it, also once a text has been drawn without them.
+   procedure Test_Rare_Scripts_And_Marks (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Cell  : constant := 24;
+      R     : Guikit.Text.Renderer;
+      Empty : Text_Command_Vectors.Vector;
+
+      function Drawn (Codes : Codepoint_List) return Text_Render_Result is
+         Text : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         for Code of Codes loop
+            Ada.Strings.Unbounded.Append (Text, Guikit.Utf8.Encode (Code));
+         end loop;
+         return Guikit.Text.Build_Glyphs (R, Line (Ada.Strings.Unbounded.To_String (Text)), Empty);
+      end Drawn;
+
+      procedure Check_Font (Name, File : String; Code : Natural) is
+      begin
+         if not Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/" & File & "-Regular.ttf") then
+            Ada.Text_IO.Put_Line ("SKIPPED: " & Name & ": its font is not installed");
+            return;
+         end if;
+         declare
+            Result : constant Text_Render_Result := Drawn ([Code]);
+         begin
+            Assert (Result.Missing_Glyph_Count = 0 and then Natural (Result.Glyphs.Length) = 1
+                    and then Result.Glyphs.First_Element.Codepoint = Code,
+                    Name & " is drawn, not a question mark");
+         end;
+      end Check_Font;
+   begin
+      Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#0E99#) & Guikit.Utf8.Encode (16#0EC9#)) = 1,
+              "a Lao tone mark takes no cell");
+      Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#0E9B#) & Guikit.Utf8.Encode (16#0EB5#)
+                                         & Guikit.Utf8.Encode (16#0EC9#)) = 1,
+              "nor does one on a vowel sign");
+      Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#078B#) & Guikit.Utf8.Encode (16#07A8#)) = 1,
+              "a Thaana vowel sign takes no cell");
+      Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#07D2#) & Guikit.Utf8.Encode (16#07EB#)) = 1,
+              "an N'Ko tone mark takes no cell");
+      Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#0EB0#)) = 1, "a Lao vowel that is a letter does");
+      if not Font_Available ("rare scripts and marks") then
+         return;
+      end if;
+      Assert
+        (Guikit.Text.Initialize
+           (R, Font_Path,
+            Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
+            Pixel_Size => 40, Cell_Width => Cell, Cell_Height => 56) = Text_Render_Success,
+         "the renderer loads");
+      declare
+         Result : constant Text_Render_Result := Drawn ([16#0E99#, 16#0EC9#]);
+      begin
+         if Result.Missing_Glyph_Count = 0 then
+            Assert (Natural (Result.Glyphs.Length) = 2, "a Lao letter and its mark are drawn");
+            declare
+               Mark : constant Glyph_Command := Result.Glyphs.Last_Element;
+            begin
+               Assert (Mark.X >= -6.0 and then Mark.X + Mark.Width <= Float (Cell) + 6.0,
+                       "the mark stands over its letter, not at" & Mark.X'Image);
+               Assert (Mark.Y < Result.Glyphs.First_Element.Y, "and above it");
+            end;
+         end if;
+      end;
+      Check_Font ("Thaana", "NotoSansThaana", 16#078B#);
+      Check_Font ("Meetei Mayek", "NotoSansMeeteiMayek", 16#ABC3#);
+      Check_Font ("Ol Chiki", "NotoSansOlChiki", 16#1C65#);
+      Check_Font ("a hieroglyph", "NotoSansEgyptianHieroglyphs", 16#13000#);
+      Check_Font ("Gothic", "NotoSansGothic", 16#10330#);
+   end Test_Rare_Scripts_And_Marks;
 
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -914,6 +993,9 @@ package body Guikit_Suite.Text is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Shaped_Arabic_And_Korean'Access,
          "Arabic letters without a presentation form and old Korean syllables are shaped by a font");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Rare_Scripts_And_Marks'Access,
+         "marks take no cell, and a rare script's font is opened when its letters are drawn");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is

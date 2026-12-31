@@ -35,6 +35,7 @@ begin
       if First = 0 then
          First := Code;
       end if;
+      Seek_Rare_Font (Code);
       if Font_Has (Code) then
          declare
             Candidate : constant Natural := Textrender.Font_Index_For (R.Backend, Textrender.Codepoint (Code));

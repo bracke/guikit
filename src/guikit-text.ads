@@ -6,6 +6,7 @@ with Guikit.Draw;
 
 private with Ada.Finalization;
 private with Guikit.Complex_Text;
+private with Guikit.Rare_Scripts;
 
 package Guikit.Text is
    --  Text rendering for guikit apps: load a monospace primary font plus a fallback
@@ -215,6 +216,7 @@ private
    --  @field Joined Cached two-size glyph texture.
    --  @field Pixel_Size Pixels to the em the glyphs are drawn at.
    --  @field Words The words of joined scripts shaped with its fonts.
+   --  @field Rare_Sought The rare scripts whose font has been looked for.
    type Renderer is limited record
       Backend      : Textrender.Renderer;
       Is_Loaded    : Boolean := False;
@@ -227,6 +229,7 @@ private
       Joined        : Joined_Atlas;
       Pixel_Size    : Positive := 16;
       Words         : Guikit.Complex_Text.Shaper;
+      Rare_Sought   : Guikit.Rare_Scripts.Block_Flags := [others => False];
    end record;
 
 end Guikit.Text;

@@ -1,4 +1,5 @@
 with Guikit.Joined_Scripts;
+with Guikit.Marks;
 
 package body Guikit.Utf8 is
 
@@ -44,37 +45,7 @@ package body Guikit.Utf8 is
       return Boolean is
    begin
       return Is_Required_Zero_Width_Codepoint (Codepoint)
-        --  Variation selectors (VS1-16, VS17-256).
-        or else Codepoint in 16#FE00# .. 16#FE0F#
-        or else Codepoint in 16#E0100# .. 16#E01EF#
-        --  Common nonspacing marks of the scripts beyond Latin: Cyrillic
-        --  titlo and friends, Hebrew points, Arabic harakat, Devanagari
-        --  signs, Thai vowel and tone marks, and the combining kana
-        --  voicing marks.
-        or else Codepoint in 16#0483# .. 16#0489#
-        or else Codepoint in 16#0591# .. 16#05BD#
-        or else Codepoint = 16#05BF#
-        or else Codepoint in 16#05C1# .. 16#05C2#
-        or else Codepoint in 16#05C4# .. 16#05C5#
-        or else Codepoint = 16#05C7#
-        or else Codepoint in 16#0610# .. 16#061A#
-        or else Codepoint in 16#064B# .. 16#065F#
-        or else Codepoint = 16#0670#
-        or else Codepoint in 16#06D6# .. 16#06DC#
-        or else Codepoint in 16#06DF# .. 16#06E4#
-        or else Codepoint in 16#06E7# .. 16#06E8#
-        or else Codepoint in 16#06EA# .. 16#06ED#
-        or else Codepoint in 16#0900# .. 16#0902#
-        or else Codepoint = 16#093A#
-        or else Codepoint = 16#093C#
-        or else Codepoint in 16#0941# .. 16#0948#
-        or else Codepoint = 16#094D#
-        or else Codepoint in 16#0951# .. 16#0957#
-        or else Codepoint in 16#0962# .. 16#0963#
-        or else Codepoint = 16#0E31#
-        or else Codepoint in 16#0E34# .. 16#0E3A#
-        or else Codepoint in 16#0E47# .. 16#0E4E#
-        or else Codepoint in 16#3099# .. 16#309A#;
+        or else Marks.Is_Mark (Codepoint);
    end Is_Combining_Codepoint;
 
    --  Zero-width joiner: binds the codepoints either side of it into one
