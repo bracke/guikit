@@ -60,18 +60,21 @@ is
    end Draw_Word;
 
    --  Whether the cluster at Position is of a right-to-left run of Arabic
-   --  letters or of a script that joins as they do (Syriac, N'Ko, Mandaic).
+   --  letters or of a script that joins as they do (Syriac, N'Ko, Mandaic,
+   --  Adlam and the other joined scripts written so).
    function Is_Arabic (Position : Positive) return Boolean is
      (Laid.Clusters (Position).Right_To_Left and then Laid.Clusters (Position).Glyph_Count > 0
-      and then Laid.Glyphs (Laid.Clusters (Position).Glyph_First) in
+      and then (Joined_Scripts.Is_Right_To_Left (Script_At (Position))
+                or else Laid.Glyphs (Laid.Clusters (Position).Glyph_First) in
         16#0600# .. 16#077F# | 16#07C0# .. 16#07FF# | 16#0840# .. 16#08FF# | 16#FB50# .. 16#FDFF#
-        | 16#FE70# .. 16#FEFC#);
+        | 16#FE70# .. 16#FEFC#));
 
    --  Whether the cluster at Position is a letter Guikit.Bidi found no
    --  presentation form for, and so left as it stands alone: most of what is
    --  written beyond Arabic and Persian.
    function Is_Unjoined (Position : Positive) return Boolean is
-     (Laid.Glyphs (Laid.Clusters (Position).Glyph_First) in
+     (Script_At (Position) /= Joined_Scripts.Not_Joined
+      or else Laid.Glyphs (Laid.Clusters (Position).Glyph_First) in
         16#0620# .. 16#063F# | 16#0641# .. 16#064A# | 16#066E# .. 16#06D5# | 16#06EE# .. 16#06EF#
         | 16#06FA# .. 16#06FF# | 16#0710# .. 16#077F# | 16#07CA# .. 16#07EA# | 16#0840# .. 16#0858#
         | 16#08A0# .. 16#08C9#);
@@ -118,7 +121,9 @@ begin
       Item := Laid.Clusters (Position);
       if Position <= Word_Last then
          null;
-      elsif Skip = 0 and then Script_At (Position) /= Joined_Scripts.Not_Joined then
+      elsif Skip = 0 and then Script_At (Position) /= Joined_Scripts.Not_Joined
+        and then not Is_Arabic (Position)
+      then
          Draw_Word (Position);
       elsif Skip = 0
         and then (Position = 1 or else Position - 1 = Word_Last or else not Is_Arabic (Position - 1))

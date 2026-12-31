@@ -195,7 +195,8 @@ package body Guikit.Complex_Text is
                 (Shaping.USE_Engine.Shape (Font.Font, Points (1 .. Count), Tag, Glyphs, Total))
             then
                Place ((if Tag = "mym2" then "mym2mymr" else Tag),
-                      Shaping.USE_Engine.Marks (Font.Font, Tag));
+                      Shaping.USE_Engine.Marks (Font.Font, Tag),
+                      Right_To_Left => Joined_Scripts.Is_Right_To_Left (Joined_Scripts.Script_Of (Natural (First))));
             end if;
          end;
       end if;

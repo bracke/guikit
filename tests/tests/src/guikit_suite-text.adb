@@ -790,8 +790,8 @@ package body Guikit_Suite.Text is
       Check_Font ("Gothic", "NotoSansGothic", 16#10330#);
    end Test_Rare_Scripts_And_Marks;
 
-   --  A word of Mongolian or of a script of Indonesia, Manipur or northern
-   --  Thailand is shaped whole: its letters take the forms they have within a
+   --  A word of Mongolian, of a script of Indonesia, Manipur or northern
+   --  Thailand, or of a rarer one that joins or stacks is shaped whole: its letters take the forms they have within a
    --  word and stand in its cells, and a consonant below another takes none.
    procedure Test_Words_Beyond_India (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -845,6 +845,16 @@ package body Guikit_Suite.Text is
       Check ("Sundanese", "NotoSansSundanese", [16#1B98#, 16#1B9E#], 2);
       Check ("Tai Tham", "NotoSansTaiTham", [16#1A3D#, 16#1A63#, 16#1A48#, 16#1A63#], 4);
       Check ("Meetei Mayek", "NotoSansMeeteiMayek", [16#ABC3#, 16#ABE4#, 16#ABC7#, 16#ABE9#], 4);
+      --  Adlam and Hanifi Rohingya join as Arabic does, from right to left.
+      Check ("Adlam", "NotoSansAdlam", [16#1E906#, 16#1E935#, 16#1E924#, 16#1E922#, 16#1E92A#], 5);
+      Check ("Hanifi Rohingya", "NotoSansHanifiRohingya", [16#10D0C#, 16#10D1F#, 16#10D07#, 16#10D25#], 4);
+      Check ("Phags-pa", "NotoSansPhagsPa", [16#A84F#, 16#A861#, 16#A843#], 3);
+      --  Vowel signs stored after the letter they are written before.
+      Check ("Buginese", "NotoSansBuginese", [16#1A12#, 16#1A1A#, 16#1A08#, 16#1A11#], 4);
+      Check ("Cham", "NotoSansCham", [16#AA06#, 16#AA2F#], 2);
+      Check ("Lepcha", "NotoSansLepcha", [16#1C1B#, 16#1C29#], 2);
+      --  A letter below another, whose virama is not seen.
+      Check ("Chakma", "NotoSansChakma", [16#1111F#, 16#11133#, 16#11126#], 2);
    end Test_Words_Beyond_India;
 
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
