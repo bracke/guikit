@@ -1,3 +1,5 @@
+with Guikit.Joined_Scripts;
+
 package body Guikit.Utf8 is
 
    function Saturating_Add
@@ -169,7 +171,54 @@ package body Guikit.Utf8 is
               or else (State.Previous in 16#AC00# .. 16#D7A3#
                        and then (State.Previous - 16#AC00#) mod 28 = 0),
             when others               => False);
+
+      Script : constant Natural := Natural (Joined_Scripts.Script_Of (Codepoint));
+
+      --  The next letter or sign of a word of a joined script.
+      procedure Measure_Joined is
+         New_Word : constant Boolean := Script /= State.Script;
+         Total    : Natural;
+         Room     : Natural;
+      begin
+         if New_Word then
+            State := (Script => Script, others => <>);
+         end if;
+         --  A sign with no letter to be on is drawn on a dotted circle.
+         State.Parts :=
+           Saturating_Add
+             (State.Parts,
+              Joined_Scripts.Width_Of (Codepoint, State.Previous)
+              + (if New_Word and then Joined_Scripts.Is_Sign (Codepoint) then Joined_Scripts.Cell_Parts else 0));
+         Starts :=
+           New_Word
+           or else not (Joined_Scripts.Is_Sign (Codepoint) or else Joined_Scripts.Joins_Next (State.Previous));
+         --  A narrow letter may find room in the cell the one before it began.
+         --  A cell is not begun for the last twelfth of a word, which is
+         --  drawn that much closer.
+         Room := State.Parts - Natural'Min (State.Parts / 12, Joined_Scripts.Cell_Parts / 4);
+         Total :=
+           Room / Joined_Scripts.Cell_Parts + (if Room mod Joined_Scripts.Cell_Parts > 0 then 1 else 0);
+         Units := Total - State.Units;
+         State.Units := Total;
+         State.Previous := Codepoint;
+      end Measure_Joined;
    begin
+      if Script /= 0 then
+         Measure_Joined;
+         return;
+      elsif State.Script /= 0 then
+         if Codepoint in 16#200C# | 16#200D# then
+            --  Joiners say how the letters join; U+200C that they do not.
+            Units := 0;
+            Starts := False;
+            if Codepoint = 16#200C# then
+               State.Previous := Codepoint;
+            end if;
+            return;
+         end if;
+         State := (others => <>);
+      end if;
+
       Units := Codepoint_Display_Units (Codepoint);
       Starts := False;
       if (State.Emoji
@@ -295,10 +344,21 @@ package body Guikit.Utf8 is
       Index   : in out Integer;
       Width   : out Natural)
    is
+      State : Measure_State;
+   begin
+      Next_Cluster (State, Content, Index, Width);
+   end Next_Cluster;
+
+   procedure Next_Cluster
+     (State   : in out Measure_State;
+      Content : String;
+      Index   : in out Integer;
+      Width   : out Natural)
+   is
       Codepoint : Natural := 0;
       Joined    : Boolean;
       Peek      : Integer;
-      State     : Measure_State;
+      Ahead     : Measure_State;
       Units     : Natural;
       Starts    : Boolean;
    begin
@@ -307,9 +367,11 @@ package body Guikit.Utf8 is
       Joined := Codepoint = Zero_Width_Joiner;
       while Index <= Content'Last loop
          Peek := Index;
+         Ahead := State;
          Decode_Next_Codepoint (Content, Peek, Codepoint);
-         Measure (State, Codepoint, Units, Starts);
+         Measure (Ahead, Codepoint, Units, Starts);
          exit when Starts and then not Joined;
+         State := Ahead;
          Width := Saturating_Add (Width, Units);
          Joined := Codepoint = Zero_Width_Joiner;
          Index := Peek;
@@ -325,13 +387,14 @@ package body Guikit.Utf8 is
       Last  : Integer := Content'First - 1;
       Units : Natural := 0;
       Width : Natural := 0;
+      State : Measure_State;
    begin
       if Max_Units = 0 or else Content'Length = 0 then
          return "";
       end if;
 
       while Index <= Content'Last loop
-         Next_Cluster (Content, Index, Width);
+         Next_Cluster (State, Content, Index, Width);
          exit when Saturating_Add (Units, Width) > Max_Units;
          Units := Saturating_Add (Units, Width);
          Last := Index - 1;
@@ -384,6 +447,7 @@ package body Guikit.Utf8 is
       Index : Integer := Content'First;
       Units : Natural := 0;
       Width : Natural := 0;
+      State : Measure_State;
    begin
       if Limit = 0 then
          return 0;
@@ -392,7 +456,7 @@ package body Guikit.Utf8 is
       --  Whole clusters: a cursor inside one measures to its end, so a caret
       --  never sits inside an emoji ZWJ sequence.
       while Index <= Content'Last and then Natural (Index - Content'First) < Limit loop
-         Next_Cluster (Content, Index, Width);
+         Next_Cluster (State, Content, Index, Width);
          Units := Saturating_Add (Units, Width);
       end loop;
 
@@ -485,6 +549,7 @@ package body Guikit.Utf8 is
       Units  : Natural := 0;
       Width  : Natural := 0;
       Offset : Natural := 0;
+      State  : Measure_State;
    begin
       if Column = 0 then
          return 0;
@@ -493,7 +558,7 @@ package body Guikit.Utf8 is
       while Index <= Content'Last loop
          Offset := Natural (Index - Content'First);
          exit when Units >= Column;
-         Next_Cluster (Content, Index, Width);
+         Next_Cluster (State, Content, Index, Width);
          if Width > 0 and then Saturating_Add (Units, Width) > Column then
             return Offset;
          end if;

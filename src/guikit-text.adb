@@ -6,6 +6,7 @@ with Ada.Unchecked_Deallocation;
 with Interfaces;
 
 with Guikit.Bidi;
+with Guikit.Joined_Scripts;
 with Guikit.Layout;
 with Guikit.Shared_Bytes;
 with Guikit.Utf8;
@@ -96,6 +97,7 @@ package body Guikit.Text is
    begin
       R.Is_Loaded := False;
       Forget (R.Joined);
+      Guikit.Complex_Text.Reset (R.Words);
 
       if Font_Path = "" then
          Textrender.Reset (R.Backend);
@@ -147,6 +149,7 @@ package body Guikit.Text is
       end if;
       R.Is_Loaded    := True;
       R.Atlas_Version := New_Atlas_Version;
+      R.Pixel_Size   := Pixel_Size;
       R.Cell_Width   := Cell_Width;
       R.Cell_Height  := Cell_Height;
       R.Atlas_Width  := Atlas_Width;

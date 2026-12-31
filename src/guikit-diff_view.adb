@@ -390,6 +390,9 @@ package body Guikit.Diff_View is
       Index  : Integer := Content'First;
       Column : Natural := 0;  --  characters, by which tab stops are counted
       Cells  : Natural := 0;
+      Fresh  : Guikit.Utf8.Measure_State;  --  as a text begins
+      State  : Guikit.Utf8.Measure_State;
+      Starts : Boolean;
    begin
       while Index <= Content'Last loop
          declare
@@ -402,8 +405,9 @@ package body Guikit.Diff_View is
             if Code = Character'Pos (ASCII.HT) then
                Steps := Tab_Stop - Column mod Tab_Stop;
                Wide := Steps;
+               State := Fresh;
             else
-               Wide := Guikit.Utf8.Display_Units (Content (Index .. Next - 1));
+               Guikit.Utf8.Measure (State, Code, Wide, Starts);
             end if;
             exit when Cells + Wide > Cell and then Cells + Wide - Cell > Cell - Cells;
             Cells := Cells + Wide;

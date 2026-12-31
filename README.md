@@ -224,7 +224,8 @@ the save. Use a regular file for `settings`. Symbolic links are skipped.
 ## Build
 
 The library and tests require sibling checkouts of `../textrender`,
-`../hostkit`, `../messages`, `../i18n`, `../humanize`, `../regexp` and
+`../hostkit`, `../messages`, `../i18n`, `../humanize`, `../regexp`, `../shaping`
+(which needs `../zlib`, `../cryptolib` and `../project_tools`) and
 `../a11ykit` (the `a11y` crate). Applications using GuiKit need the same pins in their
 root manifest because Alire only applies pins from the root crate.
 Alire resolves the Vulkan and GLFW bindings from its index.

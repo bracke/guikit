@@ -109,7 +109,9 @@ package Guikit.Utf8 is
    --  with a skin tone after it or others joined to it by U+200D, a digit in
    --  its key (U+FE0F U+20E3), and a Korean syllable stored as its letters;
    --  U+FE0F after a one-cell symbol widens it to the picture of two cells it
-   --  asks for.
+   --  asks for. A word of a script whose letters join (Guikit.Joined_Scripts)
+   --  takes the cells its letters are wide together, given out as they come:
+   --  a narrow one adds none when it finds room in the cell before.
    --
    --  @param State Where the measuring is; its default before the first codepoint.
    --  @param Codepoint The next codepoint.
@@ -129,6 +131,20 @@ package Guikit.Utf8 is
    --  @param Width The cells the character takes.
    procedure Next_Cluster
      (Content : String;
+      Index   : in out Integer;
+      Width   : out Natural)
+   with Pre => Index in Content'Range;
+
+   --  The same for a character that is not its text's first: how wide a letter
+   --  of a joined script is depends on the letters before it.
+   --
+   --  @param State What was measured before; then with this character too.
+   --  @param Content UTF-8 text.
+   --  @param Index An index into Content where a character starts; then the next one's.
+   --  @param Width The cells the character takes.
+   procedure Next_Cluster
+     (State   : in out Measure_State;
+      Content : String;
       Index   : in out Integer;
       Width   : out Natural)
    with Pre => Index in Content'Range;
@@ -214,13 +230,17 @@ private
    --  @field Emoji Whether the character begun last is an emoji.
    --  @field Regional Whether it is a lone regional indicator.
    --  @field Key Whether it is one a key is drawn around: a digit, # or *.
-   --  @field Units Its cells so far.
+   --  @field Units Its cells so far; in a joined script the word's.
+   --  @field Script The joined script of the word being measured.
+   --  @field Parts How wide that word is, in Joined_Scripts.Cell_Parts.
    type Measure_State is record
       Previous : Natural := 0;
       Emoji    : Boolean := False;
       Regional : Boolean := False;
       Key      : Boolean := False;
       Units    : Natural := 0;
+      Script   : Natural := 0;
+      Parts    : Natural := 0;
    end record;
 
 end Guikit.Utf8;

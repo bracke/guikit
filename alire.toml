@@ -83,6 +83,25 @@ regexp = "~0.1.0-dev"
 [[pins]]
 regexp = { path = "../regexp" }
 
+# Words of scripts whose letters join, such as Hindi and Tamil
+# (Guikit.Complex_Text): shaping works out a font's glyphs for them, and reads
+# fonts through zlib and cryptolib. Sibling checkouts too, pinned by every
+# application that builds guikit.
+[[depends-on]]
+shaping = "*"
+
+[[pins]]
+shaping = { path = "../shaping" }
+
+[[pins]]
+zlib = { path = "../zlib" }
+
+[[pins]]
+cryptolib = { path = "../cryptolib" }
+
+[[pins]]
+project_tools = { path = "../project_tools" }
+
 # Build dependencies in the development profile (-Og) too, not the default release
 # (-O3). Alire only puts the *root* in development and leaves dependencies at -O3,
 # which is a lot of optimisation for code we are only about to test -- and the

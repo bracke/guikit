@@ -5,6 +5,7 @@ with Textrender;
 with Guikit.Draw;
 
 private with Ada.Finalization;
+private with Guikit.Complex_Text;
 
 package Guikit.Text is
    --  Text rendering for guikit apps: load a monospace primary font plus a fallback
@@ -212,6 +213,8 @@ private
    --  @field Atlas_Width Glyph texture width in pixels.
    --  @field Atlas_Height Glyph texture height in pixels.
    --  @field Joined Cached two-size glyph texture.
+   --  @field Pixel_Size Pixels to the em the glyphs are drawn at.
+   --  @field Words The words of joined scripts shaped with its fonts.
    type Renderer is limited record
       Backend      : Textrender.Renderer;
       Is_Loaded    : Boolean := False;
@@ -222,6 +225,8 @@ private
       --  Which content the atlas holds; see Text_Render_Result.Atlas_Version.
       Atlas_Version : Natural := 0;
       Joined        : Joined_Atlas;
+      Pixel_Size    : Positive := 16;
+      Words         : Guikit.Complex_Text.Shaper;
    end record;
 
 end Guikit.Text;

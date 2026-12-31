@@ -137,6 +137,7 @@ procedure Check_All is
           Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../i18n/src"),
           Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../messages/src"),
           Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../humanize/src"),
+          Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../shaping/src"),
           Ada.Strings.Unbounded.To_Unbounded_String (Root & "/../a11ykit/src")]));
 
    --  Runs a step unless --only leaves it out, or, with a Stamp, while its inputs are those it last passed
@@ -1036,13 +1037,17 @@ procedure Check_All is
    --  one. Allowlists are derived from the current withs, so the gate
    --  locks the layering:
    --    * Guikit, Shared_Bytes, Errors, Frame_Analysis, Input,
-   --      Input.Mouse_Buttons, Utf8, Utf8.Editing and Bidi.Data are leaves.
+   --      Input.Mouse_Buttons, Joined_Scripts, Utf8.Editing and Bidi.Data are
+   --      leaves.
+   --    * Guikit.Utf8       -> Joined_Scripts (how wide their letters are)
+   --    * Guikit.Complex_Text -> Joined_Scripts, Utf8 (words shaped by a font)
    --    * Guikit.Draw       -> Errors, Shared_Bytes (the pixels its icons carry)
    --    * Guikit.Layout     -> Utf8
    --    * Guikit.Scroll_Bars -> Layout
    --    * Guikit.Bidi       -> its children (Carets, Data, Levels, Shaping), Utf8
    --    * Guikit.Mirroring  -> Bidi, Draw, Utf8
-   --    * Guikit.Text       -> Bidi, Draw, Layout, Shared_Bytes, Utf8
+   --    * Guikit.Text       -> Bidi, Complex_Text, Draw, Joined_Scripts,
+   --      Layout, Shared_Bytes, Utf8
    --    * Guikit.Text_Fields -> Bidi, Draw, Layout, Mirroring, Utf8
    --    * Guikit.Widgets    -> Draw, Layout (label text metrics), Text_Fields (a
    --      search field's text and caret), Utf8 (text fitting)
@@ -1260,7 +1265,12 @@ procedure Check_All is
       Require_Layer ("guikit-input", No_Deps);
       Require_Layer ("guikit-input-mouse_buttons", No_Deps);
       Require_Layer ("guikit-input-shortcut_names", No_Deps);
-      Require_Layer ("guikit-utf8", No_Deps);
+      Require_Layer ("guikit-joined_scripts", No_Deps);
+      Require_Layer ("guikit-utf8", [1 => To_Unbounded_String ("Guikit.Joined_Scripts")]);
+      Require_Layer
+        ("guikit-complex_text",
+         [To_Unbounded_String ("Guikit.Joined_Scripts"),
+          To_Unbounded_String ("Guikit.Utf8")]);
       Require_Layer ("guikit-code_highlight", No_Deps);
       Require_Layer ("guikit-utf8-editing", No_Deps);
       Require_Layer ("guikit-layout", [1 => To_Unbounded_String ("Guikit.Utf8")]);
@@ -1292,7 +1302,9 @@ procedure Check_All is
       Require_Layer
         ("guikit-text",
          [To_Unbounded_String ("Guikit.Bidi"),
+          To_Unbounded_String ("Guikit.Complex_Text"),
           To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Joined_Scripts"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Shared_Bytes"),
           To_Unbounded_String ("Guikit.Utf8")]);

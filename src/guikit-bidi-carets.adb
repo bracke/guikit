@@ -175,12 +175,13 @@ package body Guikit.Bidi.Carets is
             Index    : Integer := Content'First;
             X        : Natural := 0;
             Prev_End : Natural := 0;
+            State    : Guikit.Utf8.Measure_State;
          begin
             while Index <= Content'Last loop
                declare
                   Units : Natural;
                begin
-                  Guikit.Utf8.Next_Cluster (Content, Index, Units);
+                  Guikit.Utf8.Next_Cluster (State, Content, Index, Units);
                   if Units > 0 then
                      if Half_Column < 2 * (X + Units) then
                         return (if Half_Column < 2 * X + Units then Prev_End else Index - Content'First);

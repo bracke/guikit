@@ -7,7 +7,10 @@ with "messages.gpr";
 with "opengl-glfw.gpr";
 with "opengl.gpr";
 with "regexp.gpr";
+with "shaping.gpr";
 with "textrender.gpr";
+with "zlib.gpr";
+with "cryptolib.gpr";
 with "aunit.gpr";
 
 --  Resolve imported types while limiting documentation to this repository.
@@ -33,6 +36,9 @@ project Guikit_Docs is
          OpenGL.Glfw'Project_Dir & "opengl-glfw.gpr",
          OpenGL'Project_Dir & "opengl.gpr",
          Regexp'Project_Dir & "regexp.gpr",
-         Textrender'Project_Dir & "textrender.gpr");
+         Shaping'Project_Dir & "shaping.gpr",
+         Textrender'Project_Dir & "textrender.gpr",
+         Zlib'Project_Dir & "zlib.gpr",
+         Cryptolib'Project_Dir & "cryptolib.gpr");
    end Documentation;
 end Guikit_Docs;

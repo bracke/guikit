@@ -10,8 +10,8 @@ Do not run plain system `gnat*`, `gnatmake`, `gnatls`, `gnatprove`, or
 commands.
 
 The library and tests require sibling checkouts of `../textrender`, `../hostkit`,
-`../messages`, `../i18n`, `../humanize`, `../regexp` and `../a11ykit` (the `a11y`
-crate).
+`../messages`, `../i18n`, `../humanize`, `../regexp`, `../shaping` (with `../zlib`,
+`../cryptolib` and `../project_tools`) and `../a11ykit` (the `a11y` crate).
 The tools crate also needs `../project_tools`. Each Alire root maintains its
 own pins. Check both the root and test manifests when changing dependencies.
 

@@ -25,9 +25,49 @@ is
 
    --  The cluster's glyphs drawn one by one: none when it is one shape.
    Glyph_Count : Natural;
+
+   --  The joined script the cluster at Position is of: its first code point's.
+   function Script_At (Position : Positive) return Joined_Scripts.Script is
+     (if Laid.Clusters (Position).Glyph_Count = 0 then Joined_Scripts.Not_Joined
+      else Joined_Scripts.Script_Of (Laid.Glyphs (Laid.Clusters (Position).Glyph_First)));
+
+   --  The last cluster of the word drawn last.
+   Word_Last : Natural := 0;
+
+   --  Draw the word of a joined script whose first cluster is at Position, as
+   --  far as there is room for its clusters.
+   procedure Draw_Word (Position : Positive) is
+      Word  : Unbounded_String;
+      Units : Natural := 0;
+      Last  : Natural := Position - 1;
+   begin
+      Word_Last := Position;
+      for Next in Position .. Laid.Clusters.Last_Index loop
+         exit when Script_At (Next) /= Script_At (Position);
+         Word_Last := Next;
+         if Last = Next - 1
+           and then Cell_X + Float (Sat_Mul (Units + Laid.Clusters (Next).Units, R.Cell_Width)) <= Limit_X
+         then
+            Last := Next;
+            Units := Units + Laid.Clusters (Next).Units;
+            for G in 1 .. Laid.Clusters (Next).Glyph_Count loop
+               Append (Word, Guikit.Utf8.Encode (Laid.Glyphs (Laid.Clusters (Next).Glyph_First + G - 1)));
+            end loop;
+         end if;
+      end loop;
+      Emit_Word (Glyphs, Overlay, Text, To_String (Word), Units, Cell_X, Cell_Y);
+      Cell_X := (if Last = Word_Last then Cell_X + Float (Sat_Mul (Units, R.Cell_Width)) else Limit_X);
+   end Draw_Word;
+
+   Item : Guikit.Bidi.Cluster;
 begin
-   for Item of Laid.Clusters loop
-      if Skip > 0 and then Item.Units > 0 then
+   for Position in 1 .. Laid.Clusters.Last_Index loop
+      Item := Laid.Clusters (Position);
+      if Position <= Word_Last then
+         null;
+      elsif Skip = 0 and then Script_At (Position) /= Joined_Scripts.Not_Joined then
+         Draw_Word (Position);
+      elsif Skip > 0 and then Item.Units > 0 then
          --  Cut off: a wide cluster the cut runs through leaves its
          --  remaining cells blank.
          if Item.Units > Skip then

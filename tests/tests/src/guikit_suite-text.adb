@@ -39,6 +39,7 @@ package body Guikit_Suite.Text is
    procedure Test_Marks_Sit_On_Their_Letter (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Joined_Characters (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Joined_Scripts (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
@@ -554,6 +555,83 @@ package body Guikit_Suite.Text is
    --  Hebrew and Thai letters of differing widths each stand in the middle of
    --  their cell: a narrow vav has as much room before it as after it. A
    --  joined lam-alef reaches the letter it is joined to.
+   --  A word of a script whose letters join is drawn as its font shapes it:
+   --  fewer glyphs than letters, in the cells it was measured to, the same
+   --  within right-to-left text, and cut where its box ends.
+   procedure Test_Joined_Scripts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Cell  : constant := 24;
+      R     : Guikit.Text.Renderer;
+      Empty : Text_Command_Vectors.Vector;
+
+      function Text_Of (Codes : Codepoint_List) return String is
+         Result : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         for Code of Codes loop
+            Ada.Strings.Unbounded.Append (Result, Guikit.Utf8.Encode (Code));
+         end loop;
+         return Ada.Strings.Unbounded.To_String (Result);
+      end Text_Of;
+
+      function Drawn (Text : String; Width : Positive := 100_000) return Glyph_Command_Vectors.Vector is
+         Command : Text_Command := Line (Text) (1);
+         Lines   : Text_Command_Vectors.Vector;
+      begin
+         Command.Width := Width;
+         Lines.Append (Command);
+         return Guikit.Text.Build_Glyphs (R, Lines, Empty).Glyphs;
+      end Drawn;
+
+      --  "Hindi": ha, sign i, na, virama, da, sign ii. The sign i is written
+      --  before the ha, and the na joins the da without its virama.
+      Hindi : constant String := Text_Of ([16#0939#, 16#093F#, 16#0928#, 16#094D#, 16#0926#, 16#0940#]);
+      --  "Tamil": ta, ma, sign i, zha, pulli. Its letters are broad.
+      Tamil : constant String := Text_Of ([16#0BA4#, 16#0BAE#, 16#0BBF#, 16#0BB4#, 16#0BCD#]);
+      --  "Khmer": a coeng joins the mo below the kho.
+      Khmer : constant String := Text_Of ([16#1781#, 16#17D2#, 16#1798#, 16#17C2#, 16#179A#]);
+      Alef  : constant String := Guikit.Utf8.Encode (16#0627#);
+   begin
+      if not Font_Available ("words of joined scripts") then
+         return;
+      end if;
+      Assert
+        (Guikit.Text.Initialize
+           (R, Font_Path,
+            Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
+            Pixel_Size => 40, Cell_Width => Cell, Cell_Height => 56) = Text_Render_Success,
+         "the renderer loads");
+      if Guikit.Text.Build_Glyphs (R, Line (Hindi & Tamil & Khmer), Empty).Missing_Glyph_Count > 0 then
+         Ada.Text_IO.Put_Line ("SKIPPED: words of joined scripts: a font is missing");
+         return;
+      end if;
+
+      Assert (Natural (Drawn (Hindi).Length) = 5, "the na and its virama are one glyph, got"
+              & Drawn (Hindi).Length'Image);
+      for Word of Text_List'[Ada.Strings.Unbounded.To_Unbounded_String (Hindi),
+                             Ada.Strings.Unbounded.To_Unbounded_String (Tamil),
+                             Ada.Strings.Unbounded.To_Unbounded_String (Khmer)]
+      loop
+         declare
+            Content : constant String := Ada.Strings.Unbounded.To_String (Word);
+            Room    : constant Float := Float (Guikit.Utf8.Display_Units (Content) * Cell);
+            Glyphs  : constant Glyph_Command_Vectors.Vector := Drawn (Content);
+            Right   : Float := 0.0;
+         begin
+            for Glyph of Glyphs loop
+               Right := Float'Max (Right, Glyph.X + Glyph.Width);
+            end loop;
+            Assert (Right <= Room + Float (Cell) / 4.0,
+                    "a word of" & Room'Image & " pixels reaches to" & Right'Image);
+            Assert (Right > Room - 1.7 * Float (Cell),
+                    "a word of" & Room'Image & " pixels ends at" & Right'Image & " already");
+            Assert (Natural (Drawn (Content & " " & Alef).Length) = Natural (Glyphs.Length) + 1,
+                    "the word is shaped within right-to-left text too");
+            Assert (Natural (Drawn (Content, Cell).Length) < Natural (Glyphs.Length),
+                    "no more of a word is drawn than its box has room for");
+         end;
+      end loop;
+   end Test_Joined_Scripts;
+
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Cell  : constant := 40;
@@ -763,6 +841,8 @@ package body Guikit_Suite.Text is
         (T, Test_Joined_Characters'Access, "code points that are one character are drawn as one");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Letters_Are_Evenly_Spaced'Access, "letters of differing widths are evenly spaced");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Joined_Scripts'Access, "a word of a joined script is drawn as one, in its cells");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is

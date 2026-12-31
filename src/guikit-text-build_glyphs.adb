@@ -8,6 +8,7 @@ function Build_Glyphs
 is
    use Ada.Strings.Unbounded;
    use Guikit.Draw;
+   use type Joined_Scripts.Script;
    function Sat_Add (Left, Right : Natural) return Natural
      renames Guikit.Layout.Saturating_Add;
    function Sat_Mul (Value, Factor : Natural) return Natural
@@ -142,6 +143,35 @@ is
       Cell_Y   : Float)
       return Boolean is separate;
 
+   --  Draw a word of a joined script (Guikit.Joined_Scripts) in the Units
+   --  cells it was measured to: shaped by its font and at the font's own
+   --  spacing, drawn together a little where it is wider than they are.
+   --  Letter by letter, each in its own cells, where no font shapes it.
+   --
+   --  @param Word UTF-8 text of one joined script, joiners included.
+   procedure Emit_Word
+     (Glyphs   : in out Glyph_Command_Vectors.Vector;
+      Overlay  : Boolean;
+      Text     : Text_Command;
+      Word     : String;
+      Units    : Natural;
+      Origin_X : Float;
+      Cell_Y   : Float) is separate;
+
+   --  Step Index past the rest of the word of a joined script it is in: every
+   --  letter and sign of Script, and the joiners between them.
+   procedure Skip_Word (Content : String; Index : in out Integer; Script : Joined_Scripts.Script) is
+      Next      : Integer := Index;
+      Codepoint : Natural;
+   begin
+      while Next <= Content'Last loop
+         Guikit.Utf8.Decode_Next_Codepoint (Content, Next, Codepoint);
+         exit when Joined_Scripts.Script_Of (Codepoint) /= Script
+           and then Codepoint not in 16#200C# | 16#200D#;
+         Index := Next;
+      end loop;
+   end Skip_Word;
+
    --  Text that draws in another order or shape than stored: lay it
    --  out with Guikit.Bidi and draw its clusters left to right. A
    --  right-to-left paragraph too long for its box loses its end -- the
@@ -247,9 +277,32 @@ is
                                        and then Character'Pos (Content (Index + 1)) >= 16#80#))
                   loop
                      declare
-                        Next  : Integer := Index;
-                        Units : Natural;
+                        Next   : Integer := Index;
+                        Units  : Natural;
+                        Code   : Natural;
+                        Script : Joined_Scripts.Script;
                      begin
+                        Guikit.Utf8.Decode_Next_Codepoint (Content, Next, Code);
+                        Script := Joined_Scripts.Script_Of (Code);
+                        if Script /= Joined_Scripts.Not_Joined and then not Text.Scale_To_Box then
+                           --  A word, or as much of it as there is room for.
+                           Skip_Word (Content, Next, Script);
+                           declare
+                              Word : constant String := Content (Index .. Next - 1);
+                              Kept : constant String :=
+                                Guikit.Utf8.Prefix_By_Units
+                                  (Word, Natural (Float'Max (0.0, Limit_X - Cell_X)) / R.Cell_Width);
+                           begin
+                              Units := Guikit.Utf8.Display_Units (Kept);
+                              Emit_Word (Glyphs, Overlay, Text, Kept, Units, Cell_X, Cell_Y);
+                              exit Characters when Kept'Length < Word'Length;
+                           end;
+                           Index := Next;
+                           Base_X := Cell_X;
+                           Cell_X := Cell_X + Float (Sat_Mul (Units, R.Cell_Width));
+                           goto Next_Character;
+                        end if;
+                        Next := Index;
                         Guikit.Utf8.Next_Cluster (Content, Next, Units);
                         exit when Units /= 2 or else Next - Index <= 4;
                         exit Characters when Cell_X + Float (Sat_Mul (Units, R.Cell_Width)) > Limit_X;
@@ -259,6 +312,7 @@ is
                         Base_X := Cell_X;
                         Cell_X := Cell_X + Float (Sat_Mul (Units, R.Cell_Width));
                      end;
+                     <<Next_Character>>
                   end loop;
                   exit Characters when Index > Content'Last;
 

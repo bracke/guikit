@@ -77,6 +77,41 @@ package body Guikit_Suite.Utf8 is
       end loop;
    end Test_Edit_Roundtrip;
 
+   --  A word of a script whose letters join is as many cells as its letters
+   --  are wide together; the cursor stops at its characters, a consonant with
+   --  its signs and what a virama joins to it, and every measure agrees.
+   procedure Test_Joined_Words (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Guikit.Utf8;
+      function E (Code : Natural) return String renames Encode;
+      --  "Hindi": ha and sign i, then na, virama, da and sign ii.
+      Hindi : constant String :=
+        E (16#0939#) & E (16#093F#) & E (16#0928#) & E (16#094D#) & E (16#0926#) & E (16#0940#);
+      --  "Tamil", whose letters are broad.
+      Tamil : constant String := E (16#0BA4#) & E (16#0BAE#) & E (16#0BBF#) & E (16#0BB4#) & E (16#0BCD#);
+      Line  : constant String := "a" & Hindi & " " & Tamil & "b";
+      Last  : Natural := 0;
+   begin
+      Assert (Display_Units (Hindi) = 3, "the Hindi word is three cells wide, got" & Display_Units (Hindi)'Image);
+      Assert (Display_Units (Tamil) in 4 .. 5, "the Tamil word is broad, got" & Display_Units (Tamil)'Image);
+      Assert (Editing.Next_Boundary (Hindi, 0) = 6 and then Editing.Next_Boundary (Hindi, 6) = Hindi'Length,
+              "the word is two characters");
+      Assert (Editing.Previous_Boundary (Hindi, Hindi'Length) = 6, "and is so from its end");
+      for Cursor in 0 .. Line'Length loop
+         declare
+            Before : constant Natural := Display_Units_Before (Line, Cursor);
+         begin
+            Assert (Before >= Last, "the caret never goes back");
+            Last := Before;
+         end;
+      end loop;
+      Assert (Last = Display_Units (Line), "the caret at the end is as far as the text is wide");
+      for Room in 0 .. Last loop
+         Assert (Display_Units (Prefix_By_Units (Line, Room)) <= Room, "a cut text fits its room");
+      end loop;
+      Assert (Display_Units (E (16#093F#)) in 1 .. 3, "a sign on nothing has room for its dotted circle");
+   end Test_Joined_Words;
+
    overriding procedure Register_Tests (T : in out Utf8_Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
@@ -93,6 +128,8 @@ package body Guikit_Suite.Utf8 is
         (T, Test_Joiners_And_Planes'Access,
          "joiners and other format characters take no cell; CJK Extension B is wide; a ZWJ emoji "
          & "sequence measures as the glyphs drawn");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Joined_Words'Access, "a word of a joined script measures as its letters are wide together");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Cluster_Boundaries'Access,
          "truncation and caret measurement never split a ZWJ sequence or strand a combining mark");

@@ -43,6 +43,18 @@ a11y = { path = "../../a11ykit" }
 [[pins]]
 regexp = { path = "../../regexp" }
 
+[[pins]]
+shaping = { path = "../../shaping" }
+
+[[pins]]
+zlib = { path = "../../zlib" }
+
+[[pins]]
+cryptolib = { path = "../../cryptolib" }
+
+[[pins]]
+project_tools = { path = "../../project_tools" }
+
 [[depends-on]]
 aunit = "^26.0.0"
 
