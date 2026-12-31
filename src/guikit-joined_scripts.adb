@@ -131,13 +131,29 @@ package body Guikit.Joined_Scripts is
        34,  34,  40,  46,  34,  34,  34,  42,  34,  34,  32,  32,  32,  32,  32,  32,
        21,  23,   9,  38,  23,  21,  14,  30,  15,  25,  32,  32,  32,  32,  32,  32];
 
+   --  A letter of Mongolian is narrower within a word than at its ends: a mean
+   --  of the joined forms' advances, the one within a word counted thrice.
+   Mongolian : constant Width_Table (16#180B# .. 16#18AF#) :=
+     [128, 128, 128, 128, 128,  31,  31,  32,  47,  28,  38,  34,  34,  30,  28,  32,
+       32,  32,  32,  32,  32,  22,  19,  26,  36,  36,  40,  40,  32,  19,  34,  30,
+       30,  34,  34,  19,  18,  33,  33,  36,  45,  33,  30,  21,  30,  28,  30,  23,
+       23,  39,  35,  36,  45,  46,  28,  57,   9,  30,  33,  34,  36,  34,  36,  36,
+       32,  32,  33,  34,  19,  35,  28,  34,  33,  31,  18,  36,  24,  22,  48,  43,
+       23,  33,  19,  26,  18,  36,  51,  34,  31,  33,  34,  31,  35,  38,  34,  21,
+       29,  22,  22,  33,  35,  15,  31,  21,  26,  34,  33,  28,  28,  33,  32,  32,
+       32,  32,  32,  32,  32,  31,  42,  36,  26,  26, 128, 128,  49,  26,  22,  31,
+       30,  27,  43,  31,  25,  27,  28,  29,  29,  30,  43,  30,  22,  31,  45,  39,
+       33,  32,  43,  34,  35,  28,  37,  32,  27,  33,  32,  25,  29,  48, 128,  30,
+       32,  32,  32,  32,  32];
+
    function Code_Of (Codepoint : Natural) return Width_Code is
      (case Codepoint is
-         when Indic'Range   => Indic (Codepoint),
-         when Tibetan'Range => Tibetan (Codepoint),
-         when Myanmar'Range => Myanmar (Codepoint),
-         when Khmer'Range   => Khmer (Codepoint),
-         when others        => 0);
+         when Indic'Range     => Indic (Codepoint),
+         when Tibetan'Range   => Tibetan (Codepoint),
+         when Myanmar'Range   => Myanmar (Codepoint),
+         when Khmer'Range     => Khmer (Codepoint),
+         when Mongolian'Range => Mongolian (Codepoint),
+         when others          => 0);
 
    function Is_Sign (Codepoint : Natural) return Boolean is (Code_Of (Codepoint) >= Sign_Flag);
 

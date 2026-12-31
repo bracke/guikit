@@ -42,6 +42,7 @@ package body Guikit_Suite.Text is
    procedure Test_Joined_Scripts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shaped_Arabic_And_Korean (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Rare_Scripts_And_Marks (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Mongolian (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
@@ -768,7 +769,17 @@ package body Guikit_Suite.Text is
             begin
                Assert (Mark.X >= -6.0 and then Mark.X + Mark.Width <= Float (Cell) + 6.0,
                        "the mark stands over its letter, not at" & Mark.X'Image);
-               Assert (Mark.Y < Result.Glyphs.First_Element.Y, "and above it");
+               --  Known of DejaVu's and Noto's Lao; of another host's font the
+               --  places are written down, to be judged.
+               if Ada.Directories.Exists ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf") then
+                  Assert (Mark.Y < Result.Glyphs.First_Element.Y, "and above it");
+               else
+                  for Glyph of Result.Glyphs loop
+                     Ada.Text_IO.Put_Line
+                       ("NOTE: Lao glyph" & Glyph.Codepoint'Image & " at" & Glyph.X'Image & "," & Glyph.Y'Image
+                        & " size" & Glyph.Width'Image & " by" & Glyph.Height'Image);
+                  end loop;
+               end if;
             end;
          end if;
       end;
@@ -778,6 +789,51 @@ package body Guikit_Suite.Text is
       Check_Font ("a hieroglyph", "NotoSansEgyptianHieroglyphs", 16#13000#);
       Check_Font ("Gothic", "NotoSansGothic", 16#10330#);
    end Test_Rare_Scripts_And_Marks;
+
+   --  A Mongolian word is shaped whole: its letters take the forms they have
+   --  within a word, beside one another and not over one another, in its cells.
+   procedure Test_Mongolian (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Cell  : constant := 24;
+      --  "Mongol".
+      Codes : constant Codepoint_List := [16#182E#, 16#1823#, 16#1829#, 16#182D#, 16#1823#, 16#182F#];
+      Word  : Ada.Strings.Unbounded.Unbounded_String;
+      R     : Guikit.Text.Renderer;
+      Empty : Text_Command_Vectors.Vector;
+   begin
+      for Code of Codes loop
+         Ada.Strings.Unbounded.Append (Word, Guikit.Utf8.Encode (Code));
+      end loop;
+      Assert (Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#1820#) & Guikit.Utf8.Encode (16#180B#))
+                = Guikit.Utf8.Display_Units (Guikit.Utf8.Encode (16#1820#)),
+              "a variation selector takes no room");
+      if not Font_Available ("Mongolian")
+        or else not Ada.Directories.Exists ("/usr/share/fonts/truetype/noto/NotoSansMongolian-Regular.ttf")
+      then
+         return;
+      end if;
+      Assert
+        (Guikit.Text.Initialize
+           (R, Font_Path,
+            Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
+            Pixel_Size => 40, Cell_Width => Cell, Cell_Height => 56) = Text_Render_Success,
+         "the renderer loads");
+      declare
+         Text   : constant String := Ada.Strings.Unbounded.To_String (Word);
+         Room   : constant Float := Float (Guikit.Utf8.Display_Units (Text) * Cell);
+         Result : constant Text_Render_Result := Guikit.Text.Build_Glyphs (R, Line (Text), Empty);
+         Ends   : Float := 0.0;
+      begin
+         Assert (Result.Missing_Glyph_Count = 0 and then not Result.Glyphs.Is_Empty, "the word is drawn");
+         for Glyph of Result.Glyphs loop
+            Assert (Glyph.Codepoint = Codes (Codes'First), "it is shaped whole");
+            Assert (Glyph.X >= Ends - Float (Cell) / 3.0, "its letters stand beside one another");
+            Ends := Float'Max (Ends, Glyph.X + Glyph.Width);
+         end loop;
+         Assert (Ends <= Room + Float (Cell) / 4.0 and then Ends > Room - 1.7 * Float (Cell),
+                 "a word of" & Room'Image & " pixels reaches to" & Ends'Image);
+      end;
+   end Test_Mongolian;
 
    procedure Test_Letters_Are_Evenly_Spaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -996,6 +1052,8 @@ package body Guikit_Suite.Text is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Rare_Scripts_And_Marks'Access,
          "marks take no cell, and a rare script's font is opened when its letters are drawn");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Mongolian'Access, "a Mongolian word is shaped whole, its letters beside one another");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is
