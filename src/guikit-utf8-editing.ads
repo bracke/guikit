@@ -2,7 +2,7 @@ with Ada.Strings.Unbounded;
 
 package Guikit.Utf8.Editing is
    --  Caret movement and deletion over UTF-8 text: the character (a codepoint
-   --  with the combining marks after it) and word boundaries a text field steps
+   --  with what Guikit.Utf8.Measure joins to it) and word boundaries a text field steps
    --  and deletes by, and the one deletion rule every field shares. All offsets
    --  are zero-based byte offsets into the text; invalid bytes are standalone
    --  units, so a malformed name can still be edited byte by byte.

@@ -1,6 +1,6 @@
 separate (Guikit.Text.Build_Glyphs)
 function Emit_Colour_Glyph
-  (Code     : Textrender.Codepoint;
+  (Codes    : Textrender.Codepoint_List;
    Origin_X : Float;
    Cell_Y   : Float;
    Overlay  : Boolean)
@@ -11,8 +11,10 @@ is
    Synthetic : Textrender.Glyph_Metric;
    Place     : Textrender.Glyph_Placement;
    Icon      : Guikit.Draw.Icon_Command;
+   Id        : Unbounded_String := To_Unbounded_String ("colour-glyph:");
 begin
-   if Textrender.Get_Colour_Glyph (R.Backend, Code, Colour) /= Textrender.Success
+   if (if Codes'Length = 1 then Textrender.Get_Colour_Glyph (R.Backend, Codes (Codes'First), Colour)
+       else Textrender.Get_Colour_Sequence (R.Backend, Codes, Colour)) /= Textrender.Success
      or else Colour.Width = 0
      or else Colour.Height = 0
    then
@@ -48,12 +50,14 @@ begin
    end if;
 
    --  The same emoji twice is the same picture, so it is one tile.
-   Icon.Shared_Tile_Id :=
-     To_Unbounded_String ("colour-glyph:" & Textrender.Codepoint'Image (Code));
+   for Code of Codes loop
+      Append (Id, Textrender.Codepoint'Image (Code));
+   end loop;
+   Icon.Shared_Tile_Id := Id;
 
    --  Only the first of an identity needs to carry the picture; the
    --  rest are drawn from the tile it produced.
-   if not Already_Carried (Code) then
+   if not Already_Carried (Id) then
       declare
          Picture : Guikit.Draw.Byte_Vectors.Vector;
       begin
@@ -79,7 +83,7 @@ begin
          Icon.Thumbnail_Pixels := Guikit.Shared_Bytes.To_Shared (Picture);
       end;
 
-      Carried.Append (Natural (Code));
+      Carried.Append (Id);
    end if;
 
    Result.Colour_Icons.Append (Icon);

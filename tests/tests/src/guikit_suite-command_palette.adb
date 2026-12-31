@@ -577,12 +577,12 @@ package body Guikit_Suite.Command_Palette is
 
       Digits_Run : constant String := "0123456789";
 
-      --  Man, woman, girl, boy joined by zero-width joiners: one cluster
-      --  several columns wide.
+      --  Ideographs joined by zero-width joiners: one cluster several
+      --  columns wide.
       Joiner : constant String := Guikit.Utf8.Encode (16#200D#);
       Family : constant String :=
-        Guikit.Utf8.Encode (16#1F468#) & Joiner & Guikit.Utf8.Encode (16#1F469#) & Joiner
-        & Guikit.Utf8.Encode (16#1F467#) & Joiner & Guikit.Utf8.Encode (16#1F466#);
+        Guikit.Utf8.Encode (16#4E00#) & Joiner & Guikit.Utf8.Encode (16#4E01#) & Joiner
+        & Guikit.Utf8.Encode (16#4E03#);
       --  The query field's width in columns, as Build_Frame lays it out: the
       --  search box ends before the overlay's close button.
       Inset    : constant Natural := Natural'Max (Guikit.Layout.Scaled (4, LH), LH / 4);

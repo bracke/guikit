@@ -239,16 +239,21 @@ package body Guikit.Bidi is
             Stored       : Cluster_Vectors.Vector;
             Stored_Level : Level_Array (1 .. Count);
             Clusters     : Natural := 0;
+            --  How each character is measured after the ones before it: the
+            --  cells it adds, and whether it begins one of its own.
+            Measured     : Guikit.Utf8.Measure_State;
+            Cells        : Level_Array (1 .. Count);
+            Begins       : Guikit.Bidi.Shaping.Flag_Array (1 .. Count);
          begin
             for I in 1 .. Count loop
+               Guikit.Utf8.Measure (Measured, Points (I), Cells (I), Begins (I));
+            end loop;
+
+            for I in 1 .. Count loop
                declare
-                  Units : constant Natural := Guikit.Utf8.Codepoint_Display_Units (Points (I));
-                  --  A character after a ZWJ still takes its own cells: the
-                  --  font draws no joined sequence, so the emoji of a family
-                  --  stand side by side, as they do in text needing no
-                  --  layout, rather than on top of each other.
+                  Units : constant Natural := Cells (I);
                   Starts_Cluster : constant Boolean :=
-                    Clusters = 0 or else (Units > 0 and then not Swallow (I));
+                    Clusters = 0 or else (Begins (I) and then not Swallow (I));
                   Level : constant Natural := (if Levels (I) = Removed then Para else Levels (I));
                begin
                   if Starts_Cluster then

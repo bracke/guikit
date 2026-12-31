@@ -178,18 +178,9 @@ package body Guikit.Bidi.Carets is
          begin
             while Index <= Content'Last loop
                declare
-                  Codepoint : Natural;
-                  Units     : Natural;
-                  Peek      : Integer;
+                  Units : Natural;
                begin
-                  Guikit.Utf8.Decode_Next_Codepoint (Content, Index, Codepoint);
-                  Units := Guikit.Utf8.Codepoint_Display_Units (Codepoint);
-                  while Index <= Content'Last loop
-                     Peek := Index;
-                     Guikit.Utf8.Decode_Next_Codepoint (Content, Peek, Codepoint);
-                     exit when Guikit.Utf8.Codepoint_Display_Units (Codepoint) > 0;
-                     Index := Peek;
-                  end loop;
+                  Guikit.Utf8.Next_Cluster (Content, Index, Units);
                   if Units > 0 then
                      if Half_Column < 2 * (X + Units) then
                         return (if Half_Column < 2 * X + Units then Prev_End else Index - Content'First);

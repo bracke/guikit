@@ -61,8 +61,7 @@ package body Guikit.Fonts is
    --  only stand in on a system without any of them. The text fallbacks, by
    --  rank: DejaVu Sans Mono for monospace symbols (stars, arrows, box
    --  drawing), DejaVu Sans for broad proportional symbol coverage, VL Gothic
-   --  for CJK ideographs and kana (a TrueType glyf face the renderer can
-   --  rasterize; the CFF/.ttc Noto CJK fonts are not), Noto Sans for broad
+   --  for CJK ideographs and kana, Noto Sans for broad
    --  international Latin, the Windows/macOS system faces for hosts without
    --  those, and last Noto Sans Hebrew and Arabic UI for a host whose other
    --  faces lack those scripts (Guikit.Bidi still shapes Arabic through the
@@ -70,8 +69,8 @@ package body Guikit.Fonts is
    --  Sans faces of the Indic scripts from Devanagari to Malayalam and of
    --  Sinhala, Thai, Lao, Tibetan (Noto Serif), Myanmar, Khmer, Mongolian,
    --  the scripts of Indonesia and the Philippines, Syriac and N'Ko, the
-   --  Korean faces (Nanum Gothic, Un Dotum, Droid Sans Fallback, Apple SD
-   --  Gothic Neo, Malgun Gothic) after the CJK ones, so they answer for
+   --  Korean faces (Nanum Gothic, Un Dotum, Droid Sans Fallback, Noto Sans
+   --  CJK, Apple SD Gothic Neo, Malgun Gothic) after the CJK ones, so they answer for
    --  Hangul and leave ideographs and kana to VL Gothic, and Windows'
    --  Nirmala UI, Leelawadee UI, Myanmar Text, Microsoft Himalaya, Mongolian
    --  Baiti, Javanese Text and Estrangelo Edessa for those. A
@@ -150,6 +149,9 @@ package body Guikit.Fonts is
       At_Path ("/usr/share/fonts/truetype/nanum/NanumGothic.ttf", False, 13, 16#AC00#),
       At_Path ("/usr/share/fonts/truetype/unfonts-core/UnDotum.ttf", False, 13, 16#AC00#),
       At_Path ("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf", False, 13, 16#AC00#),
+      --  Noto CJK's Korean face, the second of the collection.
+      At_Path ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc#1", False, 13, 16#AC00#),
+      At_Path ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc#1", False, 13, 16#AC00#),
       At_Path ("/System/Library/Fonts/AppleSDGothicNeo.ttc", False, 13, 16#AC00#),
       Named ("consola.ttf", Primary => True),
       Named ("Monaco.ttf", Primary => True),

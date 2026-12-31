@@ -37,6 +37,8 @@ package body Guikit_Suite.Text is
    procedure Test_Align_End (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Box_Draws_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Marks_Sit_On_Their_Letter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Joined_Characters (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hebrew_Letters_Are_Centred (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    type Text_List is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
@@ -496,6 +498,87 @@ package body Guikit_Suite.Text is
       end loop;
    end Test_Marks_Sit_On_Their_Letter;
 
+   --  What is one character is drawn as one: a soft hyphen as nothing, a
+   --  Korean syllable stored as its letters as the composed one, an emoji
+   --  sequence as its one picture or its first emoji.
+   type Codepoint_List is array (Positive range <>) of Natural;
+
+   procedure Test_Joined_Characters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R     : Guikit.Text.Renderer;
+      Empty : Text_Command_Vectors.Vector;
+
+      function Drawn (Codes : Codepoint_List) return Text_Render_Result is
+         Text : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         for Code of Codes loop
+            Ada.Strings.Unbounded.Append (Text, Guikit.Utf8.Encode (Code));
+         end loop;
+         return Guikit.Text.Build_Glyphs (R, Line (Ada.Strings.Unbounded.To_String (Text)), Empty);
+      end Drawn;
+
+      function Pictures (Codes : Codepoint_List) return Natural is
+         Made : constant Text_Render_Result := Drawn (Codes);
+      begin
+         return Natural (Made.Glyphs.Length) + Natural (Made.Colour_Icons.Length);
+      end Pictures;
+   begin
+      if not Font_Available ("joined characters") then
+         return;
+      end if;
+      Assert
+        (Guikit.Text.Initialize
+           (R, Font_Path,
+            Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
+            Pixel_Size => 32, Cell_Width => 20, Cell_Height => 40) = Text_Render_Success,
+         "the renderer loads");
+      Assert (Pictures ([Character'Pos ('a'), 16#AD#, Character'Pos ('b')]) = 2, "a soft hyphen is not drawn");
+      Assert (Pictures ([16#1112#, 16#1161#, 16#11AB#]) = Pictures ([16#D55C#]),
+              "a Korean syllable stored as its letters is drawn as one");
+      Assert (Pictures ([16#1112#, 16#1161#, 16#11AB#, 16#1100#, 16#116E#, 16#11A8#])
+                = Pictures ([16#D55C#, 16#AD6D#]),
+              "and so is the one right after it");
+      Assert (Pictures ([Character'Pos ('1'), 16#FE0F#, 16#20E3#]) <= 2, "a digit on its key");
+      Assert (Pictures ([16#1F44D#, 16#1F3FD#]) = Pictures ([16#1F44D#]), "a skin tone is no picture of its own");
+      Assert (Pictures ([16#1F468#, 16#200D#, 16#1F469#, 16#200D#, 16#1F467#]) = Pictures ([16#1F468#]),
+              "a family is one picture");
+      Assert (Pictures ([16#1F468#, 16#200D#, 16#1F469#, 16#05D0#]) = Pictures ([16#1F468#, 16#05D0#]),
+              "beside right-to-left text too");
+      Assert (Pictures ([16#1F1E9#, 16#1F1F0#]) <= 2, "a flag is one picture, or its two letters");
+   end Test_Joined_Characters;
+
+   --  Hebrew letters of differing widths each stand in the middle of their
+   --  cell: a narrow vav has as much room before it as after it.
+   procedure Test_Hebrew_Letters_Are_Centred (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Cell  : constant := 40;
+      R     : Guikit.Text.Renderer;
+      Empty : Text_Command_Vectors.Vector;
+   begin
+      if not Font_Available ("Hebrew letters are centred") then
+         return;
+      end if;
+      Assert
+        (Guikit.Text.Initialize
+           (R, Font_Path,
+            Guikit.Fonts.Fallback_Font_Paths (Font_Path, Guikit.Fonts.Default_Font_Directories),
+            Pixel_Size => 64, Cell_Width => Cell, Cell_Height => 90) = Text_Render_Success,
+         "the renderer loads");
+      for Letter of Codepoint_List'[16#05D5#, 16#05DD#, 16#05D9#] loop
+         declare
+            Glyphs : constant Glyph_Command_Vectors.Vector :=
+              Guikit.Text.Build_Glyphs (R, Line (Guikit.Utf8.Encode (Letter)), Empty).Glyphs;
+         begin
+            --  A host without a Hebrew face draws a question mark.
+            if Natural (Glyphs.Length) = 1 and then Glyphs (1).Codepoint = Letter then
+               Assert
+                 (abs (Glyphs (1).X + Glyphs (1).Width / 2.0 - Float (Cell) / 2.0) < 5.0,
+                  "letter" & Letter'Image & " stands at" & Glyphs (1).X'Image & " of" & Cell'Image);
+            end if;
+         end;
+      end loop;
+   end Test_Hebrew_Letters_Are_Centred;
+
    procedure Test_Right_To_Left_Glyphs (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Face  : access constant String := null;
@@ -650,6 +733,10 @@ package body Guikit_Suite.Text is
          "text in a box with no width draws nothing, not even a leading mark");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Marks_Sit_On_Their_Letter'Access, "an accent stored on its own is drawn on its letter");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Joined_Characters'Access, "code points that are one character are drawn as one");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Hebrew_Letters_Are_Centred'Access, "Hebrew letters stand in the middle of their cells");
    end Register_Tests;
 
    procedure Test_Monospace_Families (T : in out AUnit.Test_Cases.Test_Case'Class) is

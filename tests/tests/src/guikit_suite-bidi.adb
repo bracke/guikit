@@ -368,18 +368,20 @@ package body Guikit_Suite.Bidi is
            (Drawn (Laysa) = Guikit.Bidi.Codepoint_Array'[16#FEB2#, 16#FEF4#, 16#FEDF#],
             "lam yeh seen drawn as" & Image (Drawn (Laysa)));
       end;
-      --  Emoji joined by a ZWJ beside Hebrew keep their own cells, as they
-      --  do in text that needs no layout.
+      --  Emoji joined by a ZWJ beside Hebrew are one character of two cells,
+      --  as they are in text that needs no layout.
       declare
          Family : constant Guikit.Bidi.Line := Guikit.Bidi.Lay_Out (Utf8 ([16#1F468#, 16#200D#, 16#1F469#, Alef]));
          Wide   : Natural := 0;
       begin
-         for Item of Family.Clusters loop
-            if Item.Units = 2 then
+         for C of Family.Clusters loop
+            if C.Units = 2 then
                Wide := Wide + 1;
             end if;
          end loop;
-         Assert (Wide = 2, "each emoji of a ZWJ sequence takes its own two cells:" & Wide'Image);
+         Assert (Wide = 1 and then Natural (Family.Clusters.Length) = 2,
+                 "a ZWJ sequence is one character of two cells:" & Wide'Image & " of"
+                 & Family.Clusters.Length'Image);
       end;
    end Test_Lam_Alef;
 

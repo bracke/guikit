@@ -162,8 +162,8 @@ package body Guikit.Text is
       Textrender.Set_Image_Decoder (R.Backend, Extent, Decode);
    end Set_Image_Decoder;
 
-   package Codepoint_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Natural);
+   package Text_Vectors is new Ada.Containers.Vectors
+     (Positive, Ada.Strings.Unbounded.Unbounded_String, Ada.Strings.Unbounded."=");
 
    function Build_Glyphs
      (R        : in out Renderer;

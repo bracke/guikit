@@ -69,6 +69,38 @@ package body Guikit.Utf8.Editing is
       end;
    end Continuation_At;
 
+   --  Whether what is at Position belongs to the character before it, by the
+   --  rule text is measured and drawn by (Guikit.Utf8.Measure): an accent, a
+   --  flag's second half, what an emoji is joined to.
+   function Is_Inside_Character
+     (Content  : String;
+      Position : Natural)
+      return Boolean
+   is
+      Index     : Integer := Content'First + Position;
+      State     : Measure_State;
+      Codepoint : Natural;
+      Units     : Natural;
+      Starts    : Boolean := True;
+
+      function Is_ASCII (At_Index : Integer) return Boolean is (Character'Pos (Content (At_Index)) < 16#80#);
+   begin
+      if Position = 0 or else Position >= Content'Length or else Is_ASCII (Index) then
+         return False;
+      end if;
+      --  Measured from the ASCII character before, or the start: no
+      --  character reaches back past one.
+      while Index > Content'First loop
+         Index := Index - 1;
+         exit when Is_ASCII (Index);
+      end loop;
+      while Index <= Content'First + Position loop
+         Decode_Next_Codepoint (Content, Index, Codepoint);
+         Measure (State, Codepoint, Units, Starts);
+      end loop;
+      return not Starts;
+   end Is_Inside_Character;
+
    function Next_Unit_Boundary
      (Content : String;
       Cursor  : Natural)
@@ -94,7 +126,6 @@ package body Guikit.Utf8.Editing is
       return Natural
    is
       Position : Natural := Natural'Min (Cursor, Content'Length);
-      Codepoint : Natural := 0;
    begin
       if Position = 0 then
          return 0;
@@ -106,8 +137,7 @@ package body Guikit.Utf8.Editing is
             Position := Position - 1;
          end loop;
 
-         Codepoint := Codepoint_At_Offset (Content, Position);
-         exit when not Is_Combining_Codepoint (Codepoint) or else Position = 0;
+         exit when not Is_Inside_Character (Content, Position);
       end loop;
 
       return Position;
@@ -119,12 +149,9 @@ package body Guikit.Utf8.Editing is
       return Natural
    is
       Position : Natural := Natural'Min (Cursor, Content'Length);
-      Codepoint : Natural := 0;
    begin
       Position := Next_Unit_Boundary (Content, Position);
-      while Position < Content'Length loop
-         Codepoint := Codepoint_At_Offset (Content, Position);
-         exit when not Is_Combining_Codepoint (Codepoint);
+      while Is_Inside_Character (Content, Position) loop
          Position := Next_Unit_Boundary (Content, Position);
       end loop;
 
@@ -137,7 +164,6 @@ package body Guikit.Utf8.Editing is
       return Natural
    is
       Position : Natural := Natural'Min (Cursor, Content'Length);
-      Codepoint : Natural := 0;
    begin
       while Position > 0
         and then Position < Content'Length
@@ -146,14 +172,7 @@ package body Guikit.Utf8.Editing is
          Position := Position - 1;
       end loop;
 
-      if Position > 0 and then Position < Content'Length then
-         Codepoint := Codepoint_At_Offset (Content, Position);
-         if Is_Combining_Codepoint (Codepoint) then
-            return Previous_Boundary (Content, Position);
-         end if;
-      end if;
-
-      return Position;
+      return (if Is_Inside_Character (Content, Position) then Previous_Boundary (Content, Position) else Position);
    end Boundary_At_Or_Before;
 
    function Is_Word_Punctuation (Codepoint : Natural) return Boolean is

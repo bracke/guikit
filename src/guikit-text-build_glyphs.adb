@@ -16,7 +16,7 @@ is
    Result : Text_Render_Result;
 
    --  Spans both layers: an overlay emoji shares the main layer's tile.
-   Carried : Codepoint_Vectors.Vector;
+   Carried : Text_Vectors.Vector;
 
    --  The atlas generation the glyphs appended so far were placed in, and
    --  how many of each layer's glyphs were appended before the atlas was
@@ -27,11 +27,13 @@ is
 
    --  What a mark attaches to: the character drawn before it, the mark
    --  drawn on that before it, and where that mark went relative to the
-   --  character. No_Glyph where there is none.
+   --  character. No_Glyph where there is none. Shift is how far into its cell
+   --  the character was moved.
    No_Glyph : constant Integer := -1;
    type Attachment is record
       Base    : Integer := No_Glyph;
       Advance : Float := 0.0;
+      Shift   : Float := 0.0;
       Mark    : Integer := No_Glyph;
       Mark_X  : Float := 0.0;
       Mark_Y  : Float := 0.0;
@@ -65,16 +67,16 @@ is
       end if;
    end Pixel_Snapped;
 
-   --  Whether this codepoint has already handed its picture over.
+   --  Whether the picture of this identity has already been handed over.
    --
    --  Icons naming the same identity share one tile, and the backend
    --  rasterizes it from the first of them, so every copy after that was
    --  allocated, filled and never read. Twenty of one emoji on a line came
    --  to thirty thousand bytes of which fifteen hundred were used.
-   function Already_Carried (Code : Textrender.Codepoint) return Boolean is
+   function Already_Carried (Id : Unbounded_String) return Boolean is
    begin
       for Seen of Carried loop
-         if Seen = Natural (Code) then
+         if Seen = Id then
             return True;
          end if;
       end loop;
@@ -82,16 +84,16 @@ is
       return False;
    end Already_Carried;
 
-   --  A codepoint the font holds as a picture leaves as an icon rather
+   --  A codepoint, or several joined, the font holds as a picture leaves as an icon rather
    --  than a glyph quad. The quads read the alpha atlas, and a coverage
    --  value has nowhere to keep a colour; the icon pass already draws
    --  arbitrary RGBA, so the picture goes there instead.
    --
    --  False when there is no decoder installed, no picture for this
-   --  codepoint, or it decodes to nothing -- in which case the caller
+   --  sequence, or it decodes to nothing -- in which case the caller
    --  carries on and looks for an outline as it always did.
    function Emit_Colour_Glyph
-     (Code     : Textrender.Codepoint;
+     (Codes    : Textrender.Codepoint_List;
       Origin_X : Float;
       Cell_Y   : Float;
       Overlay  : Boolean)
@@ -114,14 +116,29 @@ is
       Decoded_Codepoint : Natural;
       Unit_Width        : Natural;
       Origin_X          : Float;
-      Cell_Y            : Float;
-      Hug_Right         : Boolean) is separate;
+      Cell_Y            : Float) is separate;
 
    --  Whether the font chain can draw a code point: the shaper keeps an
    --  Arabic letter plain rather than pick a form drawn as '?'.
    function Font_Has (Codepoint : Natural) return Boolean is
      (Codepoint <= Natural (Textrender.Codepoint'Last)
       and then Textrender.Can_Draw (R.Backend, Textrender.Codepoint (Codepoint)));
+
+   --  Draw a character of several code points that is one shape: an emoji
+   --  sequence as its one picture, or by its first emoji where the font does
+   --  not join it (a flag by its two letters), and a Korean syllable stored
+   --  as its letters by the composed one.
+   --
+   --  @param Codes The character's code points.
+   --  @return False when it is no such character, and nothing is drawn.
+   function Emit_Joined
+     (Glyphs   : in out Glyph_Command_Vectors.Vector;
+      Overlay  : Boolean;
+      Text     : Text_Command;
+      Codes    : Textrender.Codepoint_List;
+      Origin_X : Float;
+      Cell_Y   : Float)
+      return Boolean is separate;
 
    --  Text that draws in another order or shape than stored: lay it
    --  out with Guikit.Bidi and draw its clusters left to right. A
@@ -161,6 +178,19 @@ is
          return Result;
       end;
    end Aligned;
+
+   --  The code points of UTF-8 text.
+   function Codes_Of (Content : String) return Textrender.Codepoint_List is
+      Result : Textrender.Codepoint_List (1 .. Content'Length);
+      Count  : Natural := 0;
+      Index  : Integer := Content'First;
+   begin
+      while Index <= Content'Last loop
+         Count := Count + 1;
+         Guikit.Utf8.Decode_Next_Codepoint (Content, Index, Result (Count));
+      end loop;
+      return Result (1 .. Count);
+   end Codes_Of;
 
    --  The stacking levels that end by the overlay's first Done commands, now
    --  that their glyphs are in Result.
@@ -204,7 +234,32 @@ is
             elsif Guikit.Bidi.Needs_Layout (Content) then
                Append_Laid_Out (Glyphs, Overlay, Text, Content);
             else
+               Characters :
                while Index <= Content'Last loop
+                  --  First the characters that are one shape of several code
+                  --  points, as many as follow each other; most text is
+                  --  ASCII, which begins one only with something else after it.
+                  while Index <= Content'Last
+                    and then (Character'Pos (Content (Index)) >= 16#80#
+                              or else (Index < Content'Last
+                                       and then Character'Pos (Content (Index + 1)) >= 16#80#))
+                  loop
+                     declare
+                        Next  : Integer := Index;
+                        Units : Natural;
+                     begin
+                        Guikit.Utf8.Next_Cluster (Content, Next, Units);
+                        exit when Units /= 2 or else Next - Index <= 4;
+                        exit Characters when Cell_X + Float (Sat_Mul (Units, R.Cell_Width)) > Limit_X;
+                        exit when not Emit_Joined
+                          (Glyphs, Overlay, Text, Codes_Of (Content (Index .. Next - 1)), Cell_X, Cell_Y);
+                        Index := Next;
+                        Base_X := Cell_X;
+                        Cell_X := Cell_X + Float (Sat_Mul (Units, R.Cell_Width));
+                     end;
+                  end loop;
+                  exit Characters when Index > Content'Last;
+
                   declare
                      Unit_Start        : constant Integer := Index;
                      Decoded_Codepoint : Natural;
@@ -215,21 +270,20 @@ is
                      if Unit_Width > 0
                        and then Cell_X + Float (Sat_Mul (Unit_Width, R.Cell_Width)) > Limit_X
                      then
-                        exit;
+                        exit Characters;
                      end if;
 
                      Emit_Codepoint
                        (Glyphs, Overlay, Text, Decoded_Codepoint, Unit_Width,
                         Origin_X  => (if Unit_Width = 0 then Base_X else Cell_X),
-                        Cell_Y    => Cell_Y,
-                        Hug_Right => False);
+                        Cell_Y    => Cell_Y);
 
                      if Unit_Width > 0 then
                         Base_X := Cell_X;
                         Cell_X := Cell_X + Float (Sat_Mul (Unit_Width, R.Cell_Width));
                      end if;
                   end;
-               end loop;
+               end loop Characters;
             end if;
 
             if Text.Clip_Bottom > 0 then

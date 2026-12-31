@@ -197,9 +197,8 @@ package body Guikit_Suite.Utf8 is
    end Test_Encode;
 
    --  U+1F468 MAN, U+1F469 WOMAN, U+1F467 GIRL joined by U+200D ZERO WIDTH
-   --  JOINER: the "family" emoji ZWJ sequence. The text renderer has no ZWJ
-   --  composition, so it draws the three emoji side by side (two cells each)
-   --  and the joiners as nothing.
+   --  JOINER: the "family" emoji ZWJ sequence. It is one character of two
+   --  cells: the one picture a font makes of it, or its first emoji.
    function Family return String is
      (Guikit.Utf8.Encode (16#1F468#) & Guikit.Utf8.Encode (16#200D#)
       & Guikit.Utf8.Encode (16#1F469#) & Guikit.Utf8.Encode (16#200D#)
@@ -219,8 +218,12 @@ package body Guikit_Suite.Utf8 is
       Assert (Guikit.Utf8.Display_Units ("a" & E (16#200B#) & "b") = 2,
               "a zero-width space between two letters adds nothing");
       --  U+2764 HEAVY BLACK HEART + VS16 (emoji presentation): one glyph.
-      Assert (Guikit.Utf8.Display_Units (E (16#2764#) & E (16#FE0F#)) = 1,
-              "a variation selector adds nothing to its base");
+      Assert (Guikit.Utf8.Display_Units (E (16#2764#) & E (16#FE0F#)) = 2,
+              "a symbol asked to be a picture takes a picture's two cells");
+      Assert (Guikit.Utf8.Display_Units (E (16#2764#) & E (16#FE0E#)) = 1,
+              "one asked to be text stays as it is");
+      Assert (Guikit.Utf8.Display_Units (E (16#1F600#) & E (16#FE0F#)) = 2,
+              "an emoji of two cells grows no further");
       --  Hebrew shin + shin dot, Arabic beh + fatha: the marks add nothing.
       Assert (Guikit.Utf8.Display_Units (E (16#05E9#) & E (16#05C1#)) = 1,
               "a Hebrew point adds nothing to its letter");
@@ -234,25 +237,68 @@ package body Guikit_Suite.Utf8 is
       Assert (Guikit.Utf8.Codepoint_Display_Units (16#30000#) = 2,
               "U+30000, the first CJK Extension G ideograph, is wide");
 
-      Assert (Guikit.Utf8.Display_Units (Family) = 6,
-              "a ZWJ family sequence measures its three drawn emoji (2 cells each), not its joiners");
+      Assert (Guikit.Utf8.Display_Units (Family) = 2,
+              "a ZWJ family sequence is one picture of two cells");
+      Assert (Guikit.Utf8.Display_Units ("co" & E (16#AD#) & "op") = 4,
+              "a soft hyphen inside a word takes no cell");
+      --  Denmark, then Denmark and Germany, then a thumb with a skin tone.
+      Assert (Guikit.Utf8.Display_Units (E (16#1F1E9#) & E (16#1F1F0#)) = 2,
+              "a flag is one picture of two cells");
+      Assert (Guikit.Utf8.Display_Units
+                (E (16#1F1E9#) & E (16#1F1F0#) & E (16#1F1E9#) & E (16#1F1EA#)) = 4,
+              "two flags in a row are two pictures");
+      Assert (Guikit.Utf8.Display_Units (E (16#1F44D#) & E (16#1F3FD#)) = 2,
+              "a skin tone changes its emoji and adds nothing");
+      Assert (Guikit.Utf8.Display_Units ("a" & E (16#1F3FD#)) = 3,
+              "a skin tone after a letter stands for itself");
+      Assert (Guikit.Utf8.Display_Units ("1" & E (16#FE0F#) & E (16#20E3#) & "1") = 3,
+              "a digit on a key is one picture of two cells, a digit alone one cell");
+      --  Hangul "han" as its three letters, and as a syllable and a final.
+      Assert (Guikit.Utf8.Display_Units (E (16#1112#) & E (16#1161#) & E (16#11AB#)) = 2,
+              "a Korean syllable stored as its letters is one of two cells");
+      Assert (Guikit.Utf8.Display_Units (E (16#D558#) & E (16#11AB#)) = 2,
+              "a final joins the syllable before it");
+      Assert (Guikit.Utf8.Display_Units (E (16#0628#) & E (16#200D#) & E (16#0628#)) = 2,
+              "a joiner between letters leaves each its cell");
    end Test_Joiners_And_Planes;
+
+   type Two_Texts is array (1 .. 2) of Ada.Strings.Unbounded.Unbounded_String;
 
    procedure Test_Cluster_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Acute  : constant String := Guikit.Utf8.Encode (16#0301#);
       Man    : constant String := Guikit.Utf8.Encode (16#1F468#);
    begin
-      Assert (Guikit.Utf8.Prefix_By_Units ("a" & Family & "b", 3) = "a",
+      Assert (Guikit.Utf8.Prefix_By_Units ("a" & Family & "b", 2) = "a",
               "a ZWJ sequence that does not fit whole is left out whole, not cut after its first emoji");
-      Assert (Guikit.Utf8.Prefix_By_Units ("a" & Family & "b", 7) = "a" & Family,
+      Assert (Guikit.Utf8.Prefix_By_Units ("a" & Family & "b", 3) = "a" & Family,
               "a ZWJ sequence that fits is kept whole");
       Assert (Guikit.Utf8.Prefix_By_Units ("e" & Acute & "x", 1) = "e" & Acute,
               "a combining mark stays with its base at the cut");
       Assert (Guikit.Utf8.Prefix_By_Units (Man & Man, 3) = Man,
               "unjoined emoji are separate clusters");
 
-      Assert (Guikit.Utf8.Display_Units_Before (Family, Man'Length) = 6,
+      --  The cursor steps over a flag, and over a family, as over one letter.
+      declare
+         use Guikit.Utf8.Editing;
+         Flag : constant String := Guikit.Utf8.Encode (16#1F1E9#) & Guikit.Utf8.Encode (16#1F1F0#);
+      begin
+         for Whole of Two_Texts'[Ada.Strings.Unbounded.To_Unbounded_String (Flag),
+                                 Ada.Strings.Unbounded.To_Unbounded_String (Family)]
+         loop
+            declare
+               One  : constant String := Ada.Strings.Unbounded.To_String (Whole);
+               Text : constant String := "a" & One & One & "b";
+            begin
+               Assert (Next_Boundary (Text, 1) = 1 + One'Length, "forward over the first");
+               Assert (Next_Boundary (Text, 1 + One'Length) = 1 + 2 * One'Length, "and over the second");
+               Assert (Previous_Boundary (Text, 1 + 2 * One'Length) = 1 + One'Length, "back over the second");
+               Assert (Boundary_At_Or_Before (Text, 1 + One'Length / 2) = 1, "never inside one");
+            end;
+         end loop;
+      end;
+
+      Assert (Guikit.Utf8.Display_Units_Before (Family, Man'Length) = 2,
               "a caret inside a ZWJ sequence measures to the sequence's end");
       Assert (Guikit.Utf8.Display_Units_Before ("e" & Acute & "x", 1) = 1,
               "a caret between a base and its mark measures to the mark's end");
@@ -273,7 +319,7 @@ package body Guikit_Suite.Utf8 is
               "a dangling space before the ellipsis is trimmed");
       Assert (Guikit.Utf8.Fit_With_Ellipsis ("Done. More", 6) = "Done" & Ellipsis,
               "a dangling full stop before the ellipsis is trimmed");
-      Assert (Guikit.Utf8.Fit_With_Ellipsis ("a" & Family & "b", 5) = "a" & Ellipsis,
+      Assert (Guikit.Utf8.Fit_With_Ellipsis ("a" & Family & "bc", 3) = "a" & Ellipsis,
               "the ellipsis never splits a ZWJ sequence");
    end Test_Fit_With_Ellipsis;
 

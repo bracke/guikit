@@ -80,14 +80,16 @@ package body Guikit.Utf8 is
    Zero_Width_Joiner : constant := 16#200D#;
 
    --  Invisible format characters that take no cell: the zero-width space,
-   --  non-joiner and joiner, the directional marks, embeddings and
+   --  non-joiner and joiner, the soft hyphen (shown only where a line breaks
+   --  at it, which no text here does), the directional marks, embeddings and
    --  isolates, the word joiner and invisible operators, the byte-order
    --  mark, and the emoji tag characters (subdivision flags).
    function Is_Zero_Width_Format_Codepoint
      (Codepoint : Natural)
       return Boolean is
    begin
-      return Codepoint in 16#200B# .. 16#200F#
+      return Codepoint = 16#AD#
+        or else Codepoint in 16#200B# .. 16#200F#
         or else Codepoint in 16#202A# .. 16#202E#
         or else Codepoint in 16#2060# .. 16#2064#
         or else Codepoint in 16#2066# .. 16#2069#
@@ -111,11 +113,23 @@ package body Guikit.Utf8 is
         or else Codepoint in 16#FF00# .. 16#FF60#
         or else Codepoint in 16#FFE0# .. 16#FFE6#
         or else Codepoint in 16#1F300# .. 16#1FAFF#
+        --  The emoji outside that block that are pictures by default.
+        or else Codepoint in 16#231A# .. 16#231B# | 16#23E9# .. 16#23EC# | 16#23F0# | 16#23F3#
+          | 16#25FD# .. 16#25FE# | 16#2614# .. 16#2615# | 16#2648# .. 16#2653# | 16#267F# | 16#2693#
+          | 16#26A1# | 16#26AA# .. 16#26AB# | 16#26BD# .. 16#26BE# | 16#26C4# .. 16#26C5# | 16#26CE#
+          | 16#26D4# | 16#26EA# | 16#26F2# .. 16#26F3# | 16#26F5# | 16#26FA# | 16#26FD# | 16#2705#
+          | 16#270A# .. 16#270B# | 16#2728# | 16#274C# | 16#274E# | 16#2753# .. 16#2755# | 16#2757#
+          | 16#2795# .. 16#2797# | 16#27B0# | 16#27BF# | 16#2B1B# .. 16#2B1C# | 16#2B50# | 16#2B55#
+          | 16#1F004# | 16#1F0CF# | 16#1F18E# | 16#1F191# .. 16#1F19A# | 16#1F200# .. 16#1F265#
         --  CJK Unified Ideographs Extension B onwards (plane 2) and
         --  Extension G onwards (plane 3).
         or else Codepoint in 16#20000# .. 16#2FFFD#
         or else Codepoint in 16#30000# .. 16#3FFFD#;
    end Is_Wide_Codepoint;
+
+   function Is_Invisible_Codepoint (Codepoint : Natural) return Boolean is
+     (Is_Zero_Width_Format_Codepoint (Codepoint)
+      or else Codepoint in 16#FE00# .. 16#FE0F# | 16#E0100# .. 16#E01EF#);
 
    function Codepoint_Display_Units
      (Codepoint : Natural)
@@ -129,6 +143,58 @@ package body Guikit.Utf8 is
          return 1;
       end if;
    end Codepoint_Display_Units;
+
+   procedure Measure
+     (State     : in out Measure_State;
+      Codepoint : Natural;
+      Units     : out Natural;
+      Starts    : out Boolean)
+   is
+      Emoji_Presentation : constant := 16#FE0F#;
+
+      --  A codepoint that is a picture or may be asked to be one.
+      function Is_Emoji (Item : Natural) return Boolean is
+        (Item in 16#1F000# .. 16#1FAFF# | 16#2190# .. 16#2BFF# | 16#3030# | 16#303D# | 16#3297# | 16#3299#
+         and then not Is_Regional_Indicator (Item));
+
+      --  Whether Codepoint is the Korean letter that goes on with the syllable
+      --  Previous is in: a vowel after a consonant, a final after a vowel or
+      --  after a composed syllable without one.
+      function Goes_On_Syllable return Boolean is
+        (case Codepoint is
+            when 16#1160# .. 16#11A7# => State.Previous in 16#1100# .. 16#115F#,
+            when 16#11A8# .. 16#11FF# =>
+              State.Previous in 16#1160# .. 16#11A7#
+              or else (State.Previous in 16#AC00# .. 16#D7A3#
+                       and then (State.Previous - 16#AC00#) mod 28 = 0),
+            when others               => False);
+   begin
+      Units := Codepoint_Display_Units (Codepoint);
+      Starts := False;
+      if (State.Emoji
+          and then (Codepoint in 16#1F3FB# .. 16#1F3FF#
+                    or else (State.Previous = Zero_Width_Joiner and then Is_Emoji (Codepoint))))
+        or else Goes_On_Syllable
+      then
+         --  A symbol of one cell so joined is a picture of two.
+         Units := (if State.Emoji and then State.Units = 1 then 1 else 0);
+      elsif Codepoint = Emoji_Presentation and then State.Emoji and then State.Units = 1 then
+         Units := 1;
+      elsif Codepoint = 16#20E3# and then State.Key and then State.Previous = Emoji_Presentation then
+         Units := 1;
+      elsif State.Regional and then Is_Regional_Indicator (Codepoint) then
+         State.Regional := False;
+      elsif Units > 0 then
+         Starts := True;
+         State := (Emoji    => Is_Emoji (Codepoint),
+                   Regional => Is_Regional_Indicator (Codepoint),
+                   Key      => Codepoint in Character'Pos ('0') .. Character'Pos ('9')
+                     | Character'Pos ('#') | Character'Pos ('*'),
+                   others   => <>);
+      end if;
+      State.Units := Saturating_Add (State.Units, Units);
+      State.Previous := Codepoint;
+   end Measure;
 
    procedure Decode_Next_Codepoint
      (Content               : String;
@@ -202,10 +268,14 @@ package body Guikit.Utf8 is
       Index     : Integer := Content'First;
       Units     : Natural := 0;
       Codepoint : Natural := 0;
+      State     : Measure_State;
+      Width     : Natural;
+      Starts    : Boolean;
    begin
       while Index <= Content'Last loop
          Decode_Next_Codepoint (Content, Index, Codepoint);
-         Units := Saturating_Add (Units, Codepoint_Display_Units (Codepoint));
+         Measure (State, Codepoint, Width, Starts);
+         Units := Saturating_Add (Units, Width);
       end loop;
 
       return Units;
@@ -214,10 +284,9 @@ package body Guikit.Utf8 is
    --  Advance Index past one display cluster: the codepoint at Index, every
    --  zero-width codepoint after it (combining marks, variation selectors,
    --  invisible format characters), and -- across each zero-width joiner --
-   --  the codepoint the joiner binds together with its own trailing marks.
-   --  Width is the cells the whole cluster takes: the sum of its codepoints'
-   --  widths, which is what the text renderer advances over when it draws
-   --  the cluster codepoint by codepoint. Truncation and caret placement
+   --  the codepoint the joiner binds together with its own trailing marks, and
+   --  what else Measure says is one character. Width is the cells the whole
+   --  cluster takes, which is what the text renderer advances over. Truncation and caret placement
    --  step over whole clusters so neither ever lands inside an emoji ZWJ
    --  sequence or between a base and its combining mark.
    procedure Next_Cluster
@@ -228,15 +297,19 @@ package body Guikit.Utf8 is
       Codepoint : Natural := 0;
       Joined    : Boolean;
       Peek      : Integer;
+      State     : Measure_State;
+      Units     : Natural;
+      Starts    : Boolean;
    begin
       Decode_Next_Codepoint (Content, Index, Codepoint);
-      Width := Codepoint_Display_Units (Codepoint);
+      Measure (State, Codepoint, Width, Starts);
       Joined := Codepoint = Zero_Width_Joiner;
       while Index <= Content'Last loop
          Peek := Index;
          Decode_Next_Codepoint (Content, Peek, Codepoint);
-         exit when not Joined and then Codepoint_Display_Units (Codepoint) > 0;
-         Width := Saturating_Add (Width, Codepoint_Display_Units (Codepoint));
+         Measure (State, Codepoint, Units, Starts);
+         exit when Starts and then not Joined;
+         Width := Saturating_Add (Width, Units);
          Joined := Codepoint = Zero_Width_Joiner;
          Index := Peek;
       end loop;
@@ -407,54 +480,27 @@ package body Guikit.Utf8 is
       Column  : Natural)
       return Natural
    is
-      Index     : Integer := Content'First;
-      Units     : Natural := 0;
-      Codepoint : Natural := 0;
-      Width     : Natural := 0;
-      Offset    : Natural := 0;
-
-      function After_Trailing_Zero_Width (Start : Integer) return Natural is
-         Scan            : Integer := Start;
-         Scanned_Point   : Natural := 0;
-         Scanned_Width   : Natural := 0;
-      begin
-         while Scan <= Content'Last loop
-            declare
-               Unit_Start : constant Integer := Scan;
-            begin
-               Decode_Next_Codepoint (Content, Scan, Scanned_Point);
-               Scanned_Width := Codepoint_Display_Units (Scanned_Point);
-               exit when Scanned_Width > 0;
-               Offset := Natural (Scan - Content'First);
-            exception
-               when Constraint_Error =>
-                  return Natural (Unit_Start - Content'First);
-            end;
-         end loop;
-
-         return Offset;
-      end After_Trailing_Zero_Width;
+      Index  : Integer := Content'First;
+      Units  : Natural := 0;
+      Width  : Natural := 0;
+      Offset : Natural := 0;
    begin
-      if Content'Length = 0 or else Column = 0 then
+      if Column = 0 then
          return 0;
       end if;
 
       while Index <= Content'Last loop
          Offset := Natural (Index - Content'First);
-         if Units >= Column then
-            return After_Trailing_Zero_Width (Index);
-         end if;
-
-         Decode_Next_Codepoint (Content, Index, Codepoint);
-         Width := Codepoint_Display_Units (Codepoint);
+         exit when Units >= Column;
+         Next_Cluster (Content, Index, Width);
          if Width > 0 and then Saturating_Add (Units, Width) > Column then
             return Offset;
          end if;
-
          Units := Saturating_Add (Units, Width);
+         Offset := Natural (Index - Content'First);
       end loop;
 
-      return Content'Length;
+      return Offset;
    end Byte_Offset_For_Display_Column;
 
    function Is_Valid

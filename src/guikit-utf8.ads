@@ -67,15 +67,62 @@ package Guikit.Utf8 is
 
    --  How many monospace cells a codepoint takes: 0 when it combines or is
    --  an invisible format character (zero-width space, non-joiner and joiner,
-   --  directional marks, word joiner, byte-order mark, emoji tags), 2 for an
-   --  East Asian wide (including CJK Extension B and later) or emoji
-   --  codepoint, else 1. Display_Units sums this.
+   --  directional marks, soft hyphen, word joiner, byte-order mark, emoji
+   --  tags), 2 for an East Asian wide (including CJK Extension B and later) or
+   --  emoji codepoint, else 1. That is a codepoint alone: one that a character
+   --  before it takes in is measured by Measure.
    --
    --  @param Codepoint A Unicode codepoint.
    --  @return Its width in cells.
    function Codepoint_Display_Units
      (Codepoint : Natural)
       return Natural;
+
+   --  Whether a codepoint shows nothing itself: an invisible format character
+   --  or a variation selector.
+   --
+   --  @param Codepoint A Unicode codepoint.
+   --  @return True when nothing is drawn for it.
+   function Is_Invisible_Codepoint (Codepoint : Natural) return Boolean;
+
+   --  Whether a codepoint is a regional indicator, two of which make a flag.
+   --
+   --  @param Codepoint A Unicode codepoint.
+   --  @return True for U+1F1E6 .. U+1F1FF.
+   function Is_Regional_Indicator (Codepoint : Natural) return Boolean is
+     (Codepoint in 16#1F1E6# .. 16#1F1FF#);
+
+   --  Where the measuring of a text's codepoints, one after another, is.
+   type Measure_State is private;
+
+   --  The next codepoint of a text, measured by what precedes it. Drawn as one
+   --  character of two cells are a flag's two regional indicators, an emoji
+   --  with a skin tone after it or others joined to it by U+200D, a digit in
+   --  its key (U+FE0F U+20E3), and a Korean syllable stored as its letters;
+   --  U+FE0F after a one-cell symbol widens it to the picture of two cells it
+   --  asks for.
+   --
+   --  @param State Where the measuring is; its default before the first codepoint.
+   --  @param Codepoint The next codepoint.
+   --  @param Units The cells it adds to the text.
+   --  @param Starts Whether it begins a character of its own.
+   procedure Measure
+     (State     : in out Measure_State;
+      Codepoint : Natural;
+      Units     : out Natural;
+      Starts    : out Boolean);
+
+   --  Step Index past the character it is at, with everything drawn with it
+   --  (Measure's rules, and combining marks), and tell how wide it is.
+   --
+   --  @param Content UTF-8 text.
+   --  @param Index An index into Content where a character starts; then the next one's.
+   --  @param Width The cells the character takes.
+   procedure Next_Cluster
+     (Content : String;
+      Index   : in out Integer;
+      Width   : out Natural)
+   with Pre => Index in Content'Range;
 
    --  Encode a Unicode codepoint as its UTF-8 byte sequence (1-4 bytes). A
    --  surrogate (U+D800..U+DFFF) or a value above U+10FFFF has no UTF-8 encoding
@@ -149,5 +196,22 @@ package Guikit.Utf8 is
    function Is_Valid
      (Content : String)
       return Boolean;
+
+private
+
+   --  What Measure keeps from one codepoint to the next.
+   --
+   --  @field Previous The codepoint measured last, 0 before the first.
+   --  @field Emoji Whether the character begun last is an emoji.
+   --  @field Regional Whether it is a lone regional indicator.
+   --  @field Key Whether it is one a key is drawn around: a digit, # or *.
+   --  @field Units Its cells so far.
+   type Measure_State is record
+      Previous : Natural := 0;
+      Emoji    : Boolean := False;
+      Regional : Boolean := False;
+      Key      : Boolean := False;
+      Units    : Natural := 0;
+   end record;
 
 end Guikit.Utf8;

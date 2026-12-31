@@ -6,21 +6,31 @@ procedure Emit_Codepoint
    Decoded_Codepoint : Natural;
    Unit_Width        : Natural;
    Origin_X          : Float;
-   Cell_Y            : Float;
-   Hug_Right         : Boolean)
+   Cell_Y            : Float)
 is
+   --  Whether a code point is a Hebrew letter. They mostly come from a face
+   --  of letters of differing widths and join nothing, so each stands in the
+   --  middle of its cell: a narrow vav at its left edge left all of its room
+   --  on one side.
+   function Is_Hebrew_Letter (Code : Natural) return Boolean is
+     (Code in 16#05D0# .. 16#05F4# | 16#FB1D# .. 16#FB4F#);
+
    Codepoint : Textrender.Codepoint;
    Metrics   : Textrender.Glyph_Metric;
    Placement : Textrender.Glyph_Placement;
    Status    : Textrender.Status_Code;
    In_Colour : Boolean := False;
 begin
+   --  A font may have a shape for these, as for the soft hyphen.
+   if Guikit.Utf8.Is_Invisible_Codepoint (Decoded_Codepoint) then
+      return;
+   end if;
    Codepoint := Textrender.Codepoint (Decoded_Codepoint);
 
    if Textrender.Has_Colour_Glyph (R.Backend, Codepoint) then
       In_Colour :=
         Emit_Colour_Glyph
-          (Codepoint,
+          ([Codepoint],
            Origin_X,
            Cell_Y,
            Overlay);
@@ -68,7 +78,14 @@ begin
    Note_Atlas_Generation;
 
    if Unit_Width > 0 then
-      Attached := (Base => Integer (Codepoint), Advance => Metrics.Advance_X, others => <>);
+      Attached :=
+        (Base    => Integer (Codepoint),
+         Advance => Metrics.Advance_X,
+         Shift   =>
+           (if Is_Hebrew_Letter (Natural (Codepoint))
+            then (Float (Sat_Mul (Unit_Width, R.Cell_Width)) - Metrics.Advance_X) / 2.0
+            else 0.0),
+         others  => <>);
    elsif Metrics.W > 0 then
       Attach_Mark (Codepoint, Metrics);
    end if;
@@ -112,9 +129,10 @@ begin
          Draw_Y   : Float;
       begin
          Placement :=
-           (if Unit_Width > 0 then Textrender.Place_Glyph_In_Cell (R.Backend, Metrics, Origin_X, Cell_Y)
+           (if Unit_Width > 0
+            then Textrender.Place_Glyph_In_Cell (R.Backend, Metrics, Origin_X + Attached.Shift, Cell_Y)
             else Textrender.Place_Glyph_In_Cell
-                   (R.Backend, Metrics, Origin_X + Attached.Mark_X, Cell_Y + Attached.Mark_Y));
+                   (R.Backend, Metrics, Origin_X + Attached.Shift + Attached.Mark_X, Cell_Y + Attached.Mark_Y));
          if Text.Scale_To_Box then
             Draw_X := Float (Text.X) + (Float (Text.Width) - Scaled_W) / 2.0;
             Draw_Y := Float (Text.Y) + (Float (Text.Height) - Scaled_H) / 2.0;
