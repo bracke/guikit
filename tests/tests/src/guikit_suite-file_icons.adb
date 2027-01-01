@@ -63,6 +63,8 @@ package body Guikit_Suite.File_Icons is
       Assert (FI.Kind_Of_Name ("Documents", Is_Directory => True) = FI.Folder, "a folder");
       Assert (FI.Kind_Of_Name ("a.dir/backup.ZIP") = FI.Archive, "an archive, whatever its case");
       Assert (FI.Kind_Of_Name ("song.mp3") = FI.Audio, "sound");
+      Assert (FI.Kind_Of_Name ("bought.m4p") = FI.Audio, "sound bought from a store");
+      Assert (FI.Kind_Of_Name ("old.3g2") = FI.Video, "a phone's film");
       Assert (FI.Kind_Of_Name ("film.mkv") = FI.Video, "film");
       Assert (FI.Kind_Of_Name ("paper.pdf") = FI.Pdf, "a PDF");
       Assert (FI.Kind_Of_Name ("sums.xlsx") = FI.Spreadsheet, "a spreadsheet");

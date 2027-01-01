@@ -829,11 +829,15 @@ package body Guikit.File_Icons is
          then
             return Ai_Model;
          elsif Ext in "mp3" | "wav" | "flac" | "ogg" | "oga" | "opus" | "m4a" | "aac" | "wma" | "mid" | "midi"
-                    | "aiff" | "aif"
+                    | "aiff" | "aif" | "aifc" | "m4b" | "m4p" | "m4r" | "mp1" | "mp2" | "mpa" | "mka" | "weba"
+                    | "ape" | "wv" | "mpc" | "tta" | "tak" | "dsf" | "dff" | "ac3" | "eac3" | "amr" | "awb" | "caf"
+                    | "w64" | "rf64" | "bwf" | "au" | "snd" | "spx" | "ra" | "voc" | "kar" | "xm" | "s3m"
+                    | "gsm" | "adts" | "3ga" | "aa" | "aax"
          then
             return Audio;
          elsif Ext in "mp4" | "mkv" | "webm" | "avi" | "mov" | "wmv" | "m4v" | "mpg" | "mpeg" | "flv"
-                    | "3gp" | "vob" | "ogv" | "mts" | "m2ts"
+                    | "3gp" | "vob" | "ogv" | "mts" | "m2ts" | "3g2" | "f4v" | "asf" | "m1v" | "m2v" | "m2t"
+                    | "mpe" | "mxf" | "divx" | "rm" | "rmvb" | "mk3d" | "y4m" | "ivf" | "qt" | "h264"
          then
             return Video;
          elsif Ext = "pdf" then
