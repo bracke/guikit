@@ -864,11 +864,16 @@ package Guikit.Draw is
    --  above Pivot_Y (a glyph's baseline), so 0.2 is a usual oblique.
    --  @field Pivot_Y The height, in framebuffer pixels, that stays put.
    --  @field Alpha Its opacity, which its colour's is multiplied by.
+   --  @field Turned A glyph turned a quarter turn clockwise, as a sideways
+   --  letter of vertical text is: its atlas picture drawn so that its top
+   --  faces right, filling the command's box, which the caller has made as
+   --  wide as the picture is tall and as tall as it is wide. No skew then.
    type Command_Look is record
       Index   : Positive := 1;
       Skew    : Float := 0.0;
       Pivot_Y : Float := 0.0;
       Alpha   : Float range 0.0 .. 1.0 := 1.0;
+      Turned  : Boolean := False;
    end record;
    --  Looks in increasing Index; a command not listed is drawn plainly.
    package Command_Look_Vectors is new Ada.Containers.Vectors (Positive, Command_Look);

@@ -172,7 +172,8 @@ package body Guikit_Suite.Frame_Analysis is
         (T, Test_Icon_Definitions_Come_From_The_Host'Access,
          "guikit has no icons of its own: definitions come from the host's source");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Command_Looks'Access, "a look slants a glyph about its pivot and fades a rectangle, by index");
+        (T, Test_Command_Looks'Access,
+         "a look slants a glyph about its pivot, turns one and fades a rectangle, by index");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Overlay_Drawn_Without_Text'Access,
          "an overlay panel is drawn even when the frame's text could not be built");
@@ -225,9 +226,12 @@ package body Guikit_Suite.Frame_Analysis is
       Text.Glyphs.Append (Guikit.Draw.Glyph_Command'(X => 40.0, Y => 40.0, Width => 10.0, Height => 20.0,
                                                      others => <>));
       Text.Glyphs.Append (Guikit.Draw.Glyph_Command'(X => 60.0, Y => 40.0, Width => 10.0, Height => 20.0,
+                                                     U0 => 0.1, V0 => 0.2, U1 => 0.3, V1 => 0.4,
                                                      others => <>));
       Text.Rectangle_Looks.Append (Guikit.Draw.Command_Look'(Index => 2, Alpha => 0.5, others => <>));
-      Text.Glyph_Looks.Append (Guikit.Draw.Command_Look'(Index => 1, Skew => 0.25, Pivot_Y => 50.0, Alpha => 1.0));
+      Text.Glyph_Looks.Append (Guikit.Draw.Command_Look'(Index => 1, Skew => 0.25, Pivot_Y => 50.0, Alpha => 1.0,
+                                                                  Turned => False));
+      Text.Glyph_Looks.Append (Guikit.Draw.Command_Look'(Index => 2, Turned => True, others => <>));
       declare
          Batch : constant Guikit.Vulkan.Submission_Batch :=
            Guikit.Vulkan.Build_Submission
@@ -243,6 +247,15 @@ package body Guikit_Suite.Frame_Analysis is
                  "the glyph slanted:" & Pixel (At_Vertex (13).X)'Image & Pixel (At_Vertex (18).X)'Image);
          Assert (abs (Pixel (At_Vertex (19).X) - 60.0) < 0.01 and then abs (Pixel (At_Vertex (24).X) - 60.0) < 0.01,
                  "the other upright");
+         --  The second turned a quarter turn clockwise: its box unchanged,
+         --  the picture's bottom left at the box's top left, its top left
+         --  at the top right, its top right at the bottom right.
+         Assert (abs (Pixel (At_Vertex (20).X) - 70.0) < 0.01 and then abs (Pixel (At_Vertex (24).X) - 60.0) < 0.01,
+                 "the turned glyph's box");
+         Assert (At_Vertex (19).U = 0.1 and then At_Vertex (19).V = 0.4, "turned: top left shows the bottom left");
+         Assert (At_Vertex (20).U = 0.1 and then At_Vertex (20).V = 0.2, "turned: top right shows the top left");
+         Assert (At_Vertex (21).U = 0.3 and then At_Vertex (21).V = 0.2, "turned: bottom right shows the top right");
+         Assert (At_Vertex (24).U = 0.3 and then At_Vertex (24).V = 0.4, "turned: bottom left shows the bottom right");
       end;
    end Test_Command_Looks;
 

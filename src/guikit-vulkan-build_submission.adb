@@ -91,6 +91,22 @@ is
          return;
       end if;
 
+      if Look.Turned then
+         --  A quarter turn clockwise: the picture's bottom left corner at the
+         --  box's top left, its top left at the top right, and so on round.
+         declare
+            Left  : constant Float := Clip_X (X);
+            Right : constant Float := Clip_X (X + Width);
+         begin
+            Append (Left, Top, U0, V1);
+            Append (Right, Top, U0, V0);
+            Append (Right, Bottom, U1, V0);
+            Append (Left, Top, U0, V1);
+            Append (Right, Bottom, U1, V0);
+            Append (Left, Bottom, U1, V1);
+         end;
+         return;
+      end if;
       Append (Top_Left, Top, U0, V0);
       Append (Top_Right, Top, U1, V0);
       Append (Bottom_Right, Bottom, U1, V1);
