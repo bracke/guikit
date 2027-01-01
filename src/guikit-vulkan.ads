@@ -806,6 +806,8 @@ private
    --  @field Readback_Copy_Height Height of the retained frame in pixels.
    --  @field Pending_Width_Value Requested framebuffer width in pixels.
    --  @field Pending_Height_Value Requested framebuffer height in pixels.
+   --  @field Suboptimal_Width Width last rebuilt at for a present called suboptimal.
+   --  @field Suboptimal_Height Height last rebuilt at for a present called suboptimal.
    --  @field Presented_Frames Successful presentations.
    --  @field Skipped_Frames Frames deferred without presentation.
    --  @field Failed_Frames Frames ending in error.
@@ -916,6 +918,8 @@ private
       Readback_Copy_Height : Natural := 0;
       Pending_Width_Value   : Natural := 0;
       Pending_Height_Value  : Natural := 0;
+      Suboptimal_Width      : Natural := 0;
+      Suboptimal_Height     : Natural := 0;
       Presented_Frames      : Natural := 0;
       Skipped_Frames        : Natural := 0;
       Failed_Frames         : Natural := 0;

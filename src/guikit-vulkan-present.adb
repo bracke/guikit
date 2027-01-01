@@ -270,7 +270,18 @@ is
 
       if Present_Result = Vk.SUCCESS then
          Fail (Vulkan_Presented, Present_Result);
+      elsif Present_Result = Suboptimal_KHR
+        and then Renderer.Suboptimal_Width = Batch.Width
+        and then Renderer.Suboptimal_Height = Batch.Height
+      then
+         --  Shown all the same, and a rebuild did not cure it: a driver may
+         --  answer so at every present, and each rebuild costs it memory.
+         Fail (Vulkan_Presented, Present_Result);
       elsif Present_Result = Suboptimal_KHR or else Present_Result = Error_Out_Of_Date_KHR then
+         if Present_Result = Suboptimal_KHR then
+            Renderer.Suboptimal_Width := Batch.Width;
+            Renderer.Suboptimal_Height := Batch.Height;
+         end if;
          Fail (Vulkan_Swapchain_Recreate_Needed, Present_Result);
          Request_Swapchain_Recreate (Renderer, Batch.Width, Batch.Height);
       else
