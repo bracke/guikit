@@ -1060,6 +1060,7 @@ procedure Check_All is
    --    * Guikit.Icon_Themes is a leaf: it finds files, and draws nothing.
    --    * Guikit.Display_Scale is a leaf: arithmetic on the window's sizes.
    --    * Guikit.Error_Log is a leaf: it appends to the file it is given.
+   --    * Guikit.Vulkan.Software -> nothing but its parent
    --    * Guikit.Startup_Report -> Error_Log, Frame_Analysis, Vulkan
    --    * Guikit.Unicode_Folding -> Utf8
    --    * Guikit.Text_Lines -> Text_Preview (the rows its lines wrap to)
@@ -1422,6 +1423,8 @@ procedure Check_All is
          Glfw_Allowed => [1 => To_Unbounded_String ("Glfw.Input.Keys")]);
       Require_Layer ("glfw-windows-native", No_Deps);
       Require_Layer ("glfw-windows-vulkan", No_Deps);
+      --  Paints what Guikit.Vulkan made, over that parent alone.
+      Require_Layer ("guikit-vulkan-software", No_Deps);
       --  The root package names nothing.
       Require_Layer ("guikit", No_Deps);
       --  Queued input reports what it carries on past and names the mouse
