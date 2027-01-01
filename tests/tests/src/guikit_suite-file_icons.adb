@@ -65,6 +65,10 @@ package body Guikit_Suite.File_Icons is
       Assert (FI.Kind_Of_Name ("song.mp3") = FI.Audio, "sound");
       Assert (FI.Kind_Of_Name ("bought.m4p") = FI.Audio, "sound bought from a store");
       Assert (FI.Kind_Of_Name ("old.3g2") = FI.Video, "a phone's film");
+      Assert (FI.Kind_Of_Name ("plan.VSDX") = FI.Drawing, "a Visio drawing");
+      Assert (FI.Kind_Of_Name ("main.mm") = FI.Code, "Objective-C");
+      Assert (FI.Kind_Of_Name ("list.m3u8") = FI.Audio, "a playlist");
+      Assert (FI.Kind_Of_Name ("linux.torrent") = FI.Link, "a torrent");
       Assert (FI.Kind_Of_Name ("film.mkv") = FI.Video, "film");
       Assert (FI.Kind_Of_Name ("paper.pdf") = FI.Pdf, "a PDF");
       Assert (FI.Kind_Of_Name ("sums.xlsx") = FI.Spreadsheet, "a spreadsheet");

@@ -782,21 +782,49 @@ package body Guikit.File_Icons is
       declare
          Ext : constant String := Ada.Characters.Handling.To_Lower (Name (Dot + 1 .. Name'Last));
       begin
-         if Ext in "txt" | "log" | "tex" | "bib" | "rst" then
+         if Ext in "txt" | "log" | "tex" | "bib" | "rst"
+                    | "text" | "nfo" | "info" | "latex" | "ltx" | "sty" | "cls" | "dtx" | "texi" | "texinfo"
+                    | "adoc" | "asciidoc" | "textile" | "rdoc" | "org" | "po" | "pot" | "ftl" | "md5" | "sha1"
+                    | "sha256" | "sha512"
+         then
             return Text;
-         elsif Ext in "ini" | "cfg" | "conf" | "toml" | "yaml" | "yml" | "json" | "xml" then
+         elsif Ext in "ini" | "cfg" | "conf" | "toml" | "yaml" | "yml" | "json" | "xml"
+                    | "jsonl" | "ndjson" | "json5" | "jsonc" | "hjson" | "jsonld" | "geojson" | "webmanifest"
+                    | "xsd" | "xsl" | "xslt" | "wsdl" | "rng" | "rdf" | "atom" | "rss" | "kml" | "gpx" | "xmi"
+                    | "resx" | "xib" | "csproj" | "vcxproj" | "nuspec" | "xliff" | "xlf" | "dtd" | "sln" | "plist"
+                    | "strings" | "properties" | "service" | "timer" | "socket" | "mount" | "env" | "reg" | "inf"
+                    | "hcl" | "tf" | "tfvars" | "theme" | "mo" | "gmo"
+         then
             return Settings;
-         elsif Ext in "html" | "htm" | "xhtml" then
+         elsif Ext in "html" | "htm" | "xhtml"
+                    | "mht" | "mhtml"
+         then
             return Web_Page;
-         elsif Ext in "css" | "scss" | "sass" | "less" then
+         elsif Ext in "css" | "scss" | "sass" | "less"
+                    | "styl"
+         then
             return Style_Sheet;
-         elsif Ext in "svg" | "svgz" then
+         elsif Ext in "svg" | "svgz"
+                    | "eps" | "epsf" | "epsi" | "ai"
+         then
             return Vector_Image;
          elsif Ext in "vue" | "svelte" | "js" | "mjs" | "ts" | "tsx" | "jsx" | "c" | "h" | "cc" | "cpp" | "cxx"
                     | "hpp" | "cs" | "py" | "rb" | "php" | "pl" | "lua" | "rs" | "go" | "java" | "kt" | "swift" | "sql"
                     | "sh" | "bash" | "bat" | "ps1" | "gpr" | "f" | "f90" | "f95" | "f03" | "f08" | "pas" | "r"
                     | "scala" | "dart" | "asm" | "s" | "diff" | "patch" | "hs" | "jl" | "groovy" | "gradle"
                     | "cmake" | "mk" | "proto" | "graphql" | "ipynb" | "tcl"
+                    | "m" | "mm" | "hh" | "hxx" | "h++" | "c++" | "inl" | "ipp" | "tcc" | "tpp" | "cu" | "cuh"
+                    | "pyi" | "pyx" | "pxd" | "pyw" | "rake" | "gemspec" | "ru" | "phtml" | "pm" | "pod" | "raku"
+                    | "p6" | "cjs" | "jsm" | "cts" | "coffee" | "zsh" | "fish" | "ksh" | "csh" | "cmd" | "psm1"
+                    | "psd1" | "vb" | "vbs" | "vba" | "cshtml" | "fs" | "fsi" | "fsx" | "lisp" | "lsp" | "el" | "scm"
+                    | "ss" | "rkt" | "clj" | "cljs" | "cljc" | "edn" | "ml" | "mli" | "mll" | "mly" | "erl" | "hrl"
+                    | "ex" | "exs" | "eex" | "elm" | "purs" | "nim" | "nims" | "nimble" | "zig" | "zon" | "cr"
+                    | "d" | "di" | "v" | "vh" | "sv" | "svh" | "vhdl" | "vhd" | "vala" | "vapi" | "qml" | "dts"
+                    | "dtsi" | "gd" | "sol" | "cob" | "cbl" | "for" | "f77" | "ftn" | "pp" | "dpr" | "lpr" | "nasm"
+                    | "inc" | "y" | "yy" | "l" | "ll" | "cl" | "ocl" | "glsl" | "vert" | "frag" | "comp" | "geom"
+                    | "hlsl" | "wgsl" | "metal" | "ld" | "lds" | "m4" | "ac" | "am" | "mak" | "awk" | "sed" | "vim"
+                    | "jq" | "nix" | "scad" | "gcode" | "gql" | "feature" | "wat" | "jsp" | "erb" | "ejs" | "hbs"
+                    | "mustache" | "twig" | "jinja" | "j2" | "liquid" | "haml" | "pug" | "jade" | "tmpl" | "tpl"
          then
             return Code;
          elsif Ext in "ads" | "adb" | "ada" then
@@ -805,24 +833,47 @@ package body Guikit.File_Icons is
             return Markdown;
          elsif Ext in "png" | "jpg" | "jpeg" | "gif" | "bmp" | "webp" | "tif" | "tiff" | "ico"
                     | "xpm" | "ppm" | "pgm" | "pbm" | "heic" | "heif" | "avif" | "jxl" | "jp2" | "tga"
-                    | "xcf" | "pcx" | "exr"
+                    | "xcf" | "pcx" | "exr" | "psd" | "psb" | "cr2" | "cr3" | "nef" | "nrw" | "arw" | "sr2" | "dng"
+                    | "raf" | "orf" | "rw2" | "pef" | "srw"
+                    | "kra" | "ora" | "wmf" | "emf" | "icns" | "cur" | "ani" | "dds" | "ktx" | "ktx2" | "hdr"
+                    | "qoi" | "apng" | "jpe" | "jfif" | "dib" | "hif" | "avifs" | "pnm" | "pam" | "j2k" | "j2c"
+                    | "jpf" | "jpx" | "jxr" | "wdp" | "hdp" | "jng" | "mng" | "pict" | "pct" | "sgi" | "rgb" | "rgba"
+                    | "ras" | "xbm" | "xwd" | "wbmp" | "jb2" | "jbig2" | "iff" | "ilbm" | "lbm" | "fits" | "crw"
+                    | "dcr" | "k25" | "kdc" | "mrw" | "x3f" | "3fr" | "fff" | "erf" | "mos" | "iiq" | "rwl"
          then
             return Image;
          elsif Ext in "zip" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "tbz2" | "xz" | "txz" | "zst" | "rar"
-                    | "jar" | "cab" | "lz" | "lzma"
+                    | "jar" | "cab" | "lz" | "lzma" | "tzst"
+                    | "lha" | "lzh" | "lz4" | "lzo" | "cpio" | "arj" | "ace" | "alz" | "zoo" | "sit" | "sitx"
+                    | "hqx" | "xar" | "pak" | "asar" | "shar" | "z" | "taz" | "tb2" | "tbz" | "tlz" | "br" | "bz"
+                    | "war" | "ear"
          then
             return Archive;
-         elsif Ext in "deb" | "rpm" | "appimage" | "flatpak" | "snap" | "apk" | "msi" then
+         elsif Ext in "deb" | "rpm" | "appimage" | "flatpak" | "snap" | "apk" | "msi"
+                    | "udeb" | "flatpakref" | "flatpakrepo" | "aab" | "ipa" | "pkg" | "appx" | "appxbundle"
+                    | "msix" | "msixbundle" | "msu" | "gem" | "whl" | "egg" | "nupkg" | "xpi" | "crx"
+         then
             return Software_Package;
-         elsif Ext in "eml" | "msg" | "mbox" then
+         elsif Ext in "eml" | "msg" | "mbox"
+                    | "emlx" | "pst" | "ost"
+         then
             return Email;
-         elsif Ext in "ppt" | "pptx" | "odp" then
+         elsif Ext in "ppt" | "pptx" | "odp"
+                    | "pps" | "ppsx" | "potx" | "pptm" | "otp" | "fodp" | "sxi" | "sti"
+         then
             return Presentation;
-         elsif Ext in "epub" | "mobi" | "azw3" | "cbz" | "cbr" | "cb7" then
+         elsif Ext in "epub" | "mobi" | "azw3" | "cbz" | "cbr" | "cb7"
+                    | "chm" | "hlp" | "fb2" | "azw" | "lit" | "cbt"
+         then
             return Ebook;
-         elsif Ext in "ttf" | "otf" | "ttc" | "woff" | "woff2" then
+         elsif Ext in "ttf" | "otf" | "ttc" | "woff" | "woff2"
+                    | "eot" | "pfb" | "pfa" | "afm" | "pfm" | "bdf" | "pcf"
+         then
             return Font;
-         elsif Ext in "stl" | "obj" | "glb" | "gltf" | "3mf" | "step" | "stp" | "blend" | "fcstd" then
+         elsif Ext in "stl" | "obj" | "glb" | "gltf" | "3mf" | "step" | "stp" | "blend" | "fcstd"
+                    | "ply" | "dae" | "fbx" | "3ds" | "igs" | "iges" | "wrl" | "vrml" | "vrm" | "usd" | "usda"
+                    | "usdc" | "usdz" | "x3d" | "mtl" | "skp"
+         then
             return Model;
          elsif Ext in "gguf" | "ggml" | "imatrix" | "safetensors" | "pt" | "pth" | "ckpt" | "onnx" | "ort"
                     | "tflite" | "keras" | "mlmodel" | "llamafile"
@@ -833,40 +884,75 @@ package body Guikit.File_Icons is
                     | "ape" | "wv" | "mpc" | "tta" | "tak" | "dsf" | "dff" | "ac3" | "eac3" | "amr" | "awb" | "caf"
                     | "w64" | "rf64" | "bwf" | "au" | "snd" | "spx" | "ra" | "voc" | "kar" | "xm" | "s3m"
                     | "gsm" | "adts" | "3ga" | "aa" | "aax"
+                    | "aaxc" | "f4a" | "f4b" | "dtshd" | "mlp" | "thd" | "mpp" | "mp+" | "mo3" | "mtm" | "stm"
+                    | "ult" | "psf" | "psflib" | "sid" | "m3u" | "m3u8" | "pls" | "xspf" | "cue" | "asx" | "wax"
+                    | "wvx" | "wpl"
          then
             return Audio;
          elsif Ext in "mp4" | "mkv" | "webm" | "avi" | "mov" | "wmv" | "m4v" | "mpg" | "mpeg" | "flv"
                     | "3gp" | "vob" | "ogv" | "mts" | "m2ts" | "3g2" | "f4v" | "asf" | "m1v" | "m2v" | "m2t"
                     | "mpe" | "mxf" | "divx" | "rm" | "rmvb" | "mk3d" | "y4m" | "ivf" | "qt" | "h264"
+                    | "ogm" | "3gpp" | "mjpg" | "mjpeg" | "mj2" | "m4s" | "trp" | "tp" | "tod" | "m2p" | "265"
+                    | "h265" | "hevc" | "264" | "avc" | "vc1" | "obu" | "bik" | "bk2" | "smk" | "flc" | "fli" | "nsv"
+                    | "dv"
          then
             return Video;
          elsif Ext = "pdf" then
             return Pdf;
-         elsif Ext in "doc" | "docx" | "odt" | "rtf" | "pages" then
+         elsif Ext in "doc" | "docx" | "odt" | "rtf" | "pages"
+                    | "ps" | "djvu" | "djv" | "xps" | "oxps" | "wpd" | "wps" | "wri" | "abw" | "lyx" | "dot"
+                    | "docm" | "dotx" | "dotm" | "ott" | "fodt" | "odm" | "odf" | "sxw" | "stw"
+         then
             return Document;
-         elsif Ext in "xls" | "xlsx" | "ods" | "csv" | "tsv" | "numbers" then
+         elsif Ext in "xls" | "xlsx" | "ods" | "csv" | "tsv" | "numbers"
+                    | "xlt" | "xlsm" | "xlsb" | "xltx" | "xltm" | "ots" | "fods" | "sxc" | "stc" | "gnumeric"
+         then
             return Spreadsheet;
-         elsif Ext in "iso" | "img" | "dmg" | "vmdk" | "vdi" | "vhdx" | "qcow2" then
+         elsif Ext in "iso" | "img" | "dmg" | "vmdk" | "vdi" | "vhdx" | "qcow2"
+                    | "qcow" | "wim" | "sqsh" | "squashfs" | "ova" | "ovf" | "nrg" | "mdf" | "mds" | "cdi"
+                    | "toast"
+         then
             return Disk_Image;
          elsif Ext in "sqlite" | "sqlite3" | "db" | "db3" | "mdb" | "accdb" | "dbf" | "h5" | "hdf5" | "npy" | "npz"
                     | "pkl" | "pickle" | "parquet" | "arrow" | "feather"
+                    | "sqlite-wal" | "sqlite-shm" | "sqlite-journal" | "vscdb" | "db-wal" | "db-shm" | "db-journal"
+                    | "ldb" | "odb" | "orc" | "avro" | "mat" | "rds" | "rda" | "rdata"
          then
             return Database;
-         elsif Ext in "pem" | "crt" | "cer" | "der" | "csr" | "p12" | "pfx" | "gpg" | "asc" | "sig" then
+         elsif Ext in "pem" | "crt" | "cer" | "der" | "csr" | "p12" | "pfx" | "gpg" | "asc" | "sig"
+                    | "pub" | "p7b" | "p7c" | "p7m" | "p7s" | "p8" | "pk8" | "crl" | "jks" | "keystore" | "ppk"
+                    | "kdbx" | "kdb" | "pgp"
+         then
             return Certificate;
-         elsif Ext = "ics" then
+         elsif Ext in "ics"
+                    | "ical" | "ifb" | "vcs"
+         then
             return Calendar;
-         elsif Ext = "vcf" then
+         elsif Ext in "vcf"
+                    | "vcard"
+         then
             return Contact;
-         elsif Ext in "srt" | "vtt" | "ass" | "ssa" then
+         elsif Ext in "srt" | "vtt" | "ass" | "ssa"
+                    | "sub" | "sbv" | "ttml" | "lrc"
+         then
             return Subtitles;
-         elsif Ext in "so" | "dll" | "dylib" | "a" | "o" | "lib" then
+         elsif Ext in "so" | "dll" | "dylib" | "a" | "o" | "lib"
+                    | "ko" | "pyd" | "node" | "ocx" | "drv" | "sys" | "pyc" | "pyo" | "class" | "beam" | "wasm"
+                    | "spv" | "hsaco" | "ptx"
+         then
             return Library;
-         elsif Ext in "dwg" | "dxf" then
+         elsif Ext in "dwg" | "dxf"
+                    | "vsd" | "vsdx" | "vsdm" | "vst" | "vstx" | "odg" | "otg" | "fodg" | "sxd" | "std" | "dia"
+                    | "drawio" | "cdr" | "sketch" | "fig"
+         then
             return Drawing;
-         elsif Ext in "exe" | "com" | "bin" | "run" then
+         elsif Ext in "exe" | "com" | "bin" | "run"
+                    | "elf" | "efi" | "scr"
+         then
             return Executable;
-         elsif Ext in "lnk" | "url" | "desktop" then
+         elsif Ext in "lnk" | "url" | "desktop"
+                    | "torrent" | "metalink" | "meta4"
+         then
             return Link;
          else
             return Unknown;
