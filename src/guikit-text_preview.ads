@@ -1,3 +1,4 @@
+private with Guikit.Code_Highlight;
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 
@@ -24,6 +25,32 @@ package Guikit.Text_Preview is
 
    --  Display rows in order from the top of the document.
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
+
+   --  The rows a text wraps to, kept from one frame to the next: a long
+   --  text's are then worked out once for a width, not for every scroll
+   --  step. One is of one text, whose lines never change, and is used by
+   --  one task at a time.
+   type Wrapping is limited private;
+
+   --  A text's kept rows; null where none are kept.
+   type Wrapping_Access is access all Wrapping;
+
+   --  How many rows the lines wrap to.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Index Which line.
+   --  @param Width The box's width.
+   --  @param Line_Height Text line height in pixels.
+   --  @param Kept The text's own rows, when they are kept.
+   --  @return The rows' number.
+   function Row_Count
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      Width       : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return Natural;
 
    --  The width the rows are drawn in: the box less the room kept at its
    --  side for the scroll thumb.
@@ -137,6 +164,25 @@ package Guikit.Text_Preview is
    --  @return Its row; 0 when Rows has none for it.
    function Row_Of (Rows : Row_Vectors.Vector; Found : Match) return Natural;
 
+   --  The row a match begins on, without the rows' texts being made.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Index Which line.
+   --  @param Width The box's width.
+   --  @param Found The match.
+   --  @param Line_Height Text line height in pixels.
+   --  @param Kept The text's own rows, when they are kept.
+   --  @return Its row, from 1; 0 when the text has no such line.
+   function Row_Of
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      Width       : Natural;
+      Found       : Match;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return Natural;
+
    --  How far the rows scroll: until the last is the box's last.
    --
    --  @param Row_Count Wrapped rows (Wrap's length).
@@ -197,6 +243,7 @@ package Guikit.Text_Preview is
    --  @param Scroll Rows above the first one shown.
    --  @param Has_Note Whether a note follows the last row (Draw's Note).
    --  @param Line_Height Text line height in pixels.
+   --  @param Kept The text's own rows, when they are kept.
    --  @return The place.
    function Place_At
      (Line_Count  : Natural;
@@ -208,7 +255,8 @@ package Guikit.Text_Preview is
       Height      : Natural;
       Scroll      : Natural;
       Has_Note    : Boolean;
-      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
       return Place;
 
    --  The word of a line at a byte, for a double click: the letters, digits
@@ -265,6 +313,7 @@ package Guikit.Text_Preview is
    --    (Numbers_Width), each beside its line's first row; 0 for none.
    --  @param First_Number The first line's number: more than 1 where the
    --    lines are a part of a longer text.
+   --  @param Kept The text's own rows, when they are kept.
    procedure Draw
      (Rectangles  : in out Guikit.Draw.Rectangle_Command_Vectors.Vector;
       Text        : in out Guikit.Draw.Text_Command_Vectors.Vector;
@@ -285,6 +334,42 @@ package Guikit.Text_Preview is
       Current     : Natural := 0;
       Selected    : Selection := No_Selection;
       Numbers     : Natural := 0;
-      First_Number : Positive := 1);
+      First_Number : Positive := 1;
+      Kept        : Wrapping_Access := null);
+
+private
+
+   --  Where a row stands in the text.
+   --
+   --  @field Line The line.
+   --  @field First The row's first byte in it.
+   --  @field Last Its last byte.
+   type Row_Place is record
+      Line  : Positive := 1;
+      First : Positive := 1;
+      Last  : Natural := 0;
+   end record;
+
+   --  The rows from the top.
+   package Row_Place_Vectors is new Ada.Containers.Vectors (Positive, Row_Place);
+
+   --  What lines leave open for the next, a comment or a string.
+   package State_Vectors is new Ada.Containers.Vectors
+     (Positive, Guikit.Code_Highlight.Line_State, Guikit.Code_Highlight."=");
+
+   --  A text's rows, for one width.
+   --
+   --  @field Columns The box's columns the rows are for; 0 until they are
+   --    worked out.
+   --  @field Line_Count The text's lines they are for.
+   --  @field Rows Where each row stands.
+   --  @field States What each line leaves open for the next, as far as it
+   --    was needed.
+   type Wrapping is limited record
+      Columns    : Natural := 0;
+      Line_Count : Natural := 0;
+      Rows       : Row_Place_Vectors.Vector;
+      States     : State_Vectors.Vector;
+   end record;
 
 end Guikit.Text_Preview;

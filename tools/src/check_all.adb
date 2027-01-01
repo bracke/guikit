@@ -1062,6 +1062,7 @@ procedure Check_All is
    --    * Guikit.Error_Log is a leaf: it appends to the file it is given.
    --    * Guikit.Startup_Report -> Error_Log, Frame_Analysis, Vulkan
    --    * Guikit.Unicode_Folding -> Utf8
+   --    * Guikit.Text_Lines -> Text_Preview (the rows its lines wrap to)
    --    * Guikit.Accessibility -> Draw (the frame nodes it publishes)
    --    * Guikit.Accessibility.Session -> Accessibility, Draw
    --    * the components    -> Draw, Layout, Widgets and the helpers below them
@@ -1442,6 +1443,8 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Text_Fields"),
           To_Unbounded_String ("Guikit.Utf8"),
           To_Unbounded_String ("Guikit.Widgets")]);
+      --  A text's lines keep the rows the preview wrapped them to.
+      Require_Layer ("guikit-text_lines", [1 => To_Unbounded_String ("Guikit.Text_Preview")]);
       --  A diff view searches its two sides as a text preview does.
       Require_Layer
         ("guikit-diff_view",

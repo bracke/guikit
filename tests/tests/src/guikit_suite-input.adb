@@ -18,6 +18,7 @@ with Guikit.Code_Highlight;
 with Guikit.Draw;
 with Guikit.Layout;
 with Guikit.Diff_View;
+with Guikit.Text_Lines;
 with Guikit.Text_Preview;
 with Guikit.Utf8;
 with Guikit.Input.Shortcut_Names;
@@ -1035,6 +1036,44 @@ package body Guikit_Suite.Input is
          end loop;
          Use_Syntax_Theme (Application_Colors);
          Assert (Palette_Version /= Before, "a renderer is told");
+      end;
+
+      --  Lines shared with the rows they wrap to: as the rows worked out anew.
+      declare
+         Lines : Guikit.Text_Lines.List;
+         Other : Guikit.Text_Lines.List;
+         Anew, Kept : Guikit.Draw.Text_Command_Vectors.Vector;
+         use type Guikit.Draw.Text_Command_Vectors.Vector;
+         use type Guikit.Text_Lines.List;
+
+         function Line (Index : Positive) return String is (To_String (Lines (Index)));
+      begin
+         for Index in 1 .. 30 loop
+            Lines.Append (To_Unbounded_String (Preview_Line (Index)));
+         end loop;
+         for Columns in 20 .. 40 loop
+            declare
+               Wide : constant Natural := Columns * Cell;
+            begin
+               Assert (TP.Row_Count (30, Line'Access, Wide, LH, Lines.Rows)
+                       = Natural (TP.Wrap (30, Line'Access, Wide, LH).Length), "the kept rows are the width's");
+               for Scroll in 0 .. 9 loop
+                  Anew.Clear;
+                  Kept.Clear;
+                  TP.Draw (Rects, Anew, 2000, 2000, 100, 50, Wide, 5 * LH, 30, Line'Access, "a.adb", Scroll,
+                           Line_Height => LH);
+                  TP.Draw (Rects, Kept, 2000, 2000, 100, 50, Wide, 5 * LH, 30, Line'Access, "a.adb", Scroll,
+                           Line_Height => LH, Kept => Lines.Rows);
+                  Assert (Anew = Kept, "and draw the same");
+               end loop;
+            end;
+         end loop;
+         Other := Lines;
+         Assert (Other = Lines and then TP."=" (Other.Rows, Lines.Rows), "a copy shares the lines and their rows");
+         Other.Append (To_Unbounded_String ("more"));
+         Assert (Other.Length = 31 and then Lines.Length = 30 and then Other /= Lines, "until it is added to");
+         Other.Clear;
+         Assert (Other.Is_Empty and then Lines.Length = 30, "a cleared one leaves the other");
       end;
    end Test_Text_Preview;
 

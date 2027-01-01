@@ -1,6 +1,5 @@
 with Ada.Wide_Wide_Characters.Handling;
 
-with Guikit.Code_Highlight;
 with Guikit.Text_Fields;
 with Guikit.Utf8;
 with Guikit.Widgets;
@@ -39,31 +38,39 @@ package body Guikit.Text_Preview is
       return (if Line_Count = 0 or else Wanted > Width / 3 then 0 else Wanted);
    end Numbers_Width;
 
-   function Wrap
-     (Line_Count  : Natural;
+   --  The lines' rows in a box Width wide, worked out unless Kept has them.
+   procedure Wrap_Into
+     (Kept        : in out Wrapping;
+      Line_Count  : Natural;
       Line        : not null access function (Index : Positive) return String;
       Width       : Natural;
-      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
-      return Row_Vectors.Vector
+      Line_Height : Positive)
    is
       Columns : constant Positive :=
         Natural'Max (1, Text_Width (Width, Line_Height) / Guikit.Layout.Caret_Advance_Width (Line_Height));
-      Rows    : Row_Vectors.Vector;
    begin
+      if Kept.Columns = Columns and then Kept.Line_Count = Line_Count then
+         return;
+      end if;
+      Kept.Columns := Columns;
+      Kept.Line_Count := Line_Count;
+      Kept.Rows.Clear;
       for Number in 1 .. Line_Count loop
          declare
             Content : constant String := Line (Number);
+            Before  : constant Integer := Content'First - 1;
             From    : Positive := Content'First;
          begin
             if Content'Length = 0 then
-               Rows.Append (Row'(Text => Null_Unbounded_String, Line => Number, First => 1));
+               Kept.Rows.Append (Row_Place'(Line => Number, First => 1, Last => 0));
             end if;
             while From <= Content'Last loop
                declare
-                  Fits : constant String := Guikit.Utf8.Prefix_By_Units (Content (From .. Content'Last), Columns);
+                  Fits : constant Natural :=
+                    Guikit.Utf8.Prefix_By_Units (Content (From .. Content'Last), Columns)'Length;
                   --  A character wider than the box is a row of its own.
                   Take : Natural :=
-                    (if Fits'Length > 0 then Fits'Length
+                    (if Fits > 0 then Fits
                      else Natural'Max
                             (1, Guikit.Utf8.Prefix_By_Units (Content (From .. Content'Last), 2)'Length));
                begin
@@ -76,17 +83,84 @@ package body Guikit.Text_Preview is
                         end if;
                      end loop;
                   end if;
-                  Rows.Append
-                    (Row'(Text  => To_Unbounded_String (Content (From .. From + Take - 1)),
-                          Line  => Number,
-                          First => From - Content'First + 1));
+                  Kept.Rows.Append
+                    (Row_Place'(Line => Number, First => From - Before, Last => From + Take - 1 - Before));
                   From := From + Take;
                end;
             end loop;
          end;
       end loop;
-      return Rows;
+   end Wrap_Into;
+
+   --  The Index-th row with its text.
+   function Row_At
+     (Kept  : Wrapping;
+      Line  : not null access function (Index : Positive) return String;
+      Index : Positive) return Row
+   is
+      Place   : constant Row_Place := Kept.Rows (Index);
+      Content : constant String := Line (Place.Line);
+   begin
+      return
+        (Text  => To_Unbounded_String (Content (Content'First + Place.First - 1 .. Content'First + Place.Last - 1)),
+         Line  => Place.Line,
+         First => Place.First);
+   end Row_At;
+
+   function Wrap
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      Width       : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      return Row_Vectors.Vector
+   is
+      Places : Wrapping;
+   begin
+      Wrap_Into (Places, Line_Count, Line, Width, Line_Height);
+      return Rows : Row_Vectors.Vector do
+         for Index in 1 .. Natural (Places.Rows.Length) loop
+            Rows.Append (Row_At (Places, Line, Index));
+         end loop;
+      end return;
    end Wrap;
+
+   function Row_Count
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      Width       : Natural;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return Natural
+   is
+      Own  : aliased Wrapping;
+      Used : constant not null Wrapping_Access := (if Kept = null then Own'Unchecked_Access else Kept);
+   begin
+      Wrap_Into (Used.all, Line_Count, Line, Width, Line_Height);
+      return Natural (Used.Rows.Length);
+   end Row_Count;
+
+   function Row_Of
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      Width       : Natural;
+      Found       : Match;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return Natural
+   is
+      Own    : aliased Wrapping;
+      Used   : constant not null Wrapping_Access := (if Kept = null then Own'Unchecked_Access else Kept);
+      Result : Natural := 0;
+   begin
+      Wrap_Into (Used.all, Line_Count, Line, Width, Line_Height);
+      for Index in 1 .. Natural (Used.Rows.Length) loop
+         exit when Used.Rows (Index).Line > Found.Line;
+         if Used.Rows (Index).Line = Found.Line and then Used.Rows (Index).First <= Found.First then
+            Result := Index;
+         end if;
+      end loop;
+      return Result;
+   end Row_Of;
 
    function Find
      (Line_Count : Natural;
@@ -235,12 +309,14 @@ package body Guikit.Text_Preview is
       Height      : Natural;
       Scroll      : Natural;
       Has_Note    : Boolean;
-      Line_Height : Positive := Guikit.Layout.Reference_Line_Height)
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
       return Place
    is
       use type Guikit.Code_Highlight.Language;
-      Rows   : constant Row_Vectors.Vector := Wrap (Line_Count, Line, Width, Line_Height);
-      Count  : constant Natural := Natural (Rows.Length);
+      Own    : aliased Wrapping;
+      Used   : constant not null Wrapping_Access := (if Kept = null then Own'Unchecked_Access else Kept);
+      Count  : constant Natural := Row_Count (Line_Count, Line, Width, Line_Height, Used);
       Shown  : constant Natural := Rows_Shown (Height, Line_Height);
       First  : constant Natural := Natural'Min (Scroll, Max_Scroll (Count, Has_Note, Height, Line_Height));
       Below  : constant Natural :=
@@ -250,11 +326,10 @@ package body Guikit.Text_Preview is
       if Count = 0 then
          return (others => <>);
       elsif First + Below >= Count then
-         return (Line => Rows.Last_Element.Line,
-                 Byte => Rows.Last_Element.First + Length (Rows.Last_Element.Text));
+         return (Line => Used.Rows.Last_Element.Line, Byte => Used.Rows.Last_Element.Last + 1);
       end if;
       declare
-         Item    : Row renames Rows (First + Below + 1);
+         Item    : constant Row := Row_At (Used.all, Line, First + Below + 1);
          Content : constant String := To_String (Item.Text);
          Right   : constant Natural := Natural'Min (Natural'Max (0, X), Width);
       begin
@@ -352,15 +427,17 @@ package body Guikit.Text_Preview is
       Current     : Natural := 0;
       Selected    : Selection := No_Selection;
       Numbers     : Natural := 0;
-      First_Number : Positive := 1)
+      First_Number : Positive := 1;
+      Kept        : Wrapping_Access := null)
    is
       package CH renames Guikit.Code_Highlight;
       use type CH.Language;
       use type CH.Token_Kind;
 
       Shown    : constant Natural := Rows_Shown (Height, Line_Height);
-      Wrapped  : constant Row_Vectors.Vector := Wrap (Line_Count, Line, Width, Line_Height);
-      Count    : constant Natural := Natural (Wrapped.Length);
+      Own      : aliased Wrapping;
+      Used     : constant not null Wrapping_Access := (if Kept = null then Own'Unchecked_Access else Kept);
+      Count    : constant Natural := Row_Count (Line_Count, Line, Width, Line_Height, Used);
       Total    : constant Natural := Count + (if Note'Length > 0 then 1 else 0);
       Furthest : constant Natural := Max_Scroll (Count, Note'Length > 0, Height, Line_Height);
       First    : constant Natural := Natural'Min (Scroll, Furthest);
@@ -368,9 +445,6 @@ package body Guikit.Text_Preview is
       Text_W   : constant Natural := Text_Width (Width, Line_Height);
       Cell_W   : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
       Lang     : constant CH.Language := Language_Of (File_Name, Line_Count, Line);
-      --  What the lines above the one being drawn left open.
-      State      : CH.Line_State := CH.Normal;
-      Classified : Natural := 0;
 
       function Color_Of (Kind : CH.Token_Kind) return Guikit.Draw.Render_Color is
         (case Kind is
@@ -436,12 +510,13 @@ package body Guikit.Text_Preview is
          procedure Skip (Run_First, Run_Last : Positive; Kind : CH.Token_Kind) is null;
       begin
          --  The lines above, once each, for what they leave open.
-         while Classified < Item.Line - 1 loop
-            Classified := Classified + 1;
-            CH.Classify_Line (Lang, Line (Classified), State, Skip'Access);
+         while Natural (Used.States.Length) < Item.Line - 1 loop
+            Before := (if Used.States.Is_Empty then CH.Normal else Used.States.Last_Element);
+            CH.Classify_Line (Lang, Line (Natural (Used.States.Length) + 1), Before, Skip'Access);
+            Used.States.Append (Before);
          end loop;
          --  A line's later rows start from what was open at its start.
-         Before := State;
+         Before := (if Item.Line = 1 then CH.Normal else Used.States (Item.Line - 1));
          CH.Classify_Line (Lang, Content, Before, Visit'Access);
       end Draw_Row;
 
@@ -537,20 +612,23 @@ package body Guikit.Text_Preview is
          declare
             Row_Y : constant Natural := Y + (Index - 1) * Line_Height;
          begin
-            if First + Index <= Count then
-               Mark_Selected
-                 (Wrapped.Element (First + Index), Row_Y,
-                  Ends_Line => First + Index = Count
-                               or else Wrapped (First + Index + 1).Line /= Wrapped (First + Index).Line);
-               Mark_Row (Wrapped.Element (First + Index), Row_Y);
-               Draw_Number (Wrapped.Element (First + Index), Row_Y);
-            end if;
             if First + Index > Count then
                Emit (X, Row_Y, Text_W, Note, Guikit.Draw.Syntax_Comment_Color, Italic => True);
-            elsif Lang = CH.Plain_Text then
-               Emit (X, Row_Y, Text_W, To_String (Wrapped.Element (First + Index).Text), Guikit.Draw.Syntax_Text_Color);
             else
-               Draw_Row (Wrapped.Element (First + Index), Row_Y);
+               declare
+                  Item : constant Row := Row_At (Used.all, Line, First + Index);
+               begin
+                  Mark_Selected
+                    (Item, Row_Y,
+                     Ends_Line => First + Index = Count or else Used.Rows (First + Index + 1).Line /= Item.Line);
+                  Mark_Row (Item, Row_Y);
+                  Draw_Number (Item, Row_Y);
+                  if Lang = CH.Plain_Text then
+                     Emit (X, Row_Y, Text_W, To_String (Item.Text), Guikit.Draw.Syntax_Text_Color);
+                  else
+                     Draw_Row (Item, Row_Y);
+                  end if;
+               end;
             end if;
          end;
       end loop;
