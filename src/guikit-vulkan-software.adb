@@ -98,13 +98,35 @@ package body Guikit.Vulkan.Software is
          if Source = Texture_Dynamic then
             declare
                D : Guikit.Draw.Image_Quad renames Batch.Dynamic;
-               Index : constant Natural := Texel (U, V, D.Width, D.Height) * 4;
+
+               --  Read smoothly, as the renderer's sampler does: between the
+               --  four texels round the place, each as near as it weighs.
+               X  : constant Float := U * Float (D.Width) - 0.5;
+               Y  : constant Float := V * Float (D.Height) - 0.5;
+               X0 : constant Integer := Integer (Float'Floor (X));
+               Y0 : constant Integer := Integer (Float'Floor (Y));
+
+               procedure Add (TX, TY : Integer; Weight : Float) is
+                  Index : constant Natural :=
+                    (Integer'Min (D.Height - 1, Integer'Max (0, TY)) * D.Width
+                     + Integer'Min (D.Width - 1, Integer'Max (0, TX))) * 4;
+               begin
+                  Color.R := Color.R + Weight * Decoded (Guikit.Shared_Bytes.Element (D.Pixels, Index + 1));
+                  Color.G := Color.G + Weight * Decoded (Guikit.Shared_Bytes.Element (D.Pixels, Index + 2));
+                  Color.B := Color.B + Weight * Decoded (Guikit.Shared_Bytes.Element (D.Pixels, Index + 3));
+                  Color.A :=
+                    Color.A + Weight * Float (Guikit.Shared_Bytes.Element (D.Pixels, Index + 4)) / 255.0;
+               end Add;
+
+               Right : constant Float := X - Float (X0);
+               Down  : constant Float := Y - Float (Y0);
             begin
-               if Index + 4 <= Guikit.Shared_Bytes.Length (D.Pixels) then
-                  Color := (Decoded (Guikit.Shared_Bytes.Element (D.Pixels, Index + 1)),
-                            Decoded (Guikit.Shared_Bytes.Element (D.Pixels, Index + 2)),
-                            Decoded (Guikit.Shared_Bytes.Element (D.Pixels, Index + 3)),
-                            Float (Guikit.Shared_Bytes.Element (D.Pixels, Index + 4)) / 255.0);
+               if D.Width * D.Height * 4 <= Guikit.Shared_Bytes.Length (D.Pixels) then
+                  Color := (others => <>);
+                  Add (X0, Y0, (1.0 - Right) * (1.0 - Down));
+                  Add (X0 + 1, Y0, Right * (1.0 - Down));
+                  Add (X0, Y0 + 1, (1.0 - Right) * Down);
+                  Add (X0 + 1, Y0 + 1, Right * Down);
                   Found := True;
                end if;
             end;

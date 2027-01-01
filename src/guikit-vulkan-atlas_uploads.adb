@@ -219,15 +219,19 @@ package body Atlas_Uploads is
       return View_Handle;
    end Create_View;
 
-   --  Make the nearest-neighbour, edge-clamped sampler the atlases are read
-   --  through. Null when it cannot be made.
-   function Create_Sampler (Renderer : Vulkan_Renderer) return Vk.Sampler_T is
+   --  Make the edge-clamped sampler a texture is read through: an atlas by its
+   --  nearest texel, as its tiles have the size they are drawn at; the dynamic
+   --  image smoothly, as a film is drawn at any size.
+   --  Null when it cannot be made.
+   function Create_Sampler (Renderer : Vulkan_Renderer; Kind : Atlas_Kind) return Vk.Sampler_T is
+      Filter         : constant Vk.Filter_T :=
+        (if Kind = Dynamic_Texture then Vk.FILTER_LINEAR else Vk.FILTER_NEAREST);
       Sampler_Info   : aliased Vk.Sampler_Create_Info_T :=
         (s_Type                   => Vk.STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
          p_Next                   => System.Null_Address,
          flags                    => 0,
-         mag_Filter               => Vk.FILTER_NEAREST,
-         min_Filter               => Vk.FILTER_NEAREST,
+         mag_Filter               => Filter,
+         min_Filter               => Filter,
          mipmap_Mode              => Vk.SAMPLER_MIPMAP_MODE_NEAREST,
          address_Mode_U           => Vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
          address_Mode_V           => Vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
@@ -276,7 +280,7 @@ package body Atlas_Uploads is
       end if;
       View_Handle := Create_View (Renderer, Kind, Image_Handle, Vulkan_Format);
       if View_Handle /= System.Null_Address then
-         Sampler_Handle := Create_Sampler (Renderer);
+         Sampler_Handle := Create_Sampler (Renderer, Kind);
       end if;
       if Sampler_Handle = System.Null_Address then
          --  Undo what was made.

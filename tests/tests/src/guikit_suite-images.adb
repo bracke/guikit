@@ -6,6 +6,7 @@ with Guikit.Draw; use Guikit.Draw;
 with Guikit.Picture_Scaling;
 with Guikit.Shared_Bytes;
 with Guikit.Vulkan; use Guikit.Vulkan;
+with Guikit.Vulkan.Software;
 with Interfaces;
 
 package body Guikit_Suite.Images is
@@ -164,6 +165,31 @@ package body Guikit_Suite.Images is
       Assert (Frame.Images = Invalid_Image, "empty payload on a visible quad");
    end Test_Dynamic;
 
+   --  Stretched, the dynamic image is smooth: between a black and a white
+   --  pixel there are greys, which rise from the one to the other.
+   procedure Test_Dynamic_Is_Smooth (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Black_White : constant Guikit.Shared_Bytes.Bytes :=
+        Guikit.Shared_Bytes.To_Shared ([0, 0, 0, 255, 255, 255, 255, 255]);
+      Place  : constant Image_Rectangle := (X => 0, Y => 0, Width => 64, Height => 8);
+      Batch  : constant Submission_Batch :=
+        Build_Submission
+          (Rectangle_Command_Vectors.Empty_Vector, Triangle_Command_Vectors.Empty_Vector,
+           Icon_Command_Vectors.Empty_Vector, Rectangle_Command_Vectors.Empty_Vector,
+           (Width => 64, Height => 8, others => <>), Theme_Light, (others => <>),
+           Dynamic => (Black_White, 2, 1, Place, Place));
+      Pixels : Guikit.Vulkan.Software.Pixel_Buffer (1 .. 64 * 8 * 4);
+      Greys  : Natural := 0;
+   begin
+      Guikit.Vulkan.Software.Paint (Batch, 64, 8, Pixels);
+      Assert (Pixels (1) < 10 and then Pixels (63 * 4 + 1) > 245, "its ends are its pixels");
+      for X in 1 .. 63 loop
+         Assert (Pixels (X * 4 + 1) >= Pixels ((X - 1) * 4 + 1), "it rises" & X'Image);
+         Greys := Greys + (if Pixels (X * 4 + 1) in 20 .. 235 then 1 else 0);
+      end loop;
+      Assert (Greys > 20, "with greys between" & Greys'Image);
+   end Test_Dynamic_Is_Smooth;
+
    procedure Test_Overlay_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Text : Text_Render_Result;
@@ -260,6 +286,7 @@ package body Guikit_Suite.Images is
       Register_Routine (T, Test_Scaling'Access, "pictures are resized smoothly");
       Register_Routine (T, Test_Thumbnail_Resized'Access, "a thumbnail is resized to the size it is drawn at");
       Register_Routine (T, Test_Dynamic'Access, "A01-04 dynamic image independence and bounds");
+      Register_Routine (T, Test_Dynamic_Is_Smooth'Access, "a stretched dynamic image is smooth");
       Register_Routine (T, Test_Clipping'Access, "A01-01 four-edge clip and RGBA");
       Register_Routine (T, Test_Reuse'Access, "A01-02 adjacent scaled tiles and reuse");
       Register_Routine (T, Test_Limits'Access, "A01-03 invalid and exhausted images");

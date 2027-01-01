@@ -492,6 +492,7 @@ package Guikit.Vulkan is
    --    Each source is at most 2048 pixels per side. Visible sources share
    --    a 32 MiB RGBA atlas and equally bounded staging with icons.
    --  @param Dynamic One straight RGBA8 quad drawn above the body triangles and rectangles.
+   --    It is scaled smoothly to its destination, pixel for pixel at its own size.
    --    The source is limited to 8192 pixels per side and 32 MiB. Keep the same pixel storage
    --    and dimensions to reuse a resident texture. Omit the quad on a later frame to release
    --    its texture and staging buffer after the previous submission finishes.
