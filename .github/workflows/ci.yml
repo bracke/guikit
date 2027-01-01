@@ -60,7 +60,7 @@ jobs:
             git -C "$1" checkout --detach FETCH_HEAD
           }
           clone_at textrender 744e70f74167f0bcaff1d3dd928bd18461804ca0
-          clone_at hostkit bff87d6346dd55a6f1c84634bfe78377dc1088bd
+          clone_at hostkit 730bfa7cce89164282ff0ba4de47180981be94e5
           clone_at i18n 220d6e5d8a1268fa3321baf5f0202a645b432086
           clone_at messages f668ce19fbd4a1264130585d5c9f340343d5f656
           clone_at humanize 60c99ebd3d4080e92b8455fba47adc9c50f19fc3

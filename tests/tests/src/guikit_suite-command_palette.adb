@@ -95,6 +95,24 @@ package body Guikit_Suite.Command_Palette is
       Assert (CP.Selected_Index (P) = 2, "wrap low");
    end Test_Ranking_Bounds;
 
+   --  A secret is drawn, and told a screen reader, as stars alone.
+   procedure Test_Hidden_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      P     : CP.Palette;
+      Rects : Guikit.Draw.Rectangle_Command_Vectors.Vector;
+      Text  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Icons : Guikit.Draw.Icon_Command_Vectors.Vector;
+      Nodes : Guikit.Draw.Accessibility_Node_Vectors.Vector;
+   begin
+      CP.Set_Configuration (P, (Hidden => True, Filter => False, others => <>));
+      CP.Set_Query (P, "secret");
+      CP.Build_Frame (P, 0, 0, 600, 400, 600, 400, True, -1, -1, Rects, Text, Icons, Nodes);
+      Assert ((for all Command of Text => Index (Command.Text, "secret") = 0), "a secret is drawn");
+      Assert ((for some Command of Text => Command.Text = "******"), "it is not drawn as stars");
+      Assert ((for all Node of Nodes => Index (Node.Name, "secret") = 0), "a screen reader is told a secret");
+      Assert (CP.Query (P) = "secret", "the query is not what was typed");
+   end Test_Hidden_Query;
+
    --  The query's caret and selection: typing and Backspace act there, and
    --  the frame says where a press finds the text.
    procedure Test_Query_Selection (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -131,6 +149,8 @@ package body Guikit_Suite.Command_Palette is
 
    overriding procedure Register_Tests (T : in out Palette_Test_Case) is
    begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Hidden_Query'Access, "a secret query is shown as stars");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Query_Selection'Access, "the query's text is selected, replaced and found by a press");
       AUnit.Test_Cases.Registration.Register_Routine

@@ -34,7 +34,10 @@ is
    Icon_Margins : constant Natural := Guikit.Layout.Scaled (8, LH);
    Gutter  : constant Natural := (if P.Config.Show_Icons then Pad + Icon_Slot else 0);
    Count   : constant Natural := Ranked_Count (P);
-   Q       : constant String := To_String (P.Field.Text);
+   --  A secret as stars, one for each byte, so that the caret's and the
+   --  selection's places stay.
+   Q       : constant String :=
+     (if P.Config.Hidden then [1 .. Length (P.Field.Text) => '*'] else To_String (P.Field.Text));
    Text_Y  : constant Natural :=
      (if Layout.Search_Height > LH
       then Layout.Search_Y + (Layout.Search_Height - LH) / 2

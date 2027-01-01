@@ -78,6 +78,9 @@ package Guikit.Command_Palette is
       --  False: every command shown as given, in order, whatever the query
       --  (a prompt whose rows the caller builds from what was typed).
       Filter         : Boolean  := True;
+      --  What is typed is a secret: each of its bytes is shown, and told a screen
+      --  reader, as a star.
+      Hidden         : Boolean  := False;
       Placeholder    : UString;            --  shown in the search box when empty
       Empty_State    : UString;            --  shown when no command matches
       Title          : UString;            --  panel heading (empty = no title row)

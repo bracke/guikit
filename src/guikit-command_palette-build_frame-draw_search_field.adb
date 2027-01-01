@@ -43,5 +43,5 @@ begin
      (Guikit.Draw.Accessibility_Node'
         (Role => Guikit.Draw.Role_Text_Input, X => Layout.Search_X, Y => Layout.Search_Y,
          Width => Search_W, Height => Layout.Search_Height,
-         Name => P.Field.Text, Focused => Focused, others => <>));
+         Name => To_Unbounded_String (Q), Focused => Focused, others => <>));
 end Draw_Search_Field;
