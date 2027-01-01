@@ -78,6 +78,8 @@ package body Guikit_Suite.File_Icons is
       Assert (FI.Kind_Of_Name ("novel.epub") = FI.Ebook, "a book");
       Assert (FI.Kind_Of_Name ("serif.otf") = FI.Font, "a font");
       Assert (FI.Kind_Of_Name ("part.stl") = FI.Model, "a model");
+      Assert (FI.Kind_Of_Name ("llama.gguf") = FI.Ai_Model, "a trained model");
+      Assert (FI.Kind_Of_Name ("train.npy") = FI.Database, "a data set");
       Assert (FI.Kind_Of_Name ("index.xhtml") = FI.Web_Page, "a web page");
       Assert (FI.Kind_Of_Name ("site.scss") = FI.Style_Sheet, "a style sheet");
       Assert (FI.Kind_Of_Name ("logo.svg") = FI.Vector_Image, "a drawing of shapes");

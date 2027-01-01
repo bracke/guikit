@@ -27,6 +27,7 @@ package body Guikit.File_Icons is
          when Ebook            => "ebook",
          when Font             => "font",
          when Model            => "model",
+         when Ai_Model         => "ai-model",
          when Web_Page         => "html",
          when Style_Sheet      => "css",
          when Vector_Image     => "svg",
@@ -300,6 +301,20 @@ package body Guikit.File_Icons is
             & L ("tri=15,31,31,58,15,49,accent")
             & L ("tri=49,31,33,40,33,58,accent")
             & L ("tri=49,31,33,58,49,49,accent"));
+      elsif Icon_Id = "ai-model" then
+         --  Two four-pointed stars.
+         return Large_Page
+           (Scale => 4, Glyph =>
+            L ("rect=94,146,36,36,accent")
+            & L ("tri=94,146,130,146,112,96,accent")
+            & L ("tri=130,146,130,182,180,164,accent")
+            & L ("tri=94,182,130,182,112,232,accent")
+            & L ("tri=94,146,94,182,44,164,accent")
+            & L ("rect=171,91,18,18,accent")
+            & L ("tri=171,91,189,91,180,72,accent")
+            & L ("tri=189,91,189,109,208,100,accent")
+            & L ("tri=171,109,189,109,180,128,accent")
+            & L ("tri=171,91,171,109,152,100,accent"));
       elsif Icon_Id = "disk-image" then
          --  A disc, its hole and a gleam.
          return Large_Page
@@ -809,6 +824,10 @@ package body Guikit.File_Icons is
             return Font;
          elsif Ext in "stl" | "obj" | "glb" | "gltf" | "3mf" | "step" | "stp" | "blend" | "fcstd" then
             return Model;
+         elsif Ext in "gguf" | "ggml" | "imatrix" | "safetensors" | "pt" | "pth" | "ckpt" | "onnx" | "ort"
+                    | "tflite" | "keras" | "mlmodel" | "llamafile"
+         then
+            return Ai_Model;
          elsif Ext in "mp3" | "wav" | "flac" | "ogg" | "oga" | "opus" | "m4a" | "aac" | "wma" | "mid" | "midi"
                     | "aiff" | "aif"
          then
@@ -825,7 +844,9 @@ package body Guikit.File_Icons is
             return Spreadsheet;
          elsif Ext in "iso" | "img" | "dmg" | "vmdk" | "vdi" | "vhdx" | "qcow2" then
             return Disk_Image;
-         elsif Ext in "sqlite" | "sqlite3" | "db" | "db3" | "mdb" | "accdb" | "dbf" then
+         elsif Ext in "sqlite" | "sqlite3" | "db" | "db3" | "mdb" | "accdb" | "dbf" | "h5" | "hdf5" | "npy" | "npz"
+                    | "pkl" | "pickle" | "parquet" | "arrow" | "feather"
+         then
             return Database;
          elsif Ext in "pem" | "crt" | "cer" | "der" | "csr" | "p12" | "pfx" | "gpg" | "asc" | "sig" then
             return Certificate;
@@ -879,7 +900,7 @@ package body Guikit.File_Icons is
                   when Executable | Ada_Source => Icon_Program_Color,
                   when Software_Package        => Accent_Yellow_Color,
                   when Presentation            => Accent_Red_Color,
-                  when Model | Style_Sheet     => Accent_Purple_Color,
+                  when Model | Ai_Model | Style_Sheet => Accent_Purple_Color,
                   when Vector_Image | Certificate => Accent_Yellow_Color,
                   when Code | Email | Settings | Ebook | Font | Web_Page
                      | Video | Disk_Image | Subtitles | Drawing => Accent_Blue_Color,

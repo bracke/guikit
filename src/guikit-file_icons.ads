@@ -36,6 +36,7 @@ package Guikit.File_Icons is
    --  @enum Ebook Electronic book or comic book.
    --  @enum Font Font file.
    --  @enum Model Three-dimensional model.
+   --  @enum Ai_Model Trained model of a neural network.
    --  @enum Web_Page Web page.
    --  @enum Style_Sheet Style sheet of a web page.
    --  @enum Vector_Image Drawing made of shapes.
@@ -71,6 +72,7 @@ package Guikit.File_Icons is
       Ebook,
       Font,
       Model,
+      Ai_Model,
       Web_Page,
       Style_Sheet,
       Vector_Image,
