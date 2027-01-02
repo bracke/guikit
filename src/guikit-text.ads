@@ -172,10 +172,33 @@ package Guikit.Text is
       Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
       return Guikit.Draw.Text_Render_Result;
 
+   --  Build a frame of up to three text sizes: the commands marked Large
+   --  with Large's font size and cell, the others as above. The glyphs of all
+   --  index one atlas, which Large keeps until it next builds a frame.
+   --
+   --  @param R The renderer of the text at the usual size.
+   --  @param Zoomed The renderer of the commands marked Zoomed; R itself, or
+   --    one without a font, where there is no such size.
+   --  @param Large The renderer of the commands marked Large; when it has no
+   --    font, or there are none, the others draw them.
+   --  @param Commands Main-layer text commands.
+   --  @param Overlay Overlay-layer text commands.
+   --  @param Levels The overlay's stacking levels, as above.
+   --  @return Glyph quads and the joined atlas to upload.
+   function Build_Glyphs
+     (R        : in out Renderer;
+      Zoomed   : in out Renderer;
+      Large    : in out Renderer;
+      Commands : Guikit.Draw.Text_Command_Vectors.Vector;
+      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
+      return Guikit.Draw.Text_Render_Result;
+
    --  The version of the joined atlas Zoomed keeps, as Atlas_Version is of
    --  a renderer's own.
    --
-   --  @param Zoomed The renderer a two-size frame was built with.
+   --  @param Zoomed The renderer a frame of several sizes was built with last:
+   --    its Large where it has text of that size, else its Zoomed.
    --  @return Its version; 0 when it keeps none.
    function Joined_Version (Zoomed : Renderer) return Natural;
 

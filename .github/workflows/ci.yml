@@ -79,6 +79,8 @@ jobs:
           clone_at tarlib 1a6f22ae04e89a2e634d00f283527d337e3d3b1b
           clone_at awklib 648bd7466e3b36112027c2116326b146224b2e21
           clone_at regexp da252cface76b32991eb4bb7f0f8c82aa65192e6
+          # Guikit.Markdown reads a text through it.
+          clone_at markdownlib 11b72bba1109a8e6b3a5ce1f2c2eba62c5df3e4c
           # Words of joined scripts are shaped by it (Guikit.Complex_Text).
           clone_at shaping 400097f2577878594de765406a394c0701a8ffec
 

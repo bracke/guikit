@@ -4,6 +4,7 @@ with Ada.Strings.Unbounded;
 with Ada.Unchecked_Deallocation;
 
 with Interfaces;
+with System;
 
 with Guikit.Bidi;
 with Guikit.Joined_Scripts;
@@ -183,14 +184,62 @@ package body Guikit.Text is
 
    function Joined_Version (Zoomed : Renderer) return Natural is (Zoomed.Joined.Version);
 
-   function Build_Two_Sizes
-     (R        : in out Renderer;
-      Zoomed   : in out Renderer;
+   --  What marks the commands of a size of their own.
+   type Size_Mark is (By_Zoom, By_Large);
+
+   function Is_Marked (Command : Guikit.Draw.Text_Command; Mark : Size_Mark) return Boolean is
+     (case Mark is when By_Zoom => Command.Zoomed, when By_Large => Command.Large);
+
+   function Any_Marked (Given : Guikit.Draw.Text_Command_Vectors.Vector; Mark : Size_Mark) return Boolean is
+     (for some Command of Given => Is_Marked (Command, Mark));
+
+   --  The commands of one size.
+   function Of_Size
+     (Given  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Mark   : Size_Mark;
+      Marked : Boolean) return Guikit.Draw.Text_Command_Vectors.Vector is
+   begin
+      return Result : Guikit.Draw.Text_Command_Vectors.Vector do
+         for Command of Given loop
+            if Is_Marked (Command, Mark) = Marked then
+               Result.Append (Command);
+            end if;
+         end loop;
+      end return;
+   end Of_Size;
+
+   --  Levels counted in the overlay's commands of one size.
+   function Levels_Of
+     (Levels  : Guikit.Draw.Overlay_Level_Vectors.Vector;
+      Overlay : Guikit.Draw.Text_Command_Vectors.Vector;
+      Mark    : Size_Mark;
+      Marked  : Boolean) return Guikit.Draw.Overlay_Level_Vectors.Vector is
+   begin
+      return Result : Guikit.Draw.Overlay_Level_Vectors.Vector := Levels do
+         for Level of Result loop
+            declare
+               Count : Natural := 0;
+            begin
+               for Index in 1 .. Natural'Min (Level.Glyphs, Overlay.Last_Index) loop
+                  if Is_Marked (Overlay (Index), Mark) = Marked then
+                     Count := Count + 1;
+                  end if;
+               end loop;
+               Level.Glyphs := Count;
+            end;
+         end loop;
+      end return;
+   end Levels_Of;
+
+   --  Add the commands of the size Mark says, drawn by Part, to Result, the
+   --  frame's others: their glyphs, and their atlas beside Result's.
+   procedure Add_Size
+     (Result   : in out Guikit.Draw.Text_Render_Result;
+      Part     : in out Renderer;
+      Mark     : Size_Mark;
       Commands : Guikit.Draw.Text_Command_Vectors.Vector;
       Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
-      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
-      return Guikit.Draw.Text_Render_Result
-   is separate;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector) is separate;
 
    function Build_Glyphs
      (R        : in out Renderer;
@@ -198,7 +247,45 @@ package body Guikit.Text is
       Commands : Guikit.Draw.Text_Command_Vectors.Vector;
       Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
       Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
+      return Guikit.Draw.Text_Render_Result
+   is
+      use type System.Address;
+   begin
+      if not R.Is_Loaded or else not Zoomed.Is_Loaded or else R'Address = Zoomed'Address
+        or else not (Any_Marked (Commands, By_Zoom) or else Any_Marked (Overlay, By_Zoom))
+      then
+         return Build_Glyphs (R, Commands, Overlay, Levels);
+      end if;
+      return Result : Guikit.Draw.Text_Render_Result :=
+        Build_Glyphs
+          (R, Of_Size (Commands, By_Zoom, False), Of_Size (Overlay, By_Zoom, False),
+           Levels_Of (Levels, Overlay, By_Zoom, False))
+      do
+         Add_Size (Result, Zoomed, By_Zoom, Commands, Overlay, Levels);
+      end return;
+   end Build_Glyphs;
+
+   function Build_Glyphs
+     (R        : in out Renderer;
+      Zoomed   : in out Renderer;
+      Large    : in out Renderer;
+      Commands : Guikit.Draw.Text_Command_Vectors.Vector;
+      Overlay  : Guikit.Draw.Text_Command_Vectors.Vector;
+      Levels   : Guikit.Draw.Overlay_Level_Vectors.Vector := Guikit.Draw.Overlay_Level_Vectors.Empty_Vector)
       return Guikit.Draw.Text_Render_Result is
-     (Build_Two_Sizes (R, Zoomed, Commands, Overlay, Levels));
+   begin
+      if not R.Is_Loaded or else not Large.Is_Loaded
+        or else not (Any_Marked (Commands, By_Large) or else Any_Marked (Overlay, By_Large))
+      then
+         return Build_Glyphs (R, Zoomed, Commands, Overlay, Levels);
+      end if;
+      return Result : Guikit.Draw.Text_Render_Result :=
+        Build_Glyphs
+          (R, Zoomed, Of_Size (Commands, By_Large, False), Of_Size (Overlay, By_Large, False),
+           Levels_Of (Levels, Overlay, By_Large, False))
+      do
+         Add_Size (Result, Large, By_Large, Commands, Overlay, Levels);
+      end return;
+   end Build_Glyphs;
 
 end Guikit.Text;

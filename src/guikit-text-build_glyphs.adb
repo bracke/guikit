@@ -383,6 +383,17 @@ is
                end loop Characters;
             end if;
 
+            if Text.Bold then
+               for At_Glyph in First_Glyph .. Glyphs.Last_Index loop
+                  declare
+                     Beside : Glyph_Command := Glyphs (At_Glyph);
+                  begin
+                     Beside.X := Beside.X + Float (Positive'Max (1, (R.Pixel_Size + 8) / 20));
+                     Glyphs.Append (Beside);
+                  end;
+               end loop;
+            end if;
+
             if Text.Clip_Bottom > 0 then
                declare
                   Limit : constant Float := Float (Text.Clip_Bottom);

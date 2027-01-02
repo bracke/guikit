@@ -73,6 +73,7 @@ package Guikit.Draw is
    --  @enum Syntax_Caution_Color Warnings in highlighted output.
    --  @enum Syntax_Selection_Color Selected source range.
    --  @enum Syntax_Match_Color Search hit in highlighted text.
+   --  @enum Syntax_Shade_Color Ground of code within a text.
    type Render_Color is
      (Canvas_Color,
       Toolbar_Color,
@@ -132,10 +133,11 @@ package Guikit.Draw is
       Syntax_Failure_Color,
       Syntax_Caution_Color,
       Syntax_Selection_Color,
-      Syntax_Match_Color);
+      Syntax_Match_Color,
+      Syntax_Shade_Color);
 
    --  The roles a syntax theme colors.
-   subtype Syntax_Color is Render_Color range Syntax_Background_Color .. Syntax_Match_Color;
+   subtype Syntax_Color is Render_Color range Syntax_Background_Color .. Syntax_Shade_Color;
 
    --  Selectable color palettes. Theme_Dark is the default. Theme_High_Contrast
    --  uses a dedicated dark, strongly separated palette and takes precedence
@@ -426,6 +428,12 @@ package Guikit.Draw is
       --  is given for it (Guikit.Text): a zoomed document beside controls
       --  that keep their size.
       Zoomed : Boolean := False;
+      --  Drawn at the frame's size for headings, by the renderer Build_Glyphs
+      --  is given for it, whether Zoomed or not.
+      Large : Boolean := False;
+      --  Drawn bold: each glyph a second time beside itself, so a word takes
+      --  the cells it always does.
+      Bold : Boolean := False;
    end record;
 
    --  Text runs awaiting layout and glyph generation.
@@ -840,9 +848,9 @@ package Guikit.Draw is
    --  columns by 4096 rows, one byte each).
    Max_Atlas_Bytes : constant := 4_194_304;
 
-   --  The most bytes of the one atlas a frame of two text sizes uploads:
-   --  its two renderers' glyph atlases side by side.
-   Max_Joined_Atlas_Bytes : constant := 2 * Max_Atlas_Bytes;
+   --  The most bytes of the one atlas a frame of several text sizes uploads:
+   --  up to three renderers' glyph atlases side by side.
+   Max_Joined_Atlas_Bytes : constant := 3 * Max_Atlas_Bytes;
 
    --  Where a stacking level of the overlay ends: how many of the overlay's
    --  rectangles, icons (those with Overlay set, in order) and glyphs come

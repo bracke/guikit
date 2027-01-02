@@ -202,6 +202,43 @@ package body Guikit_Suite.Text is
 
       Again := Guikit.Text.Build_Glyphs (Small, Large, Line ("abc"), Empty);
       Assert (Again.Atlas_Version = Guikit.Text.Atlas_Version (Small), "one size alone needs no joining");
+
+      --  A third size, a heading's, beside the two, or with the plain one alone.
+      declare
+         Third   : Guikit.Text.Renderer;
+         Heading : Text_Command_Vectors.Vector := Line ("Hd");
+         Alone_Third : Text_Render_Result;
+      begin
+         Assert (Load (Third, 24), "the third size loads");
+         Heading (1).Large := True;
+         Commands := Line ("abc");
+         Commands.Append_Vector (Zoomed);
+         Commands.Append_Vector (Heading);
+         Both := Guikit.Text.Build_Glyphs (Small, Large, Third, Commands, Empty);
+         Alone_Third := Guikit.Text.Build_Glyphs (Third, Line ("Hd"), Empty);
+         Assert (Natural (Both.Glyphs.Length) = 7
+                 and then Both.Atlas_Width
+                   = Alone.Atlas_Width + Alone_Large.Atlas_Width + Alone_Third.Atlas_Width,
+                 "three sizes in one atlas");
+         for Index in 1 .. 3 loop
+            Assert (Same_Picture (Both.Glyphs (Index), Alone.Glyphs (Index), Alone), "the plain text of three");
+         end loop;
+         for Index in 1 .. 2 loop
+            Assert (Same_Picture (Both.Glyphs (3 + Index), Alone_Large.Glyphs (Index), Alone_Large)
+                    and then Same_Picture (Both.Glyphs (5 + Index), Alone_Third.Glyphs (Index), Alone_Third),
+                    "the zoomed text and the heading of three");
+         end loop;
+         Again := Guikit.Text.Build_Glyphs (Small, Large, Third, Commands, Empty);
+         Assert (Again.Atlas_Version = Both.Atlas_Version
+                 and then Guikit.Text.Joined_Version (Third) = Both.Atlas_Version,
+                 "the same three again need no upload");
+
+         --  Bold is the same letter drawn heavier, not another one.
+         Commands := Line ("a");
+         Commands (1).Bold := True;
+         Assert (Guikit.Text.Build_Glyphs (Small, Commands, Empty).Glyphs.Last_Index > 1,
+                 "a bold letter is drawn twice, a little apart");
+      end;
    end Test_Two_Sizes;
 
    procedure Test_Full_Atlas_Rebuilds_Frame (T : in out AUnit.Test_Cases.Test_Case'Class) is

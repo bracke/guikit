@@ -47,7 +47,8 @@ package body Guikit.Draw is
          Syntax_Failure_Color => Hex (16#DC322F#),
          Syntax_Caution_Color => Hex (16#B58900#),
          Syntax_Selection_Color => Hex (16#0F4A5C#),
-         Syntax_Match_Color => Hex (16#4F4300#)],
+         Syntax_Match_Color => Hex (16#4F4300#),
+         Syntax_Shade_Color => Hex (16#073642#)],
       Solarized_Light =>
         [Syntax_Background_Color => Hex (16#FDF6E3#),
          Syntax_Text_Color => Hex (16#657B83#),
@@ -59,7 +60,8 @@ package body Guikit.Draw is
          Syntax_Failure_Color => Hex (16#DC322F#),
          Syntax_Caution_Color => Hex (16#B58900#),
          Syntax_Selection_Color => Hex (16#CFE2E6#),
-         Syntax_Match_Color => Hex (16#F7DD8C#)],
+         Syntax_Match_Color => Hex (16#F7DD8C#),
+         Syntax_Shade_Color => Hex (16#EEE8D5#)],
       Monokai =>
         [Syntax_Background_Color => Hex (16#272822#),
          Syntax_Text_Color => Hex (16#F8F8F2#),
@@ -71,7 +73,8 @@ package body Guikit.Draw is
          Syntax_Failure_Color => Hex (16#FF5A4F#),
          Syntax_Caution_Color => Hex (16#FD971F#),
          Syntax_Selection_Color => Hex (16#4F4E43#),
-         Syntax_Match_Color => Hex (16#6B5200#)],
+         Syntax_Match_Color => Hex (16#6B5200#),
+         Syntax_Shade_Color => Hex (16#3E3D32#)],
       Github_Dark =>
         [Syntax_Background_Color => Hex (16#0D1117#),
          Syntax_Text_Color => Hex (16#E6EDF3#),
@@ -83,7 +86,8 @@ package body Guikit.Draw is
          Syntax_Failure_Color => Hex (16#F85149#),
          Syntax_Caution_Color => Hex (16#D29922#),
          Syntax_Selection_Color => Hex (16#264F78#),
-         Syntax_Match_Color => Hex (16#5C4813#)],
+         Syntax_Match_Color => Hex (16#5C4813#),
+         Syntax_Shade_Color => Hex (16#21262D#)],
       Github_Light =>
         [Syntax_Background_Color => Hex (16#FFFFFF#),
          Syntax_Text_Color => Hex (16#1F2328#),
@@ -95,7 +99,8 @@ package body Guikit.Draw is
          Syntax_Failure_Color => Hex (16#D1242F#),
          Syntax_Caution_Color => Hex (16#9A6700#),
          Syntax_Selection_Color => Hex (16#B6D7FF#),
-         Syntax_Match_Color => Hex (16#FFF2A8#)]];
+         Syntax_Match_Color => Hex (16#FFF2A8#),
+         Syntax_Shade_Color => Hex (16#EFF2F5#)]];
 
    Syntax_In_Use : Syntax_Theme := Application_Colors;
 
@@ -120,7 +125,8 @@ package body Guikit.Draw is
          when Syntax_Failure_Color => Error_Text_Color,
          when Syntax_Caution_Color => Accent_Gold_Color,
          when Syntax_Selection_Color => Selection_Color,
-         when Syntax_Match_Color => Match_Color);
+         when Syntax_Match_Color => Match_Color,
+         when Syntax_Shade_Color => Hover_Color);
 
    function Color_For
      (Role  : Render_Color;

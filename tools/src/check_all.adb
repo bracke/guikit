@@ -1064,6 +1064,8 @@ procedure Check_All is
    --    * Guikit.Startup_Report -> Error_Log, Frame_Analysis, Vulkan
    --    * Guikit.Unicode_Folding -> Utf8
    --    * Guikit.Text_Lines -> Text_Preview (the rows its lines wrap to)
+   --    * Guikit.Markdown  -> Code_Highlight, Draw, Text_Lines, Text_Preview,
+   --      Utf8 (markdownlib reads the text)
    --    * Guikit.Accessibility -> Draw (the frame nodes it publishes)
    --    * Guikit.Accessibility.Session -> Accessibility, Draw
    --    * the components    -> Draw, Layout, Widgets and the helpers below them
@@ -1438,9 +1440,11 @@ procedure Check_All is
       --  The components draw through the widgets and lay out with the
       --  layout helpers; a stateful one may build on a stateless one, never
       --  the reverse, and none of them reaches the backend or the text layer.
+      --  A styled right-to-left line is told from one drawn piece by piece.
       Require_Layer
         ("guikit-text_preview",
-         [To_Unbounded_String ("Guikit.Code_Highlight"),
+         [To_Unbounded_String ("Guikit.Bidi"),
+          To_Unbounded_String ("Guikit.Code_Highlight"),
           To_Unbounded_String ("Guikit.Draw"),
           To_Unbounded_String ("Guikit.Layout"),
           To_Unbounded_String ("Guikit.Text_Fields"),
@@ -1448,6 +1452,14 @@ procedure Check_All is
           To_Unbounded_String ("Guikit.Widgets")]);
       --  A text's lines keep the rows the preview wrapped them to.
       Require_Layer ("guikit-text_lines", [1 => To_Unbounded_String ("Guikit.Text_Preview")]);
+      --  A formatted text is styled lines: it is laid out, never drawn, here.
+      Require_Layer
+        ("guikit-markdown",
+         [To_Unbounded_String ("Guikit.Code_Highlight"),
+          To_Unbounded_String ("Guikit.Draw"),
+          To_Unbounded_String ("Guikit.Text_Lines"),
+          To_Unbounded_String ("Guikit.Text_Preview"),
+          To_Unbounded_String ("Guikit.Utf8")]);
       --  A diff view searches its two sides as a text preview does.
       Require_Layer
         ("guikit-diff_view",

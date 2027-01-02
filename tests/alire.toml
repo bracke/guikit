@@ -44,6 +44,9 @@ a11y = { path = "../../a11ykit" }
 regexp = { path = "../../regexp" }
 
 [[pins]]
+markdownlib = { path = "../../markdownlib" }
+
+[[pins]]
 shaping = { path = "../../shaping" }
 
 [[pins]]

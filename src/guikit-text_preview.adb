@@ -1,5 +1,6 @@
 with Ada.Wide_Wide_Characters.Handling;
 
+with Guikit.Bidi;
 with Guikit.Text_Fields;
 with Guikit.Utf8;
 with Guikit.Widgets;
@@ -38,6 +39,77 @@ package body Guikit.Text_Preview is
       return (if Line_Count = 0 or else Wanted > Width / 3 then 0 else Wanted);
    end Numbers_Width;
 
+   procedure Set_Style (Kept : in out Wrapping; Line : Positive; Style : Line_Style) is
+   begin
+      while Kept.Styles.Last_Index < Line loop
+         Kept.Styles.Append (Line_Style'(others => <>));
+      end loop;
+      Kept.Styles.Replace_Element (Line, Style);
+      Kept.Columns := 0;
+   end Set_Style;
+
+   procedure Copy_Styles (From : Wrapping; To : in out Wrapping) is
+   begin
+      To.Styles := From.Styles;
+   end Copy_Styles;
+
+   function Same_Styles (Left, Right : Wrapping) return Boolean is
+      use type Line_Style_Vectors.Vector;
+   begin
+      return Left.Styles = Right.Styles;
+   end Same_Styles;
+
+   function Source_Of (Kept : Wrapping; Line : Positive) return Positive is
+     (if Line <= Kept.Styles.Last_Index then Kept.Styles (Line).Source else Line);
+
+   function Line_At_Row (Kept : Wrapping_Access; Row : Positive) return Natural is
+     (if Kept = null or else Row > Kept.Rows.Last_Index then 0 else Kept.Rows (Row).Line);
+
+   function Is_Styled (Kept : Wrapping) return Boolean is (not Kept.Styles.Is_Empty);
+
+   --  How a line is drawn; plainly where it has no style.
+   function Style_Of (Kept : Wrapping; Line : Positive) return Line_Style is
+     (if Line <= Kept.Styles.Last_Index then Kept.Styles (Line) else (others => <>));
+
+   --  Where a row of a line stands in the box, and how its text is laid out.
+   type Row_Geometry is record
+      --  From the box's left edge to its text.
+      Left   : Natural := 0;
+      --  The height and the cell of its text.
+      Line_H : Positive := 1;
+      Cell_W : Positive := 1;
+      --  The rows of the box it takes, in pixels, and its text in them.
+      Height : Positive := 1;
+      Down   : Natural := 0;
+   end record;
+
+   --  A style's row, First or a later one, in a box whose text is Text_W wide.
+   function Geometry_Of
+     (Style       : Line_Style;
+      First       : Boolean;
+      Text_W      : Natural;
+      Line_Height : Positive) return Row_Geometry
+   is
+      Cell_W : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
+      Large  : constant Positive := Large_Line_Height (Line_Height);
+      --  A narrow box keeps half of it for the text.
+      Left   : constant Natural :=
+        Natural'Min
+          (Guikit.Layout.Saturating_Multiply
+             (Guikit.Layout.Saturating_Add (Style.Indent, (if First then 0 else Style.Hang)), Cell_W),
+           Text_W / 2);
+   begin
+      return
+        (if Style.Large
+         then (Left   => Left,
+               Line_H => Large,
+               Cell_W => Guikit.Layout.Caret_Advance_Width (Large),
+               Height => 2 * Line_Height,
+               Down   => (2 * Line_Height - Large) / 2)
+         else (Left => Left, Line_H => Line_Height, Cell_W => Cell_W, Height => Line_Height, Down => 0));
+   end Geometry_Of;
+
+   --  The lines' rows in a box Width wide,
    --  The lines' rows in a box Width wide, worked out unless Kept has them.
    procedure Wrap_Into
      (Kept        : in out Wrapping;
@@ -46,13 +118,17 @@ package body Guikit.Text_Preview is
       Width       : Natural;
       Line_Height : Positive)
    is
+      Text_W  : constant Natural := Text_Width (Width, Line_Height);
       Columns : constant Positive :=
-        Natural'Max (1, Text_Width (Width, Line_Height) / Guikit.Layout.Caret_Advance_Width (Line_Height));
+        Natural'Max (1, Text_W / Guikit.Layout.Caret_Advance_Width (Line_Height));
+      Styled  : constant Boolean := Is_Styled (Kept);
+      Exact   : constant Natural := (if Styled then Text_W else 0);
    begin
-      if Kept.Columns = Columns and then Kept.Line_Count = Line_Count then
+      if Kept.Columns = Columns and then Kept.Width = Exact and then Kept.Line_Count = Line_Count then
          return;
       end if;
       Kept.Columns := Columns;
+      Kept.Width := Exact;
       Kept.Line_Count := Line_Count;
       Kept.Rows.Clear;
       for Number in 1 .. Line_Count loop
@@ -60,14 +136,33 @@ package body Guikit.Text_Preview is
             Content : constant String := Line (Number);
             Before  : constant Integer := Content'First - 1;
             From    : Positive := Content'First;
+            Style   : constant Line_Style := (if Styled then Style_Of (Kept, Number) else (others => <>));
+
+            --  The columns the row from From on has.
+            function Room return Positive is
+               Row : constant Row_Geometry := Geometry_Of (Style, From = Content'First, Text_W, Line_Height);
+            begin
+               return Natural'Max (1, (Text_W - Row.Left) / Row.Cell_W);
+            end Room;
+
+            procedure Add_Row (First : Positive; Last : Natural) is
+            begin
+               if Style.Large then
+                  Kept.Rows.Append (Row_Place'(Number, First, Last, Upper));
+                  Kept.Rows.Append (Row_Place'(Number, First, Last, Lower));
+               else
+                  Kept.Rows.Append (Row_Place'(Number, First, Last, Whole));
+               end if;
+            end Add_Row;
          begin
             if Content'Length = 0 then
-               Kept.Rows.Append (Row_Place'(Line => Number, First => 1, Last => 0));
+               Add_Row (First => 1, Last => 0);
             end if;
             while From <= Content'Last loop
                declare
                   Fits : constant Natural :=
-                    Guikit.Utf8.Prefix_By_Units (Content (From .. Content'Last), Columns)'Length;
+                    Guikit.Utf8.Prefix_By_Units
+                      (Content (From .. Content'Last), (if Styled then Room else Columns))'Length;
                   --  A character wider than the box is a row of its own.
                   Take : Natural :=
                     (if Fits > 0 then Fits
@@ -83,8 +178,7 @@ package body Guikit.Text_Preview is
                         end if;
                      end loop;
                   end if;
-                  Kept.Rows.Append
-                    (Row_Place'(Line => Number, First => From - Before, Last => From + Take - 1 - Before));
+                  Add_Row (First => From - Before, Last => From + Take - 1 - Before);
                   From := From + Take;
                end;
             end loop;
@@ -155,7 +249,9 @@ package body Guikit.Text_Preview is
       Wrap_Into (Used.all, Line_Count, Line, Width, Line_Height);
       for Index in 1 .. Natural (Used.Rows.Length) loop
          exit when Used.Rows (Index).Line > Found.Line;
-         if Used.Rows (Index).Line = Found.Line and then Used.Rows (Index).First <= Found.First then
+         if Used.Rows (Index).Line = Found.Line and then Used.Rows (Index).First <= Found.First
+           and then Used.Rows (Index).Part /= Lower
+         then
             Result := Index;
          end if;
       end loop;
@@ -332,13 +428,29 @@ package body Guikit.Text_Preview is
          Item    : constant Row := Row_At (Used.all, Line, First + Below + 1);
          Content : constant String := To_String (Item.Text);
          Right   : constant Natural := Natural'Min (Natural'Max (0, X), Width);
+         Text_W  : constant Natural := Text_Width (Width, Line_Height);
       begin
+         if Is_Styled (Used.all) then
+            declare
+               Spot   : constant Row_Geometry :=
+                 Geometry_Of (Style_Of (Used.all, Item.Line), Item.First = 1, Text_W, Line_Height);
+               Across : constant Natural := Natural'Max (0, Right - Spot.Left);
+            begin
+               return
+                 (Line => Item.Line,
+                  Byte => Item.First
+                    + (if Guikit.Bidi.Needs_Layout (Content)
+                       then Guikit.Text_Fields.Cursor_At (Content, 0, Across, Text_W - Spot.Left, Spot.Line_H)
+                       else Guikit.Utf8.Prefix_By_Units
+                              (Content, (Across + Spot.Cell_W / 2) / Spot.Cell_W)'Length));
+            end;
+         end if;
          return
            (Line => Item.Line,
             Byte => Item.First
               + (if Language_Of (File_Name, Line_Count, Line) = Guikit.Code_Highlight.Plain_Text
                  then Guikit.Text_Fields.Cursor_At
-                        (Content, 0, Right, Text_Width (Width, Line_Height), Line_Height)
+                        (Content, 0, Right, Text_W, Line_Height)
                  else Guikit.Utf8.Prefix_By_Units (Content, (Right + Cell_W / 2) / Cell_W)'Length));
       end;
    end Place_At;
@@ -446,31 +558,24 @@ package body Guikit.Text_Preview is
       Cell_W   : constant Positive := Guikit.Layout.Caret_Advance_Width (Line_Height);
       Lang     : constant CH.Language := Language_Of (File_Name, Line_Count, Line);
 
-      function Color_Of (Kind : CH.Token_Kind) return Guikit.Draw.Render_Color is
-        (case Kind is
-            when CH.Plain        => Guikit.Draw.Syntax_Text_Color,
-            when CH.Keyword      => Guikit.Draw.Syntax_Keyword_Color,
-            when CH.Comment      => Guikit.Draw.Syntax_Comment_Color,
-            when CH.Text_Literal => Guikit.Draw.Syntax_Literal_Color,
-            when CH.Number       => Guikit.Draw.Syntax_Number_Color,
-            when CH.Tag          => Guikit.Draw.Syntax_Tag_Color,
-            when CH.Failure      => Guikit.Draw.Syntax_Failure_Color,
-            when CH.Caution      => Guikit.Draw.Syntax_Caution_Color);
-
       --  A piece of a row, clipped to what can be drawn.
       procedure Emit
         (At_X, At_Y, Piece_W : Natural;
          Piece               : String;
          Color               : Guikit.Draw.Render_Color;
-         Italic              : Boolean := False)
+         Italic              : Boolean := False;
+         Bold                : Boolean := False;
+         Large               : Boolean := False)
       is
+         Row_H  : constant Positive := (if Large then Large_Line_Height (Line_Height) else Line_Height);
+         Piece_Cell : constant Positive := Guikit.Layout.Caret_Advance_Width (Row_H);
          Draw_W : constant Natural :=
            (if At_X >= Clip_Width then 0 else Natural'Min (Piece_W, Clip_Width - At_X));
          Draw_H : constant Natural :=
-           (if At_Y >= Clip_Height then 0 else Natural'Min (Line_Height, Clip_Height - At_Y));
+           (if At_Y >= Clip_Height then 0 else Natural'Min (Row_H, Clip_Height - At_Y));
          Fitted : constant String :=
-           (if Guikit.Utf8.Display_Units (Piece) * Cell_W <= Draw_W then Piece
-            else Guikit.Utf8.Fit_With_Ellipsis (Piece, Draw_W / Cell_W));
+           (if Guikit.Utf8.Display_Units (Piece) * Piece_Cell <= Draw_W then Piece
+            else Guikit.Utf8.Fit_With_Ellipsis (Piece, Draw_W / Piece_Cell));
       begin
          if Draw_W > 0 and then Draw_H > 0 and then Fitted'Length > 0 then
             Text.Append
@@ -483,6 +588,10 @@ package body Guikit.Text_Preview is
                   Color     => Color,
                   Truncated => Fitted'Length /= Piece'Length,
                   Italic    => Italic,
+                  Bold      => Bold,
+                  Large     => Large,
+                  --  A large line's row may go on below the box.
+                  Clip_Bottom => (if Large then Y + Shown * Line_Height else 0),
                   others    => <>));
          end if;
       end Emit;
@@ -534,25 +643,26 @@ package body Guikit.Text_Preview is
       Next_Match : Positive := 1;
 
       procedure Fill (At_X, At_Y, W, H : Natural; Color : Guikit.Draw.Render_Color) is
+         Bottom : constant Natural := Natural'Min (Clip_Height, Y + Shown * Line_Height);
       begin
-         if At_X < Clip_Width and then At_Y < Clip_Height and then W > 0 and then H > 0 then
+         if At_X < Clip_Width and then At_Y < Bottom and then W > 0 and then H > 0 then
             Rectangles.Append
               (Guikit.Draw.Rectangle_Command'
                  (X      => At_X,
                   Y      => At_Y,
                   Width  => Natural'Min (W, Clip_Width - At_X),
-                  Height => Natural'Min (H, Clip_Height - At_Y),
+                  Height => Natural'Min (H, Bottom - At_Y),
                   Color  => Color));
          end if;
       end Fill;
 
       --  The matches' parts in a row, behind its text.
-      procedure Mark_Row (Item : Row; Row_Y : Natural) is
+      procedure Mark_Row (Item : Row; Row_Y : Natural; Spot : Row_Geometry; Plain : Boolean) is
          Content  : constant String := To_String (Item.Text);
          Row_Last : constant Natural := Item.First + Content'Length - 1;
 
          function Edge (Bytes : Natural) return Natural is
-           (Edge (Content, Bytes, Lang = CH.Plain_Text, Text_W, Line_Height));
+           (Edge (Content, Bytes, Plain, Text_W - Spot.Left, Spot.Line_H));
       begin
          while Next_Match <= Natural (Matches.Length)
            and then (Matches (Next_Match).Line < Item.Line
@@ -565,20 +675,22 @@ package body Guikit.Text_Preview is
             declare
                From : constant Natural := Edge (Natural'Max (Matches (Index).First, Item.First) - Item.First);
                To   : constant Natural := Edge (Natural'Min (Matches (Index).Last, Row_Last) - Item.First + 1);
-               Left : constant Natural := X + Natural'Min (From, To);
+               Left : constant Natural := X + Spot.Left + Natural'Min (From, To);
                Wide : constant Natural := Natural'Max (From, To) - Natural'Min (From, To);
             begin
                Guikit.Widgets.Draw_Match
-                 (Rectangles, Clip_Width, Clip_Height, Left, Row_Y, Wide,
+                 (Rectangles, Clip_Width, Clip_Height, Left, Row_Y + Spot.Down, Wide,
                   Current     => Index = Current,
-                  Line_Height => Line_Height);
+                  Line_Height => Spot.Line_H);
             end;
          end loop;
       end Mark_Row;
 
       --  The selection's part in a row; past the end of a line it goes on
       --  from, half a cell for the line's end, so an empty line shows it.
-      procedure Mark_Selected (Item : Row; Row_Y : Natural; Ends_Line : Boolean) is
+      procedure Mark_Selected
+        (Item : Row; Row_Y : Natural; Ends_Line : Boolean; Spot : Row_Geometry; Plain : Boolean)
+      is
          Content : constant String := To_String (Item.Text);
          Past    : constant Boolean := Ends_Line and then Selected.To.Line > Item.Line;
          From    : constant Natural :=
@@ -595,18 +707,165 @@ package body Guikit.Text_Preview is
          end if;
          if From < To then
             declare
-               One   : constant Natural := Edge (Content, From, Lang = CH.Plain_Text, Text_W, Line_Height);
-               Other : constant Natural := Edge (Content, To, Lang = CH.Plain_Text, Text_W, Line_Height);
+               One   : constant Natural := Edge (Content, From, Plain, Text_W - Spot.Left, Spot.Line_H);
+               Other : constant Natural := Edge (Content, To, Plain, Text_W - Spot.Left, Spot.Line_H);
             begin
-               Fill (X + Natural'Min (One, Other), Row_Y, Natural'Max (One, Other) - Natural'Min (One, Other),
-                     Line_Height, Guikit.Draw.Syntax_Selection_Color);
+               Fill (X + Spot.Left + Natural'Min (One, Other), Row_Y,
+                     Natural'Max (One, Other) - Natural'Min (One, Other),
+                     Spot.Height, Guikit.Draw.Syntax_Selection_Color);
             end;
          end if;
          if Past then
-            Fill (X + Edge (Content, Content'Length, Lang = CH.Plain_Text, Text_W, Line_Height), Row_Y,
-                  Natural'Max (1, Cell_W / 2), Line_Height, Guikit.Draw.Syntax_Selection_Color);
+            Fill (X + Spot.Left + Edge (Content, Content'Length, Plain, Text_W - Spot.Left, Spot.Line_H), Row_Y,
+                  Natural'Max (1, Cell_W / 2), Spot.Height, Guikit.Draw.Syntax_Selection_Color);
          end if;
       end Mark_Selected;
+
+      --  The parts of a formatted line in a row, each run and what lies
+      --  between two, which is plain.
+      procedure For_Each_Run
+        (Item  : Row;
+         Style : Line_Style;
+         Visit : not null access procedure (Run : Styled_Run))
+      is
+         Row_Last : constant Natural := Item.First + Length (Item.Text) - 1;
+         From     : Positive := Item.First;
+
+         --  Run's part in the row, its bytes counted from the row's first.
+         procedure Give (Run : Styled_Run; Last : Natural) is
+         begin
+            if From <= Last then
+               Visit (Styled_Run'(Run with delta First => From - Item.First + 1, Last => Last - Item.First + 1));
+               From := Last + 1;
+            end if;
+         end Give;
+      begin
+         for Run of Style.Runs loop
+            exit when Run.First > Row_Last;
+            if Run.Last >= From then
+               Give ((others => <>), Natural'Min (Row_Last, Run.First - 1));
+               Give (Run, Natural'Min (Row_Last, Run.Last));
+            end if;
+         end loop;
+         Give ((others => <>), Row_Last);
+      end For_Each_Run;
+
+      --  What is under a formatted row's text and marks: the ground of code,
+      --  a quotation's bars, a rule.
+      procedure Draw_Ground (Item : Row; Row_Y : Natural; Ends_Line : Boolean; Style : Line_Style; Spot : Row_Geometry)
+      is
+         Content : constant String := To_String (Item.Text);
+         Thin    : constant Positive := Guikit.Layout.Scaled (1, Line_Height);
+
+         procedure Shade (Run : Styled_Run) is
+         begin
+            if Run.Shaded then
+               Fill
+                 (X + Spot.Left + Guikit.Utf8.Display_Units (Content (1 .. Run.First - 1)) * Spot.Cell_W,
+                  Row_Y + Spot.Down,
+                  Guikit.Utf8.Display_Units (Content (Run.First .. Run.Last)) * Spot.Cell_W, Spot.Line_H,
+                  Guikit.Draw.Syntax_Shade_Color);
+            end if;
+         end Shade;
+      begin
+         if Style.Shaded then
+            declare
+               --  A cell before the text.
+               From : constant Natural := Natural'Max (0, Geometry_Of (Style, True, Text_W, Line_Height).Left - Cell_W);
+            begin
+               Fill (X + From, Row_Y, Text_W - From, Spot.Height, Guikit.Draw.Syntax_Shade_Color);
+            end;
+         elsif not Guikit.Bidi.Needs_Layout (Content) then
+            For_Each_Run (Item, Style, Shade'Access);
+         end if;
+         for Bar in 1 .. Style.Bars loop
+            declare
+               At_X : constant Natural := (Style.Bars_From + 2 * (Bar - 1)) * Cell_W;
+            begin
+               exit when At_X >= Spot.Left;
+               Fill (X + At_X, Row_Y, 2 * Thin, Spot.Height, Guikit.Draw.Syntax_Comment_Color);
+            end;
+         end loop;
+         case Style.Rule is
+            when No_Rule      => null;
+            when Rule_Through =>
+               Fill (X + Spot.Left, Row_Y + Spot.Height / 2, Text_W - Spot.Left, Thin,
+                     Guikit.Draw.Syntax_Comment_Color);
+            when Rule_Below   =>
+               if Ends_Line then
+                  Fill (X + Spot.Left, Row_Y + Spot.Height - Thin, Text_W - Spot.Left, Thin,
+                        Guikit.Draw.Syntax_Comment_Color);
+               end if;
+         end case;
+      end Draw_Ground;
+
+      --  A formatted row's text. One with a right-to-left part is laid out as
+      --  a whole, in the style its first run has.
+      procedure Draw_Styled (Item : Row; Row_Y : Natural; Style : Line_Style; Spot : Row_Geometry) is
+         Content : constant String := To_String (Item.Text);
+         Thin    : constant Positive := Guikit.Layout.Scaled (1, Line_Height);
+         Top     : constant Natural := Row_Y + Spot.Down;
+
+         procedure Draw_Run (Run : Styled_Run) is
+            At_X : constant Natural :=
+              X + Spot.Left + Guikit.Utf8.Display_Units (Content (1 .. Run.First - 1)) * Spot.Cell_W;
+            Wide : constant Natural :=
+              Guikit.Utf8.Display_Units (Content (Run.First .. Run.Last)) * Spot.Cell_W;
+         begin
+            if (for some C of Content (Run.First .. Run.Last) => C /= ' ') then
+               Emit (At_X, Top, Wide, Content (Run.First .. Run.Last), Run.Color, Run.Italic, Run.Bold, Style.Large);
+            end if;
+            if Run.Struck then
+               Fill (At_X, Top + Spot.Line_H / 2, Wide, Thin, Run.Color);
+            end if;
+            if Run.Underlined then
+               Fill (At_X, Top + Spot.Line_H - Thin, Wide, Thin, Run.Color);
+            end if;
+         end Draw_Run;
+      begin
+         if Guikit.Bidi.Needs_Layout (Content) then
+            declare
+               First_Run : constant Styled_Run :=
+                 (if Style.Runs.Is_Empty then (others => <>) else Style.Runs.First_Element);
+               Whole_Row : constant Boolean := First_Run.First = 1 and then First_Run.Last >= Content'Length;
+            begin
+               Emit
+                 (X + Spot.Left, Top, Text_W - Spot.Left, Content,
+                  (if Whole_Row then First_Run.Color else Guikit.Draw.Syntax_Text_Color),
+                  Bold  => Style.Large or else (Whole_Row and then First_Run.Bold),
+                  Large => Style.Large);
+            end;
+         else
+            For_Each_Run (Item, Style, Draw_Run'Access);
+         end if;
+      end Draw_Styled;
+
+      --  A row of a formatted text: both halves of a large line's are drawn
+      --  with the upper one.
+      procedure Draw_Formatted (Index : Positive; Row_Y : Natural) is
+         Place : constant Row_Place := Used.Rows (Index);
+      begin
+         if Place.Part = Lower then
+            return;
+         end if;
+         declare
+            Item  : constant Row := Row_At (Used.all, Line, Index);
+            Style : constant Line_Style := Style_Of (Used.all, Place.Line);
+            Spot  : constant Row_Geometry := Geometry_Of (Style, Place.First = 1, Text_W, Line_Height);
+            Next  : constant Positive := Index + (if Place.Part = Upper then 2 else 1);
+            Ends  : constant Boolean := Next > Count or else Used.Rows (Next).Line /= Place.Line;
+            Plain : constant Boolean := Guikit.Bidi.Needs_Layout (To_String (Item.Text));
+         begin
+            Draw_Ground (Item, Row_Y, Ends, Style, Spot);
+            Mark_Selected (Item, Row_Y, Ends, Spot, Plain);
+            Mark_Row (Item, Row_Y, Spot, Plain);
+            Draw_Styled (Item, Row_Y, Style, Spot);
+         end;
+      end Draw_Formatted;
+
+      --  A source row's place: the box's own.
+      As_Is : constant Row_Geometry :=
+        (Left => 0, Line_H => Line_Height, Cell_W => Cell_W, Height => Line_Height, Down => 0);
    begin
       for Index in 1 .. Natural'Min (Shown, Total - First) loop
          declare
@@ -614,14 +873,18 @@ package body Guikit.Text_Preview is
          begin
             if First + Index > Count then
                Emit (X, Row_Y, Text_W, Note, Guikit.Draw.Syntax_Comment_Color, Italic => True);
+            elsif Is_Styled (Used.all) then
+               Draw_Formatted (First + Index, Row_Y);
             else
                declare
                   Item : constant Row := Row_At (Used.all, Line, First + Index);
                begin
                   Mark_Selected
                     (Item, Row_Y,
-                     Ends_Line => First + Index = Count or else Used.Rows (First + Index + 1).Line /= Item.Line);
-                  Mark_Row (Item, Row_Y);
+                     Ends_Line => First + Index = Count or else Used.Rows (First + Index + 1).Line /= Item.Line,
+                     Spot      => As_Is,
+                     Plain     => Lang = CH.Plain_Text);
+                  Mark_Row (Item, Row_Y, As_Is, Lang = CH.Plain_Text);
                   Draw_Number (Item, Row_Y);
                   if Lang = CH.Plain_Text then
                      Emit (X, Row_Y, Text_W, To_String (Item.Text), Guikit.Draw.Syntax_Text_Color);

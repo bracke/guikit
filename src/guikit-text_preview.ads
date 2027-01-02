@@ -1,7 +1,7 @@
-private with Guikit.Code_Highlight;
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 
+with Guikit.Code_Highlight;
 with Guikit.Draw;
 with Guikit.Layout;
 
@@ -26,6 +26,74 @@ package Guikit.Text_Preview is
    --  Display rows in order from the top of the document.
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
 
+   --  How a part of a formatted line is drawn: its bytes First .. Last.
+   --
+   --  @field First One-based first byte in the line.
+   --  @field Last Inclusive final byte.
+   --  @field Color Its color.
+   --  @field Bold Drawn bold.
+   --  @field Italic Drawn slanted.
+   --  @field Struck Struck through.
+   --  @field Underlined With a line under it, as a link.
+   --  @field Shaded On the ground code stands on.
+   type Styled_Run is record
+      First      : Positive := 1;
+      Last       : Natural := 0;
+      Color      : Guikit.Draw.Render_Color := Guikit.Draw.Syntax_Text_Color;
+      Bold       : Boolean := False;
+      Italic     : Boolean := False;
+      Struck     : Boolean := False;
+      Underlined : Boolean := False;
+      Shaded     : Boolean := False;
+   end record;
+
+   --  The parts of a line, in order, none overlapping another.
+   package Styled_Run_Vectors is new Ada.Containers.Vectors (Positive, Styled_Run);
+
+   --  A line across the text: none, in place of a line's text, or under it.
+   --
+   --  @enum No_Rule Only text.
+   --  @enum Rule_Through Only the rule: the line's text is empty.
+   --  @enum Rule_Below A rule at the foot of the line's last row.
+   type Line_Rule is (No_Rule, Rule_Through, Rule_Below);
+
+   --  How a line of a formatted text is drawn (Guikit.Markdown). What is not
+   --  part of a run is plain text. None of it is in the line's text, which
+   --  is searched, selected and copied as it is.
+   --
+   --  @field Runs The line's parts that are drawn otherwise than plain.
+   --  @field Large A heading's: drawn in the larger size
+   --    (Large_Line_Height), a row of it taking two of the others'.
+   --  @field Indent Cells left free before its first row.
+   --  @field Hang Further cells left free before the rows it goes on in.
+   --  @field Bars How many bars stand at its left, a quotation's, two cells
+   --    apart.
+   --  @field Bars_From The cell the first of them is in.
+   --  @field Shaded The whole of it stands on the ground code stands on.
+   --  @field Rule A rule across the text.
+   --  @field Source The source's line it was made of, or the first of them.
+   type Line_Style is record
+      Runs      : Styled_Run_Vectors.Vector;
+      Large     : Boolean := False;
+      Indent    : Natural := 0;
+      Hang      : Natural := 0;
+      Bars      : Natural := 0;
+      Bars_From : Natural := 0;
+      Shaded    : Boolean := False;
+      Rule      : Line_Rule := No_Rule;
+      Source    : Positive := 1;
+   end record;
+
+   --  The line height a Large line is drawn at beside text of Line_Height:
+   --  the size the renderer given for it (Guikit.Text.Build_Glyphs' Large)
+   --  is loaded at, with that height's Guikit.Layout.Caret_Advance_Width as
+   --  its cell.
+   --
+   --  @param Line_Height The text's line height in pixels.
+   --  @return The larger line height.
+   function Large_Line_Height (Line_Height : Positive) return Positive is
+     (Guikit.Layout.Saturating_Multiply (Line_Height, 3) / 2);
+
    --  The rows a text wraps to, kept from one frame to the next: a long
    --  text's are then worked out once for a width, not for every scroll
    --  step. One is of one text, whose lines never change, and is used by
@@ -34,6 +102,49 @@ package Guikit.Text_Preview is
 
    --  A text's kept rows; null where none are kept.
    type Wrapping_Access is access all Wrapping;
+
+   --  Have one line of a text drawn in a style of its own, from before the
+   --  text is first wrapped. Rows kept with styles are drawn by them, not
+   --  by the file's name.
+   --
+   --  @param Kept The text's rows.
+   --  @param Line Which line.
+   --  @param Style How it is drawn.
+   procedure Set_Style (Kept : in out Wrapping; Line : Positive; Style : Line_Style);
+
+   --  Give another text's rows the same styles.
+   --
+   --  @param From The rows that have them.
+   --  @param To The rows that get them.
+   procedure Copy_Styles (From : Wrapping; To : in out Wrapping);
+
+   --  Whether two texts' lines are drawn in the same styles.
+   --
+   --  @param Left One text's rows.
+   --  @param Right Another's.
+   --  @return Whether they are.
+   function Same_Styles (Left, Right : Wrapping) return Boolean;
+
+   --  The source's line a line was made of.
+   --
+   --  @param Kept The text's rows.
+   --  @param Line Which line.
+   --  @return Its style's Source; Line itself for a text without styles.
+   function Source_Of (Kept : Wrapping; Line : Positive) return Positive;
+
+   --  How a line is drawn.
+   --
+   --  @param Kept The text's rows.
+   --  @param Line Which line.
+   --  @return Its style; the plain one for a line given none.
+   function Style_Of (Kept : Wrapping; Line : Positive) return Line_Style;
+
+   --  The line a row is of, as the text was last wrapped.
+   --
+   --  @param Kept The text's rows; null for none.
+   --  @param Row Which row, from 1.
+   --  @return The line; 0 where there is no such row.
+   function Line_At_Row (Kept : Wrapping_Access; Row : Positive) return Natural;
 
    --  How many rows the lines wrap to.
    --
@@ -337,17 +448,41 @@ package Guikit.Text_Preview is
       First_Number : Positive := 1;
       Kept        : Wrapping_Access := null);
 
+   --  The colour a highlighted run is drawn in.
+   --
+   --  @param Kind What the run is.
+   --  @return Its colour.
+   function Color_Of (Kind : Guikit.Code_Highlight.Token_Kind) return Guikit.Draw.Render_Color is
+     (case Kind is
+         when Guikit.Code_Highlight.Plain        => Guikit.Draw.Syntax_Text_Color,
+         when Guikit.Code_Highlight.Keyword      => Guikit.Draw.Syntax_Keyword_Color,
+         when Guikit.Code_Highlight.Comment      => Guikit.Draw.Syntax_Comment_Color,
+         when Guikit.Code_Highlight.Text_Literal => Guikit.Draw.Syntax_Literal_Color,
+         when Guikit.Code_Highlight.Number       => Guikit.Draw.Syntax_Number_Color,
+         when Guikit.Code_Highlight.Tag          => Guikit.Draw.Syntax_Tag_Color,
+         when Guikit.Code_Highlight.Failure      => Guikit.Draw.Syntax_Failure_Color,
+         when Guikit.Code_Highlight.Caution      => Guikit.Draw.Syntax_Caution_Color);
+
 private
+
+   --  A row of the box: a whole one, or a half of a large line's.
+   --
+   --  @enum Whole A row of its own.
+   --  @enum Upper The first of two a large line's row takes.
+   --  @enum Lower The second.
+   type Row_Part is (Whole, Upper, Lower);
 
    --  Where a row stands in the text.
    --
    --  @field Line The line.
    --  @field First The row's first byte in it.
    --  @field Last Its last byte.
+   --  @field Part What of a large line's row it is.
    type Row_Place is record
       Line  : Positive := 1;
       First : Positive := 1;
       Last  : Natural := 0;
+      Part  : Row_Part := Whole;
    end record;
 
    --  The rows from the top.
@@ -357,19 +492,27 @@ private
    package State_Vectors is new Ada.Containers.Vectors
      (Positive, Guikit.Code_Highlight.Line_State, Guikit.Code_Highlight."=");
 
+   --  The lines' styles.
+   package Line_Style_Vectors is new Ada.Containers.Vectors (Positive, Line_Style);
+
    --  A text's rows, for one width.
    --
    --  @field Columns The box's columns the rows are for; 0 until they are
    --    worked out.
+   --  @field Width The box's width in pixels they are for, where lines have
+   --    styles, which place them by more than columns.
    --  @field Line_Count The text's lines they are for.
    --  @field Rows Where each row stands.
    --  @field States What each line leaves open for the next, as far as it
    --    was needed.
+   --  @field Styles The lines' styles; empty for a text drawn as source.
    type Wrapping is limited record
       Columns    : Natural := 0;
+      Width      : Natural := 0;
       Line_Count : Natural := 0;
       Rows       : Row_Place_Vectors.Vector;
       States     : State_Vectors.Vector;
+      Styles     : Line_Style_Vectors.Vector;
    end record;
 
 end Guikit.Text_Preview;

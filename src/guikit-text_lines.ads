@@ -23,6 +23,16 @@ package Guikit.Text_Lines is
    --  @param Line The line, without its line end.
    procedure Append (Object : in out List; Line : Ada.Strings.Unbounded.Unbounded_String);
 
+   --  Add a line that is drawn in a style of its own (Guikit.Markdown).
+   --
+   --  @param Object The list to add to, at its end.
+   --  @param Line The line, without its line end.
+   --  @param Style How it is drawn.
+   procedure Append
+     (Object : in out List;
+      Line   : Ada.Strings.Unbounded.Unbounded_String;
+      Style  : Guikit.Text_Preview.Line_Style);
+
    --  Leave the list empty.
    --
    --  @param Object The list.
@@ -59,6 +69,28 @@ package Guikit.Text_Lines is
    --  @return Its last line.
    function Last_Element (Object : List) return Ada.Strings.Unbounded.Unbounded_String is
      (Element (Object, Length (Object)));
+
+   --  The line that shows a line of the source the list was formatted from.
+   --
+   --  @param Object The list.
+   --  @param Source The source's line.
+   --  @return The last line made of no later one; Source itself, held to the
+   --    list, for a list without styles, and 0 for an empty list.
+   function Line_Showing (Object : List; Source : Positive) return Natural;
+
+   --  The source's line one of the list's was made of.
+   --
+   --  @param Object The list.
+   --  @param Index Which line, 1 .. Length (Object).
+   --  @return The source's line; Index itself for a list without styles.
+   function Source_Of (Object : List; Index : Positive) return Positive;
+
+   --  How one line is drawn.
+   --
+   --  @param Object The list.
+   --  @param Index Which line, 1 .. Length (Object).
+   --  @return Its style; the plain one for a line given none.
+   function Style_Of (Object : List; Index : Positive) return Guikit.Text_Preview.Line_Style;
 
    --  The rows its lines wrap to, kept with them (Guikit.Text_Preview's
    --  Kept parameters); they hold as long as any copy of the list does.
@@ -107,7 +139,7 @@ private
    --
    --  @param Left One list.
    --  @param Right Another.
-   --  @return Whether they have the same lines.
+   --  @return Whether they have the same lines in the same styles.
    overriding function "=" (Left, Right : List) return Boolean;
 
 end Guikit.Text_Lines;

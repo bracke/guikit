@@ -123,6 +123,10 @@ applications; the `launcher` app is its second consumer.
   `Inherits` chain and hicolor, exact size/scale match else closest, then
   unthemed files; base and configuration directories may be supplied by the
   caller, and each directory is listed once.
+- **`Guikit.Markdown`** — a Markdown text laid out as styled lines
+  (`Guikit.Text_Lines`), which `Guikit.Text_Preview` wraps, draws, searches and
+  selects like any other text: large headings, set-in lists, tables in columns,
+  code in its language's colours. Each line knows the source's line it is from.
 - **`Guikit.File_Icons`** — the icons of files and folders (a folder, a page,
   a page with its kind's sign), their definitions in the icon format, the icon
   a file's name gives it, and `Draw`, which paints one into a frame.
@@ -224,7 +228,8 @@ the save. Use a regular file for `settings`. Symbolic links are skipped.
 ## Build
 
 The library and tests require sibling checkouts of `../textrender`,
-`../hostkit`, `../messages`, `../i18n`, `../humanize`, `../regexp`, `../shaping`
+`../hostkit`, `../messages`, `../i18n`, `../humanize`, `../regexp`, `../markdownlib`,
+`../shaping`
 (which needs `../zlib`, `../cryptolib` and `../project_tools`) and
 `../a11ykit` (the `a11y` crate). Applications using GuiKit need the same pins in their
 root manifest because Alire only applies pins from the root crate.
