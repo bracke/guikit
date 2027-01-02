@@ -592,6 +592,9 @@ package Guikit.Draw is
       --  When not 0, the frame row the icon stops at: it is cut there, as
       --  Text_Command.Clip_Bottom cuts text.
       Clip_Bottom      : Natural := 0;
+      --  Of a picture scrolled past its box's top edge: the pixels, as it is
+      --  drawn, left out above Y. Draw_Height is still its whole height.
+      Skip_Top         : Natural := 0;
       --  Generated overlay glyphs belong to the level of their text command.
       --  Zero for regular icons, whose order follows Overlay_Level.Icons.
       Glyph_Level      : Natural := 0;

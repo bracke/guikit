@@ -1,3 +1,4 @@
+with Ada.Characters.Handling;
 with Ada.Unchecked_Deallocation;
 
 package body Guikit.Text_Lines is
@@ -71,6 +72,38 @@ package body Guikit.Text_Lines is
       end loop;
       return Natural'Min (Natural'Max (1, Low), Length (Object));
    end Line_Showing;
+
+   function Line_Called (Object : List; Anchor : String) return Natural is
+      use Ada.Characters.Handling;
+      Wanted : constant String := To_Lower (Anchor);
+   begin
+      for Index in 1 .. (if Wanted = "" then 0 else Length (Object)) loop
+         if To_Lower (Ada.Strings.Unbounded.To_String (Style_Of (Object, Index).Anchor)) = Wanted then
+            return Index;
+         end if;
+      end loop;
+      return 0;
+   end Line_Called;
+
+   procedure Set_Picture_Size (Object : in out List; Picture : String; Width, Height : Positive) is
+      use type Ada.Strings.Unbounded.Unbounded_String;
+   begin
+      if Picture = "" or else Is_Empty (Object) then
+         return;
+      end if;
+      Make_Own (Object);
+      for Index in 1 .. Length (Object) loop
+         declare
+            Style : Guikit.Text_Preview.Line_Style := Style_Of (Object, Index);
+         begin
+            if Style.Picture = Picture then
+               Style.Picture_Width := Width;
+               Style.Picture_Height := Height;
+               Guikit.Text_Preview.Set_Style (Object.Ref.Rows, Index, Style);
+            end if;
+         end;
+      end loop;
+   end Set_Picture_Size;
 
    function Rows (Object : List) return Guikit.Text_Preview.Wrapping_Access is
      (if Object.Ref = null then null else Object.Ref.Rows'Unchecked_Access);

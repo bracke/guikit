@@ -92,6 +92,22 @@ package Guikit.Text_Lines is
    --  @return Its style; the plain one for a line given none.
    function Style_Of (Object : List; Index : Positive) return Guikit.Text_Preview.Line_Style;
 
+   --  The line a link within the text leads to.
+   --
+   --  @param Object The list.
+   --  @param Anchor What the link calls it, in whatever case.
+   --  @return The line; 0 when none is called that.
+   function Line_Called (Object : List; Anchor : String) return Natural;
+
+   --  Say how large a picture is: every line that stands for it has its rows
+   --  then. Other lists on the same lines keep theirs.
+   --
+   --  @param Object The list.
+   --  @param Picture The picture, as Line_Style.Picture names it.
+   --  @param Width Its width in pixels.
+   --  @param Height Its height in pixels.
+   procedure Set_Picture_Size (Object : in out List; Picture : String; Width, Height : Positive);
+
    --  The rows its lines wrap to, kept with them (Guikit.Text_Preview's
    --  Kept parameters); they hold as long as any copy of the list does.
    --

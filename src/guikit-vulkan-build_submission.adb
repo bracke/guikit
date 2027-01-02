@@ -394,13 +394,16 @@ is
         (if Icon.Draw_Width > 0 then Icon.Draw_Width else Icon.Size);
       Full_H  : constant Natural :=
         (if Icon.Draw_Height > 0 then Icon.Draw_Height else Icon.Size);
-      --  Cut at the row the icon stops at (Clip_Bottom): the part above it
-      --  of the quad, and the same share of the tile.
+      Skipped : constant Natural := Natural'Min (Icon.Skip_Top, Full_H);
+      --  Cut at the row the icon stops at (Clip_Bottom) and without what
+      --  lies above its box (Skip_Top): the part between of the quad, and
+      --  the same share of the tile.
       Draw_H  : constant Natural :=
-        (if Icon.Clip_Bottom = 0 or else Icon.Y + Full_H <= Icon.Clip_Bottom then Full_H
+        (if Icon.Clip_Bottom = 0 or else Icon.Y + Full_H - Skipped <= Icon.Clip_Bottom then Full_H - Skipped
          elsif Icon.Y >= Icon.Clip_Bottom then 0
          else Icon.Clip_Bottom - Icon.Y);
-      Kept    : constant Float := (if Full_H = 0 then 0.0 else Float (Draw_H) / Float (Full_H));
+      Above   : constant Float := (if Full_H = 0 then 0.0 else Float (Skipped) / Float (Full_H));
+      Kept    : constant Float := (if Full_H = 0 then 0.0 else Float (Skipped + Draw_H) / Float (Full_H));
    begin
       if Atlas_Icon <= Visible.Last_Index then
          Emit_Image (Atlas_Icon, Tile);
@@ -414,7 +417,8 @@ is
          Width    => Float (Draw_W),
          Height   => Float (Draw_H),
          U0       => (if Atlas_W = 0 then 0.0 else Float (Tile.X) / Float (Atlas_W)),
-         V0       => (if Atlas_H = 0 then 0.0 else Float (Tile.Y) / Float (Atlas_H)),
+         V0       =>
+           (if Atlas_H = 0 then 0.0 else (Float (Tile.Y) + Float (Tile.H) * Above) / Float (Atlas_H)),
          U1       => (if Atlas_W = 0 then 0.0 else Float (Tile.X + Tile.W) / Float (Atlas_W)),
          V1       =>
            (if Atlas_H = 0 then 0.0 else (Float (Tile.Y) + Float (Tile.H) * Kept) / Float (Atlas_H)),

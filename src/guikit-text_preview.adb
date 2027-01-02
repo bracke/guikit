@@ -109,7 +109,37 @@ package body Guikit.Text_Preview is
          else (Left => Left, Line_H => Line_Height, Cell_W => Cell_W, Height => Line_Height, Down => 0));
    end Geometry_Of;
 
-   --  The lines' rows in a box Width wide,
+   --  Whether a line is drawn as its picture.
+   function Is_Pictured (Style : Line_Style) return Boolean is
+     (Length (Style.Picture) > 0 and then Style.Picture_Width > 0 and then Style.Picture_Height > 0);
+
+   --  How a picture is drawn.
+   type Picture_Extent is record
+      Left   : Natural := 0;
+      Width  : Positive := 1;
+      Height : Positive := 1;
+   end record;
+
+   --  A picture is as wide as it is or the text asks, larger with larger
+   --  text, and no wider than there is room for.
+   function Extent_Of (Style : Line_Style; Text_W : Natural; Line_Height : Positive) return Picture_Extent
+     with Pre => Is_Pictured (Style)
+   is
+      Left   : constant Natural := Geometry_Of (Style, True, Text_W, Line_Height).Left;
+      Width  : constant Positive :=
+        Natural'Max
+          (1, Natural'Min
+                (Text_W - Left,
+                 Guikit.Layout.Scaled
+                   ((if Style.Picture_Asked > 0 then Style.Picture_Asked else Style.Picture_Width), Line_Height)));
+      Height : constant Long_Long_Integer :=
+        Long_Long_Integer (Width) * Long_Long_Integer (Style.Picture_Height)
+          / Long_Long_Integer (Style.Picture_Width);
+   begin
+      --  One thin as a thread is not as long as the text can be.
+      return (Left, Width, Positive (Long_Long_Integer'Max (1, Long_Long_Integer'Min (Height, 65_536))));
+   end Extent_Of;
+
    --  The lines' rows in a box Width wide, worked out unless Kept has them.
    procedure Wrap_Into
      (Kept        : in out Wrapping;
@@ -124,11 +154,14 @@ package body Guikit.Text_Preview is
       Styled  : constant Boolean := Is_Styled (Kept);
       Exact   : constant Natural := (if Styled then Text_W else 0);
    begin
-      if Kept.Columns = Columns and then Kept.Width = Exact and then Kept.Line_Count = Line_Count then
+      if Kept.Columns = Columns and then Kept.Width = Exact and then Kept.Line_Count = Line_Count
+        and then (not Styled or else Kept.Line_Height = Line_Height)
+      then
          return;
       end if;
       Kept.Columns := Columns;
       Kept.Width := Exact;
+      Kept.Line_Height := Line_Height;
       Kept.Line_Count := Line_Count;
       Kept.Rows.Clear;
       for Number in 1 .. Line_Count loop
@@ -148,14 +181,20 @@ package body Guikit.Text_Preview is
             procedure Add_Row (First : Positive; Last : Natural) is
             begin
                if Style.Large then
-                  Kept.Rows.Append (Row_Place'(Number, First, Last, Upper));
-                  Kept.Rows.Append (Row_Place'(Number, First, Last, Lower));
+                  Kept.Rows.Append (Row_Place'(Number, First, Last, Upper, Above => 0));
+                  Kept.Rows.Append (Row_Place'(Number, First, Last, Lower, Above => 0));
                else
-                  Kept.Rows.Append (Row_Place'(Number, First, Last, Whole));
+                  Kept.Rows.Append (Row_Place'(Number, First, Last, Whole, Above => 0));
                end if;
             end Add_Row;
          begin
-            if Content'Length = 0 then
+            if Is_Pictured (Style) then
+               --  Its text is not drawn, and the whole of it is in every row.
+               for Above in 0 .. (Extent_Of (Style, Text_W, Line_Height).Height - 1) / Line_Height loop
+                  Kept.Rows.Append (Row_Place'(Number, 1, Content'Length, Pictured, Above));
+               end loop;
+               From := Content'Last + 1;
+            elsif Content'Length = 0 then
                Add_Row (First => 1, Last => 0);
             end if;
             while From <= Content'Last loop
@@ -250,7 +289,7 @@ package body Guikit.Text_Preview is
       for Index in 1 .. Natural (Used.Rows.Length) loop
          exit when Used.Rows (Index).Line > Found.Line;
          if Used.Rows (Index).Line = Found.Line and then Used.Rows (Index).First <= Found.First
-           and then Used.Rows (Index).Part /= Lower
+           and then Used.Rows (Index).Part /= Lower and then Used.Rows (Index).Above = 0
          then
             Result := Index;
          end if;
@@ -430,7 +469,14 @@ package body Guikit.Text_Preview is
          Right   : constant Natural := Natural'Min (Natural'Max (0, X), Width);
          Text_W  : constant Natural := Text_Width (Width, Line_Height);
       begin
-         if Is_Styled (Used.all) then
+         if Used.Rows (First + Below + 1).Part = Pictured then
+            declare
+               Shown : constant Picture_Extent := Extent_Of (Style_Of (Used.all, Item.Line), Text_W, Line_Height);
+            begin
+               return (Line => Item.Line,
+                       Byte => (if Right < Shown.Left + Shown.Width / 2 then 1 else Content'Length + 1));
+            end;
+         elsif Is_Styled (Used.all) then
             declare
                Spot   : constant Row_Geometry :=
                  Geometry_Of (Style_Of (Used.all, Item.Line), Item.First = 1, Text_W, Line_Height);
@@ -454,6 +500,140 @@ package body Guikit.Text_Preview is
                  else Guikit.Utf8.Prefix_By_Units (Content, (Right + Cell_W / 2) / Cell_W)'Length));
       end;
    end Place_At;
+
+   function Link_At
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      X           : Integer;
+      Y           : Integer;
+      Width       : Natural;
+      Height      : Natural;
+      Scroll      : Natural;
+      Has_Note    : Boolean;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return String
+   is
+      Shown : constant Natural := Rows_Shown (Height, Line_Height);
+      Count : Natural;
+      Index : Positive;
+   begin
+      --  Only a formatted text has links.
+      if Kept = null or else not Is_Styled (Kept.all) or else X < 0 or else Y < 0 or else X >= Width
+        or else Y / Line_Height >= Shown
+      then
+         return "";
+      end if;
+      Count := Row_Count (Line_Count, Line, Width, Line_Height, Kept);
+      Index := Natural'Min (Scroll, Max_Scroll (Count, Has_Note, Height, Line_Height)) + Y / Line_Height + 1;
+      if Index > Count then
+         return "";
+      end if;
+      declare
+         Place   : constant Row_Place := Kept.Rows (Index);
+         Style   : constant Line_Style := Style_Of (Kept.all, Place.Line);
+         Text_W  : constant Natural := Text_Width (Width, Line_Height);
+         Spot    : constant Row_Geometry := Geometry_Of (Style, Place.First = 1, Text_W, Line_Height);
+         Byte    : Positive;
+      begin
+         if (for all Run of Style.Runs => Length (Run.Target) = 0) then
+            return "";
+         elsif Place.Part = Pictured then
+            declare
+               Extent : constant Picture_Extent := Extent_Of (Style, Text_W, Line_Height);
+            begin
+               if X not in Extent.Left .. Extent.Left + Extent.Width - 1
+                 or else Place.Above * Line_Height + Y mod Line_Height >= Extent.Height
+               then
+                  return "";
+               end if;
+               for Run of Style.Runs loop
+                  if Length (Run.Target) > 0 then
+                     return To_String (Run.Target);
+                  end if;
+               end loop;
+               return "";
+            end;
+         elsif X < Spot.Left then
+            return "";
+         end if;
+         declare
+            Content : constant String := To_String (Row_At (Kept.all, Line, Index).Text);
+            Cells   : constant Natural := (X - Spot.Left) / Spot.Cell_W;
+         begin
+            if Guikit.Bidi.Needs_Layout (Content) then
+               declare
+                  One   : constant Natural := Edge (Content, 0, True, Text_W - Spot.Left, Spot.Line_H);
+                  Other : constant Natural := Edge (Content, Content'Length, True, Text_W - Spot.Left, Spot.Line_H);
+               begin
+                  if X - Spot.Left not in Natural'Min (One, Other) .. Natural'Max (One, Other) then
+                     return "";
+                  end if;
+                  Byte := Place.First
+                    + Guikit.Text_Fields.Cursor_At (Content, 0, X - Spot.Left, Text_W - Spot.Left, Spot.Line_H);
+               end;
+            elsif Cells >= Guikit.Utf8.Display_Units (Content) then
+               return "";
+            else
+               Byte := Place.First + Guikit.Utf8.Prefix_By_Units (Content, Cells)'Length;
+            end if;
+         end;
+         for Run of Style.Runs loop
+            if Byte in Run.First .. Run.Last then
+               return To_String (Run.Target);
+            end if;
+         end loop;
+         return "";
+      end;
+   end Link_At;
+
+   function Pictures_Shown
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      Width       : Natural;
+      Height      : Natural;
+      Scroll      : Natural;
+      Has_Note    : Boolean;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return Picture_Place_Vectors.Vector
+   is
+      Shown  : constant Natural := Rows_Shown (Height, Line_Height);
+      Text_W : constant Natural := Text_Width (Width, Line_Height);
+      Result : Picture_Place_Vectors.Vector;
+   begin
+      if Kept = null or else not Is_Styled (Kept.all) then
+         return Result;
+      end if;
+      declare
+         Count : constant Natural := Row_Count (Line_Count, Line, Width, Line_Height, Kept);
+         First : constant Natural := Natural'Min (Scroll, Max_Scroll (Count, Has_Note, Height, Line_Height));
+      begin
+         for Index in 1 .. Natural'Min (Shown, Count - First) loop
+            declare
+               Place : constant Row_Place := Kept.Rows (First + Index);
+            begin
+               if Place.Part = Pictured and then (Index = 1 or else Place.Above = 0) then
+                  declare
+                     Extent : constant Picture_Extent :=
+                       Extent_Of (Style_Of (Kept.all, Place.Line), Text_W, Line_Height);
+                  begin
+                     Result.Append
+                       (Picture_Place'
+                          (Line     => Place.Line,
+                           X        => Extent.Left,
+                           Y        => (Index - 1) * Line_Height,
+                           Width    => Extent.Width,
+                           Height   => Extent.Height,
+                           Skip_Top => Place.Above * Line_Height,
+                           Bottom   => Shown * Line_Height));
+                  end;
+               end if;
+            end;
+         end loop;
+      end;
+      return Result;
+   end Pictures_Shown;
 
    function Word_At (Content : String; Byte : Positive) return Selection is
       type Character_Class is (Letter, Space, Other);
@@ -840,12 +1020,45 @@ package body Guikit.Text_Preview is
          end if;
       end Draw_Styled;
 
+      --  A picture's row: what it is of is found and selected beside it, as
+      --  the picture itself lies over what is drawn here.
+      procedure Draw_Beside_Picture (Place : Row_Place; Row_Y : Natural; Style : Line_Style; Spot : Row_Geometry) is
+         Extent : constant Picture_Extent := Extent_Of (Style, Text_W, Line_Height);
+         Before : constant Natural := Natural'Min (Spot.Left, Cell_W / 2);
+         Wide   : constant Natural := Before + Extent.Width + Cell_W / 2;
+      begin
+         Draw_Ground
+           ((Line => Place.Line, others => <>), Row_Y, Ends_Line => False,
+            Style => (Style with delta Runs => Styled_Run_Vectors.Empty_Vector), Spot => Spot);
+         if Selected.From < Selected.To
+           and then Selected.From < (Line => Place.Line, Byte => Place.Last + 1)
+           and then Guikit.Text_Preview.Place'(Line => Place.Line, Byte => 1) < Selected.To
+         then
+            Fill (X + Spot.Left - Before, Row_Y, Wide, Line_Height, Guikit.Draw.Syntax_Selection_Color);
+         end if;
+         for Index in 1 .. Matches.Last_Index loop
+            if Matches (Index).Line = Place.Line then
+               Guikit.Widgets.Draw_Match
+                 (Rectangles, Clip_Width, Clip_Height, X + Spot.Left - Before, Row_Y, Wide,
+                  Current => Index = Current, Line_Height => Line_Height);
+               exit when Index >= Current;
+            end if;
+         end loop;
+      end Draw_Beside_Picture;
+
       --  A row of a formatted text: both halves of a large line's are drawn
       --  with the upper one.
       procedure Draw_Formatted (Index : Positive; Row_Y : Natural) is
          Place : constant Row_Place := Used.Rows (Index);
       begin
          if Place.Part = Lower then
+            return;
+         elsif Place.Part = Pictured then
+            declare
+               Style : constant Line_Style := Style_Of (Used.all, Place.Line);
+            begin
+               Draw_Beside_Picture (Place, Row_Y, Style, Geometry_Of (Style, True, Text_W, Line_Height));
+            end;
             return;
          end if;
          declare

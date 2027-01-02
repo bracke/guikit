@@ -36,6 +36,7 @@ package Guikit.Text_Preview is
    --  @field Struck Struck through.
    --  @field Underlined With a line under it, as a link.
    --  @field Shaded On the ground code stands on.
+   --  @field Target Where a link leads, as the text has it; "" for no link.
    type Styled_Run is record
       First      : Positive := 1;
       Last       : Natural := 0;
@@ -45,6 +46,7 @@ package Guikit.Text_Preview is
       Struck     : Boolean := False;
       Underlined : Boolean := False;
       Shaded     : Boolean := False;
+      Target     : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
    --  The parts of a line, in order, none overlapping another.
@@ -72,6 +74,13 @@ package Guikit.Text_Preview is
    --  @field Shaded The whole of it stands on the ground code stands on.
    --  @field Rule A rule across the text.
    --  @field Source The source's line it was made of, or the first of them.
+   --  @field Anchor What a link within the text calls the line, a heading's.
+   --  @field Picture The picture the line stands for, as the text names it;
+   --    "" for none. The line's text, what the picture is of, is drawn until
+   --    the picture's size is known, and the picture's place is kept then.
+   --  @field Picture_Asked How wide the text wants it; 0 for its own width.
+   --  @field Picture_Width Its own width in pixels; 0 until it is known.
+   --  @field Picture_Height Its own height.
    type Line_Style is record
       Runs      : Styled_Run_Vectors.Vector;
       Large     : Boolean := False;
@@ -82,6 +91,11 @@ package Guikit.Text_Preview is
       Shaded    : Boolean := False;
       Rule      : Line_Rule := No_Rule;
       Source    : Positive := 1;
+      Anchor    : Ada.Strings.Unbounded.Unbounded_String;
+      Picture   : Ada.Strings.Unbounded.Unbounded_String;
+      Picture_Asked  : Natural := 0;
+      Picture_Width  : Natural := 0;
+      Picture_Height : Natural := 0;
    end record;
 
    --  The line height a Large line is drawn at beside text of Line_Height:
@@ -370,6 +384,80 @@ package Guikit.Text_Preview is
       Kept        : Wrapping_Access := null)
       return Place;
 
+   --  Where the link a pointer is on leads, unlike Place_At only when it is on
+   --  the link's own text or picture.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Index Which line.
+   --  @param X The pointer, in pixels from the box's left edge.
+   --  @param Y The pointer, in pixels from its top edge.
+   --  @param Width The box's width.
+   --  @param Height The box's height.
+   --  @param Scroll Rows above the first one shown.
+   --  @param Has_Note Whether a note follows the last row (Draw's Note).
+   --  @param Line_Height Text line height in pixels.
+   --  @param Kept The text's own rows, which have its styles.
+   --  @return The link's Target; "" for no link.
+   function Link_At
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      X           : Integer;
+      Y           : Integer;
+      Width       : Natural;
+      Height      : Natural;
+      Scroll      : Natural;
+      Has_Note    : Boolean;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return String;
+
+   --  Where a picture in the text is to be drawn: an icon command's fields.
+   --
+   --  @field Line The line that stands for it.
+   --  @field X Its left edge, from the box's.
+   --  @field Y The top edge of what shows of it, from the box's.
+   --  @field Width How wide it is drawn.
+   --  @field Height How high all of it is.
+   --  @field Skip_Top The pixels of Height above the box.
+   --  @field Bottom The row of the box it stops at, from the box's top edge.
+   type Picture_Place is record
+      Line     : Positive := 1;
+      X        : Natural := 0;
+      Y        : Natural := 0;
+      Width    : Natural := 0;
+      Height   : Natural := 0;
+      Skip_Top : Natural := 0;
+      Bottom   : Natural := 0;
+   end record;
+
+   --  Places of pictures, from the top.
+   package Picture_Place_Vectors is new Ada.Containers.Vectors (Positive, Picture_Place);
+
+   --  The pictures in the rows Draw draws: it leaves their places free, as
+   --  whoever calls it has their pixels.
+   --
+   --  @param Line_Count How many lines there are.
+   --  @param Line The text of a line, 1 .. Line_Count, without its line end.
+   --  @param Index Which line.
+   --  @param Width The box's width.
+   --  @param Height The box's height.
+   --  @param Scroll Rows above the first one shown.
+   --  @param Has_Note Whether a note follows the last row (Draw's Note).
+   --  @param Line_Height Text line height in pixels.
+   --  @param Kept The text's own rows, which have its styles.
+   --  @return Their places.
+   function Pictures_Shown
+     (Line_Count  : Natural;
+      Line        : not null access function (Index : Positive) return String;
+      Width       : Natural;
+      Height      : Natural;
+      Scroll      : Natural;
+      Has_Note    : Boolean;
+      Line_Height : Positive := Guikit.Layout.Reference_Line_Height;
+      Kept        : Wrapping_Access := null)
+      return Picture_Place_Vectors.Vector;
+
    --  The word of a line at a byte, for a double click: the letters, digits
    --  and underscores around it (every character past ASCII counts as a
    --  letter); between words, the spaces there, or the one other character.
@@ -465,12 +553,14 @@ package Guikit.Text_Preview is
 
 private
 
-   --  A row of the box: a whole one, or a half of a large line's.
+   --  A row of the box: a whole one, a half of a large line's, or one a
+   --  picture is drawn across.
    --
    --  @enum Whole A row of its own.
    --  @enum Upper The first of two a large line's row takes.
    --  @enum Lower The second.
-   type Row_Part is (Whole, Upper, Lower);
+   --  @enum Pictured One of a picture's.
+   type Row_Part is (Whole, Upper, Lower, Pictured);
 
    --  Where a row stands in the text.
    --
@@ -478,11 +568,13 @@ private
    --  @field First The row's first byte in it.
    --  @field Last Its last byte.
    --  @field Part What of a large line's row it is.
+   --  @field Above How many of the picture's rows are above it.
    type Row_Place is record
       Line  : Positive := 1;
       First : Positive := 1;
       Last  : Natural := 0;
       Part  : Row_Part := Whole;
+      Above : Natural := 0;
    end record;
 
    --  The rows from the top.
@@ -501,6 +593,8 @@ private
    --    worked out.
    --  @field Width The box's width in pixels they are for, where lines have
    --    styles, which place them by more than columns.
+   --  @field Line_Height The line height they are for, likewise: a picture
+   --    takes as many rows as it is high.
    --  @field Line_Count The text's lines they are for.
    --  @field Rows Where each row stands.
    --  @field States What each line leaves open for the next, as far as it
@@ -509,6 +603,7 @@ private
    type Wrapping is limited record
       Columns    : Natural := 0;
       Width      : Natural := 0;
+      Line_Height : Natural := 0;
       Line_Count : Natural := 0;
       Rows       : Row_Place_Vectors.Vector;
       States     : State_Vectors.Vector;

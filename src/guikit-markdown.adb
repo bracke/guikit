@@ -1,6 +1,10 @@
+with Ada.Characters.Handling;
+with Ada.Containers.Indefinite_Ordered_Maps;
 with Ada.Containers.Vectors;
 with Ada.Strings.Fixed;
+with Ada.Strings.Maps;
 with Ada.Strings.Unbounded;
+with Ada.Wide_Wide_Characters.Handling;
 
 with Guikit.Code_Highlight;
 with Guikit.Draw;
@@ -30,6 +34,9 @@ package body Guikit.Markdown is
    type Piece is record
       Text : Unbounded_String;
       Runs : TP.Styled_Run_Vectors.Vector;
+      --  The picture it stands for, and how wide that is asked to be.
+      Picture : Unbounded_String;
+      Asked   : Natural := 0;
    end record;
 
    package Piece_Vectors is new Ada.Containers.Vectors (Positive, Piece);
@@ -73,8 +80,31 @@ package body Guikit.Markdown is
    --  An attribute's value in a raw HTML tag; "" when it has none.
    function Attribute (Tag : String; Name : String) return String;
 
-   --  The text raw HTML would show, its tags and comments left out.
-   function Shown_Html (Source : String) return String;
+   --  The lines raw HTML would show, its tags and comments left out.
+   function Shown_Html (Source : String) return Piece_Vectors.Vector;
+
+   --  Add a picture: a line of its own for a file's, its words otherwise.
+   procedure Add_Picture
+     (Lines              : in out Piece_Vectors.Vector;
+      Destination, Words : String;
+      Style              : TP.Styled_Run;
+      Asked              : Natural := 0);
+
+   --  How wide an <img> is asked to be in pixels; 0 when it is not said so.
+   function Asked_Width (Tag : String) return Natural;
+
+   --  A line without the spaces around it.
+   function Trimmed (Item : Piece) return Piece;
+
+   --  Where a HTML tag's link or picture leads.
+   function Address (Tag : String; Name : String) return String;
+
+   --  Decoded as an address on the web is written: %20 for a space.
+   function Decoded (Item : String) return String;
+
+   --  A heading as links call it: in lower case, a hyphen for each space,
+   --  and nothing but letters, digits, hyphens and underscores.
+   function Anchor_Of (Heading : String) return String;
 
    -----------------
    -- Is_Markdown --
@@ -96,7 +126,7 @@ package body Guikit.Markdown is
       end if;
       Append (To.Text, Text);
       if Style.Bold or else Style.Italic or else Style.Struck or else Style.Underlined or else Style.Shaded
-        or else Style.Color /= Guikit.Draw.Syntax_Text_Color
+        or else Style.Color /= Guikit.Draw.Syntax_Text_Color or else Length (Style.Target) > 0
       then
          Run.First := First;
          Run.Last := Length (To.Text);
@@ -290,7 +320,10 @@ package body Guikit.Markdown is
    ---------------
 
    function Attribute (Tag : String; Name : String) return String is
-      Found : constant Natural := Ada.Strings.Fixed.Index (Tag, " " & Name & "=");
+      --  An attribute may stand on a line of its own.
+      Flat  : constant Ada.Strings.Maps.Character_Mapping :=
+        Ada.Strings.Maps.To_Mapping ([ASCII.HT, ASCII.LF, ASCII.CR], "   ");
+      Found : constant Natural := Ada.Strings.Fixed.Index (Tag, " " & Name & "=", Tag'First, Mapping => Flat);
       From  : constant Natural := Found + Name'Length + 2;
       Ends  : Natural;
    begin
@@ -301,14 +334,181 @@ package body Guikit.Markdown is
       return (if Ends = 0 then "" else Tag (From + 1 .. Ends - 1));
    end Attribute;
 
+   -----------------
+   -- Asked_Width --
+   -----------------
+
+   function Asked_Width (Tag : String) return Natural is
+      Value  : constant String := Attribute (Tag, "width");
+      Digit  : constant Natural :=
+        (if Value'Length > 2 and then Value (Value'Last - 1 .. Value'Last) = "px" then Value'Last - 2 else Value'Last);
+      Number : String renames Value (Value'First .. Digit);
+   begin
+      return
+        (if Number'Length in 1 .. 5 and then (for all C of Number => C in '0' .. '9')
+         then Natural'Value (Number) else 0);
+   end Asked_Width;
+
+   -------------
+   -- Address --
+   -------------
+
+   function Address (Tag : String; Name : String) return String is
+      Value : Unbounded_String := To_Unbounded_String (Attribute (Tag, Name));
+      Found : Natural;
+   begin
+      --  Of what HTML escapes, an address has this alone.
+      loop
+         Found := Index (Value, "&amp;");
+         exit when Found = 0;
+         Replace_Slice (Value, Found, Found + 4, "&");
+      end loop;
+      return To_String (Value);
+   end Address;
+
+   -------------
+   -- Decoded --
+   -------------
+
+   function Decoded (Item : String) return String is
+      Result : String (1 .. Item'Length);
+      Last   : Natural := 0;
+      Index  : Positive := Item'First;
+   begin
+      while Index <= Item'Last loop
+         Last := Last + 1;
+         if Item (Index) = '%' and then Index + 2 <= Item'Last
+           and then Ada.Characters.Handling.Is_Hexadecimal_Digit (Item (Index + 1))
+           and then Ada.Characters.Handling.Is_Hexadecimal_Digit (Item (Index + 2))
+           and then Item (Index + 1 .. Index + 2) /= "00"
+         then
+            Result (Last) := Character'Val (Natural'Value ("16#" & Item (Index + 1 .. Index + 2) & "#"));
+            Index := Index + 3;
+         else
+            Result (Last) := Item (Index);
+            Index := Index + 1;
+         end if;
+      end loop;
+      return Result (1 .. Last);
+   end Decoded;
+
+   -------------
+   -- File_Of --
+   -------------
+
+   function File_Of (Destination : String) return String is
+      Ends : Natural := Destination'Last;
+   begin
+      for Index in Destination'Range loop
+         --  A scheme, or a drive, ends before anything else does.
+         if Destination (Index) = ':' then
+            return "";
+         end if;
+         exit when Destination (Index) in '/' | '?' | '#';
+      end loop;
+      for Index in Destination'Range loop
+         if Destination (Index) in '?' | '#' then
+            Ends := Index - 1;
+            exit;
+         end if;
+      end loop;
+      declare
+         Path : constant String := Decoded (Destination (Destination'First .. Ends));
+      begin
+         --  Two slashes, of either kind, begin another host's name.
+         return
+           (if Path'Length >= 2 and then Path (1) in '/' | '\' and then Path (2) in '/' | '\' then "" else Path);
+      end;
+   end File_Of;
+
+   --------------
+   -- Place_Of --
+   --------------
+
+   function Place_Of (Destination : String) return String is
+      Mark : constant Natural := Ada.Strings.Fixed.Index (Destination, "#");
+   begin
+      return (if Mark = 0 then "" else Decoded (Destination (Mark + 1 .. Destination'Last)));
+   end Place_Of;
+
+   ---------------
+   -- Anchor_Of --
+   ---------------
+
+   function Anchor_Of (Heading : String) return String is
+      use Ada.Wide_Wide_Characters.Handling;
+      Result : Unbounded_String;
+      Index  : Integer := Heading'First;
+      Code   : Natural;
+   begin
+      while Index <= Heading'Last loop
+         Guikit.Utf8.Decode_Next_Codepoint (Heading, Index, Code);
+         declare
+            Item : constant Wide_Wide_Character := Wide_Wide_Character'Val (Code);
+         begin
+            if Item = ' ' then
+               Append (Result, '-');
+            elsif Item in '-' | '_' or else Is_Alphanumeric (Item) or else Is_Mark (Item) then
+               Append (Result, Guikit.Utf8.Encode (Wide_Wide_Character'Pos (To_Lower (Item))));
+            end if;
+         end;
+      end loop;
+      return To_String (Result);
+   end Anchor_Of;
+
+   -----------------
+   -- Add_Picture --
+   -----------------
+
+   procedure Add_Picture
+     (Lines              : in out Piece_Vectors.Vector;
+      Destination, Words : String;
+      Style              : TP.Styled_Run;
+      Asked              : Natural := 0)
+   is
+      In_Words : constant TP.Styled_Run :=
+        (Style with delta Italic => True, Color => Guikit.Draw.Syntax_Literal_Color);
+      Shown    : constant String := (if Words = "" then Destination else Words);
+      Alone    : Piece;
+   begin
+      if File_Of (Destination) = "" then
+         Add (Lines (Lines.Last_Index), Shown, In_Words);
+      else
+         Alone.Picture := To_Unbounded_String (Destination);
+         Alone.Asked := Asked;
+         Add (Alone, Shown, In_Words);
+         Lines.Append (Alone);
+         Lines.Append (Piece'(others => <>));
+      end if;
+   end Add_Picture;
+
    ----------------
    -- Shown_Html --
    ----------------
 
-   function Shown_Html (Source : String) return String is
-      Result : Unbounded_String;
+   function Shown_Html (Source : String) return Piece_Vectors.Vector is
+      Lines  : Piece_Vectors.Vector := [Piece'(others => <>)];
+      --  The text since the last tag.
+      Text   : Unbounded_String;
+      Target : Unbounded_String;
       Index  : Positive := Source'First;
       Ends   : Natural;
+
+      function Style return TP.Styled_Run is
+        (if Length (Target) = 0 then (others => <>)
+         else (Color => Guikit.Draw.Syntax_Tag_Color, Underlined => True, Target => Target, others => <>));
+
+      procedure Flush is
+      begin
+         Add (Lines (Lines.Last_Index), Untabbed (To_String (Text)), Style);
+         Text := Null_Unbounded_String;
+      end Flush;
+
+      procedure Break_Line is
+      begin
+         Flush;
+         Lines.Append (Piece'(others => <>));
+      end Break_Line;
 
       --  Go on behind the next Mark, or at the end.
       procedure Skip_Past (Mark : String) is
@@ -333,12 +533,21 @@ package body Guikit.Markdown is
                   Skip_Past ("</" & Name);
                   Skip_Past (">");
                else
-                  if Name = "img" then
-                     Append (Result, Attribute (Tag, "alt"));
+                  if Name in "a" | "/a" then
+                     Flush;
+                     Target := To_Unbounded_String (if Name = "a" then Address (Tag, "href") else "");
+                  elsif Name = "img" then
+                     Flush;
+                     if File_Of (Address (Tag, "src")) = "" then
+                        Add (Lines (Lines.Last_Index), Attribute (Tag, "alt"), Style);
+                     else
+                        Add_Picture
+                          (Lines, Address (Tag, "src"), Attribute (Tag, "alt"), Style, Asked_Width (Tag));
+                     end if;
                   elsif Name = "li" then
-                     Append (Result, Guikit.Utf8.Encode (16#2022#) & " ");
+                     Append (Text, Guikit.Utf8.Encode (16#2022#) & " ");
                   elsif Name = "br" then
-                     Append (Result, Line_Feed);
+                     Break_Line;
                   end if;
                   Index := Ends + 1;
                end if;
@@ -350,16 +559,33 @@ package body Guikit.Markdown is
                Value : constant String :=
                  (if Ends = 0 then "" else Markdownlib.Entities.Named (Source (Index + 1 .. Ends - 1)));
             begin
-               Append (Result, (if Value = "" then "&" else Value));
+               Append (Text, (if Value = "" then "&" else Value));
                Index := (if Value = "" then Index else Ends) + 1;
             end;
+         elsif Source (Index) = Line_Feed then
+            Break_Line;
+            Index := Index + 1;
          else
-            Append (Result, Source (Index));
+            Append (Text, Source (Index));
             Index := Index + 1;
          end if;
       end loop;
-      return To_String (Result);
+      Flush;
+      return Lines;
    end Shown_Html;
+
+   -------------
+   -- Trimmed --
+   -------------
+
+   function Trimmed (Item : Piece) return Piece is
+      Content : constant String := To_String (Item.Text);
+      First   : constant Natural := Ada.Strings.Fixed.Index_Non_Blank (Content);
+   begin
+      return
+        (if First = 0 then (others => <>)
+         else Part (Item, First, Ada.Strings.Fixed.Index_Non_Blank (Content, Ada.Strings.Backward)));
+   end Trimmed;
 
    ---------------
    -- Formatted --
@@ -369,6 +595,11 @@ package body Guikit.Markdown is
 
       Result   : TL.List;
       Document : Doc.Document;
+
+      package Anchor_Counts is new Ada.Containers.Indefinite_Ordered_Maps (String, Positive);
+
+      --  How many headings there are of each anchor so far.
+      Anchors  : Anchor_Counts.Map;
 
       --  How many of the source's lines are before what Document was read
       --  from.
@@ -397,7 +628,8 @@ package body Guikit.Markdown is
          Hang   : Natural := 0;
          Large  : Boolean := False;
          Shaded : Boolean := False;
-         Rule   : TP.Line_Rule := TP.No_Rule);
+         Rule   : TP.Line_Rule := TP.No_Rule;
+         Anchor : String := "");
 
       --  Put out an item's mark alone, before a block that has no place for
       --  it in its first line.
@@ -413,8 +645,15 @@ package body Guikit.Markdown is
       procedure Put_Blocks (Under : Doc.Node; Where : in out Place; Tight : Boolean);
 
       --  A block's text, as a line for each break asked for. Base is the
-      --  style it is in by itself.
-      function Pieces_Of (Item : Doc.Node; Base : TP.Styled_Run := (others => <>)) return Piece_Vectors.Vector;
+      --  style it is in by itself; Pictures says whether one may have a line
+      --  of its own.
+      function Pieces_Of
+        (Item     : Doc.Node;
+         Base     : TP.Styled_Run := (others => <>);
+         Pictures : Boolean := True) return Piece_Vectors.Vector;
+
+      --  A heading's anchor, which differs from those of the headings before.
+      function New_Anchor (Heading : String) return String;
 
       --  The source's line of one of Document's.
       function Line_Of (Item : Doc.Node) return Positive is (Document.First_Line (Item) + Passed);
@@ -430,11 +669,29 @@ package body Guikit.Markdown is
          Hang   : Natural := 0;
          Large  : Boolean := False;
          Shaded : Boolean := False;
-         Rule   : TP.Line_Rule := TP.No_Rule)
+         Rule   : TP.Line_Rule := TP.No_Rule;
+         Anchor : String := "")
       is
-         Mark_Width : constant Natural := Width (To_String (Where.Mark));
+         Mark_Width : Natural;
          Whole      : Piece;
       begin
+         if Length (Item.Picture) > 0 then
+            --  A picture has no room for an item's mark.
+            Put_Mark (Where, Line);
+            TL.Append
+              (Result, Item.Text,
+               (Runs          => Item.Runs,
+                Indent        => Where.Indent,
+                Bars          => Where.Bars,
+                Bars_From     => Where.Bars_From,
+                Source        => Line,
+                Anchor        => To_Unbounded_String (Anchor),
+                Picture       => Item.Picture,
+                Picture_Asked => Item.Asked,
+                others        => <>));
+            return;
+         end if;
+         Mark_Width := Width (To_String (Where.Mark));
          Add (Whole, To_String (Where.Mark), (Bold => Large, others => <>));
          Join (Whole, Item);
          TL.Append
@@ -447,7 +704,9 @@ package body Guikit.Markdown is
              Bars_From => Where.Bars_From,
              Shaded    => Shaded,
              Rule      => Rule,
-             Source    => Line));
+             Source    => Line,
+             Anchor    => To_Unbounded_String (Anchor),
+             others    => <>));
          Where.Mark := Null_Unbounded_String;
       end Put;
 
@@ -476,95 +735,151 @@ package body Guikit.Markdown is
       -- Pieces_Of --
       ---------------
 
-      function Pieces_Of (Item : Doc.Node; Base : TP.Styled_Run := (others => <>)) return Piece_Vectors.Vector is
+      function Pieces_Of
+        (Item     : Doc.Node;
+         Base     : TP.Styled_Run := (others => <>);
+         Pictures : Boolean := True) return Piece_Vectors.Vector
+      is
          --  How many of each the text is in just now.
-         Bold, Italic, Struck, Linked, Code, Under : Natural := 0;
+         Bold, Italic, Struck, Code, Under : Natural := 0;
+
+         Lines : Piece_Vectors.Vector := [Piece'(others => <>)];
+
+         --  Where the link it is in leads, and that of an <a> around it.
+         Target, Html_Target : Unbounded_String;
 
          Here : Doc.Step := Document.Next_Step ((Item, True), Within => Item);
+
+         function Is_Linked return Boolean is (Length (Target) > 0 or else Length (Html_Target) > 0);
 
          function Style return TP.Styled_Run is
            (First      => 1,
             Last       => 0,
-            Color      => (if Linked > 0 then Guikit.Draw.Syntax_Tag_Color else Base.Color),
+            Color      => (if Is_Linked then Guikit.Draw.Syntax_Tag_Color else Base.Color),
             Bold       => Base.Bold or else Bold > 0,
             Italic     => Base.Italic or else Italic > 0,
             Struck     => Struck > 0,
-            Underlined => Linked > 0 or else Under > 0,
-            Shaded     => Code > 0);
+            Underlined => Is_Linked or else Under > 0,
+            Shaded     => Code > 0,
+            Target     => (if Length (Target) > 0 then Target else Html_Target));
 
          procedure Count (Of_Kind : in out Natural; Up : Boolean) is
          begin
             Of_Kind := (if Up then Of_Kind + 1 else Natural'Max (Of_Kind, 1) - 1);
          end Count;
+
+         procedure Put_Picture (Destination, Words : String; Asked : Natural) is
+         begin
+            if Pictures then
+               Add_Picture (Lines, Destination, Words, Style, Asked);
+            else
+               Add (Lines (Lines.Last_Index), (if Words = "" then Destination else Words),
+                    (Style with delta Italic => True, Color => Guikit.Draw.Syntax_Literal_Color));
+            end if;
+         end Put_Picture;
+
+         --  Lines beside a picture have no spaces that led up to it, and none
+         --  is empty.
+         function Set_Apart (Lines : Piece_Vectors.Vector) return Piece_Vectors.Vector is
+         begin
+            if (for all Line of Lines => Length (Line.Picture) = 0) then
+               return Lines;
+            end if;
+            return Result : Piece_Vectors.Vector do
+               for Line of Lines loop
+                  if Length (Line.Picture) > 0 then
+                     Result.Append (Line);
+                  elsif Length (Trimmed (Line).Text) > 0 then
+                     Result.Append (Trimmed (Line));
+                  end if;
+               end loop;
+            end return;
+         end Set_Apart;
+
       begin
-         return Lines : Piece_Vectors.Vector := [Piece'(others => <>)] do
-            while Doc.Is_Present (Here.Item) and then Doc."/=" (Here.Item, Item) loop
-               declare
-                  Line : Piece renames Lines (Lines.Last_Index);
-               begin
-                  case Document.Kind (Here.Item) is
-                     when Doc.Text =>
-                        Add (Line, Untabbed (Document.Literal (Here.Item)), Style);
-                     when Doc.Code_Span =>
-                        Add (Line, Untabbed (Document.Literal (Here.Item)), (Style with delta Shaded => True));
-                     when Doc.Soft_Break =>
-                        Add (Line, " ", Style);
-                     when Doc.Emphasis =>
-                        Count (Italic, Here.Entering);
-                     when Doc.Strong =>
-                        Count (Bold, Here.Entering);
-                     when Doc.Strikethrough =>
-                        Count (Struck, Here.Entering);
-                     when Doc.Link =>
-                        Count (Linked, Here.Entering);
-                     when Doc.Image =>
-                        if Here.Entering then
-                           declare
-                              Words : constant String := Document.Plain_Text (Here.Item);
-                           begin
-                              --  A picture is not shown, so what it is of is.
-                              Add (Line, (if Words = "" then Document.Destination (Here.Item) else Words),
-                                   (Style with delta Italic => True, Color => Guikit.Draw.Syntax_Literal_Color));
-                              Here.Entering := False;
-                           end;
-                        end if;
-                     when Doc.Html_Inline =>
-                        declare
-                           Tag   : constant String := Document.Literal (Here.Item);
-                           Name  : constant String := Tag_Name (Tag);
-                           Opens : constant Boolean := Name = "" or else Name (Name'First) /= '/';
-                           Plain : constant String :=
-                             (if Opens then Name else Name (Name'First + 1 .. Name'Last));
-                        begin
-                           if Plain in "b" | "strong" then
-                              Count (Bold, Opens);
-                           elsif Plain in "i" | "em" then
-                              Count (Italic, Opens);
-                           elsif Plain in "s" | "del" | "strike" then
-                              Count (Struck, Opens);
-                           elsif Plain in "u" | "ins" then
-                              Count (Under, Opens);
-                           elsif Plain in "code" | "kbd" | "samp" | "tt" then
-                              Count (Code, Opens);
-                           elsif Plain = "img" then
-                              Add (Line, Attribute (Tag, "alt"),
-                                   (Style with delta Italic => True, Color => Guikit.Draw.Syntax_Literal_Color));
-                           end if;
-                        end;
-                     when others =>
-                        null;
-                  end case;
-               end;
-               if Document.Kind (Here.Item) = Doc.Hard_Break
-                 or else (Document.Kind (Here.Item) = Doc.Html_Inline
-                          and then Tag_Name (Document.Literal (Here.Item)) = "br")
-               then
-                  Lines.Append (Piece'(others => <>));
-               end if;
-               Here := Document.Next_Step (Here, Within => Item);
-            end loop;
-         end return;
+         while Doc.Is_Present (Here.Item) and then Doc."/=" (Here.Item, Item) loop
+            case Document.Kind (Here.Item) is
+               when Doc.Text =>
+                  Add (Lines (Lines.Last_Index), Untabbed (Document.Literal (Here.Item)), Style);
+               when Doc.Code_Span =>
+                  Add (Lines (Lines.Last_Index), Untabbed (Document.Literal (Here.Item)),
+                       (Style with delta Shaded => True));
+               when Doc.Soft_Break =>
+                  Add (Lines (Lines.Last_Index), " ", Style);
+               when Doc.Emphasis =>
+                  Count (Italic, Here.Entering);
+               when Doc.Strong =>
+                  Count (Bold, Here.Entering);
+               when Doc.Strikethrough =>
+                  Count (Struck, Here.Entering);
+               when Doc.Link =>
+                  Target := To_Unbounded_String
+                    (if Here.Entering then Document.Destination (Here.Item) else "");
+               when Doc.Image =>
+                  if Here.Entering then
+                     Put_Picture
+                       (Document.Destination (Here.Item), Document.Plain_Text (Here.Item), Asked => 0);
+                     Here.Entering := False;
+                  end if;
+               when Doc.Html_Inline =>
+                  declare
+                     Tag   : constant String := Document.Literal (Here.Item);
+                     Name  : constant String := Tag_Name (Tag);
+                     Opens : constant Boolean := Name = "" or else Name (Name'First) /= '/';
+                     Plain : constant String :=
+                       (if Opens then Name else Name (Name'First + 1 .. Name'Last));
+                  begin
+                     if Plain in "b" | "strong" then
+                        Count (Bold, Opens);
+                     elsif Plain in "i" | "em" then
+                        Count (Italic, Opens);
+                     elsif Plain in "s" | "del" | "strike" then
+                        Count (Struck, Opens);
+                     elsif Plain in "u" | "ins" then
+                        Count (Under, Opens);
+                     elsif Plain in "code" | "kbd" | "samp" | "tt" then
+                        Count (Code, Opens);
+                     elsif Plain = "a" then
+                        Html_Target := To_Unbounded_String
+                          (if Opens then Address (Tag, "href") else "");
+                     elsif Plain = "img" then
+                        Put_Picture (Address (Tag, "src"), Attribute (Tag, "alt"), Asked_Width (Tag));
+                     end if;
+                  end;
+               when others =>
+                  null;
+            end case;
+            if Document.Kind (Here.Item) = Doc.Hard_Break
+              or else (Document.Kind (Here.Item) = Doc.Html_Inline
+                       and then Tag_Name (Document.Literal (Here.Item)) = "br")
+            then
+               Lines.Append (Piece'(others => <>));
+            end if;
+            Here := Document.Next_Step (Here, Within => Item);
+         end loop;
+         return Set_Apart (Lines);
       end Pieces_Of;
+
+      ----------------
+      -- New_Anchor --
+      ----------------
+
+      function New_Anchor (Heading : String) return String is
+         Base  : constant String := Anchor_Of (Heading);
+         Found : constant Anchor_Counts.Cursor := Anchors.Find (Base);
+      begin
+         if not Anchor_Counts.Has_Element (Found) then
+            Anchors.Insert (Base, 1);
+            return Base;
+         end if;
+         declare
+            Count : constant Positive := Anchor_Counts.Element (Found);
+            Image : constant String := Count'Image;
+         begin
+            Anchors.Replace_Element (Found, Count + 1);
+            return Base & "-" & Image (2 .. Image'Last);
+         end;
+      end New_Anchor;
 
       --------------
       -- Put_Code --
@@ -614,7 +929,7 @@ package body Guikit.Markdown is
          function Cell_Text (Cell : Doc.Node; Is_Head : Boolean) return Piece is
          begin
             return Joined : Piece do
-               for Line of Pieces_Of (Cell, (Bold => Is_Head, others => <>)) loop
+               for Line of Pieces_Of (Cell, (Bold => Is_Head, others => <>), Pictures => False) loop
                   if Length (Joined.Text) > 0 then
                      Add (Joined, " ");
                   end if;
@@ -848,11 +1163,15 @@ package body Guikit.Markdown is
                   Put_Gap_Before;
                   declare
                      Is_Large : constant Boolean := Document.Level (Item) <= 2;
+                     --  For its first line alone.
+                     Anchor   : Unbounded_String := To_Unbounded_String (New_Anchor (Document.Plain_Text (Item)));
                   begin
                      for Line of Pieces_Of (Item, (Bold => True, others => <>)) loop
                         Put (Line, Where, Line_Of (Item),
                              Large => Is_Large,
-                             Rule  => (if Is_Large then TP.Rule_Below else TP.No_Rule));
+                             Rule  => (if Is_Large then TP.Rule_Below else TP.No_Rule),
+                             Anchor => To_String (Anchor));
+                        Anchor := Null_Unbounded_String;
                      end loop;
                   end;
 
@@ -896,24 +1215,20 @@ package body Guikit.Markdown is
 
                when Doc.Html_Block =>
                   declare
-                     Text  : constant String := Shown_Html (Document.Literal (Item));
-                     From  : Positive := Text'First;
-                     Last  : Natural;
-                     Shown : Piece;
                      First : Boolean := True;
                   begin
-                     while From <= Text'Last loop
-                        Last := Line_End (Text, From);
-                        Shown := (others => <>);
-                        Add (Shown, Ada.Strings.Fixed.Trim (Untabbed (Text (From .. Last)), Ada.Strings.Both));
-                        if Length (Shown.Text) > 0 then
-                           if First then
-                              Put_Gap_Before;
-                              First := False;
+                     for Found of Shown_Html (Document.Literal (Item)) loop
+                        declare
+                           Shown : constant Piece := (if Length (Found.Picture) > 0 then Found else Trimmed (Found));
+                        begin
+                           if Length (Shown.Text) > 0 then
+                              if First then
+                                 Put_Gap_Before;
+                                 First := False;
+                              end if;
+                              Put (Shown, Where, Line_Of (Item));
                            end if;
-                           Put (Shown, Where, Line_Of (Item));
-                        end if;
-                        From := Last + 2;
+                        end;
                      end loop;
                   end;
 
