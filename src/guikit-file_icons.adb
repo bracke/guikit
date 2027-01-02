@@ -782,7 +782,7 @@ package body Guikit.File_Icons is
       declare
          Ext : constant String := Ada.Characters.Handling.To_Lower (Name (Dot + 1 .. Name'Last));
       begin
-         if Ext in "txt" | "log" | "tex" | "bib" | "rst"
+         if Ext in "txt" | "log" | "lock" | "tex" | "bib" | "rst"
                     | "text" | "nfo" | "info" | "latex" | "ltx" | "sty" | "cls" | "dtx" | "texi" | "texinfo"
                     | "adoc" | "asciidoc" | "textile" | "rdoc" | "org" | "po" | "pot" | "ftl" | "md5" | "sha1"
                     | "sha256" | "sha512"
@@ -951,7 +951,7 @@ package body Guikit.File_Icons is
          then
             return Executable;
          elsif Ext in "lnk" | "url" | "desktop"
-                    | "torrent" | "metalink" | "meta4"
+                    | "torrent" | "icloud" | "metalink" | "meta4"
          then
             return Link;
          else
